@@ -127,7 +127,7 @@ export function InvoiceDetailView({ id }: { id: string }) {
         </InfoNote>
       )}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="overflow-x-auto rounded-lg border bg-white shadow-xs">
           <div className="min-w-[720px]">
             <InvoiceDocument

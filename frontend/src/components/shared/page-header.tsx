@@ -25,29 +25,29 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between", className)}>
+    <div className={cn("mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between", className)}>
       <div className="min-w-0">
         {breadcrumbs && breadcrumbs.length > 0 && (
-          <nav aria-label="Breadcrumb" className="no-print mb-1.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+          <nav aria-label="Breadcrumb" className="no-print mb-2 flex flex-wrap items-center gap-1 text-xs font-medium text-muted-foreground">
             {breadcrumbs.map((c, i) => (
               <span key={`${c.label}-${i}`} className="flex items-center gap-1">
-                {i > 0 && <ChevronRight className="size-3 rtl:rotate-180" />}
+                {i > 0 && <ChevronRight className="size-3 opacity-50 rtl:rotate-180" />}
                 {c.href ? (
-                  <Link href={c.href} className="hover:text-foreground hover:underline">
+                  <Link href={c.href} className="rounded transition-colors hover:text-primary">
                     {c.label}
                   </Link>
                 ) : (
-                  <span>{c.label}</span>
+                  <span className="text-foreground/70">{c.label}</span>
                 )}
               </span>
             ))}
           </nav>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold tracking-tight md:text-[22px]">{title}</h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-2xl font-semibold leading-tight tracking-tight text-foreground md:text-[28px]">{title}</h1>
           {meta}
         </div>
-        {description && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{description}</p>}
+        {description && <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

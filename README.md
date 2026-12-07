@@ -1,11 +1,11 @@
 # Ittehad Business Management System (IBMS)
 
 **Owner:** Ittehad Iron & Hardware Store
-**Status:** Blueprint stage, December 2026. Nothing has been built yet and no code will be written until the requirements and architecture are reviewed and approved.
+**Status (7 December 2026):** Blueprint documents complete. **Frontend Phase 1 is built as a prototype with fictional sample data**: every module's screens work in the browser, but there is no backend, database, login or persistence yet. See [documentation/07-frontend-phase-1-status.md](documentation/07-frontend-phase-1-status.md) for exactly what works, what is demo-only and what is not built.
 
 ## What this repository contains right now
 
-The blueprint is split into documents that follow the order of the first assignment (Tasks 1–10). Read them in this order:
+The blueprint is split into documents that follow the order of the first assignment (Tasks 1–10), followed by the Frontend Phase 1 documents. Read them in this order:
 
 | # | Document | Assignment task | What it answers |
 |---|----------|-----------------|-----------------|
@@ -21,6 +21,9 @@ The blueprint is split into documents that follow the order of the first assignm
 | 10 | [documentation/04-security-plan.md](documentation/04-security-plan.md) | Task 8 | Authentication, roles, approvals, backups, hardening |
 | 11 | [documentation/05-development-roadmap.md](documentation/05-development-roadmap.md) | Task 9 | Phases, milestones, completion criteria |
 | 12 | [documentation/06-risk-assessment.md](documentation/06-risk-assessment.md) | Task 10 | What can go wrong and how each risk is prevented |
+| 13 | [architecture/adr/0001-frontend-phase-1-nextjs-prototype.md](architecture/adr/0001-frontend-phase-1-nextjs-prototype.md) | Frontend Phase 1 | Why the frontend uses Next.js and an in-memory store, and what that changes |
+| 14 | [documentation/07-frontend-phase-1-status.md](documentation/07-frontend-phase-1-status.md) | Frontend Phase 1 | Pages built, demo vs not implemented, test results, known issues, next phase |
+| 15 | [frontend/README.md](frontend/README.md) | Frontend Phase 1 | How to run, check and extend the frontend |
 
 ## Folder layout
 
@@ -28,9 +31,9 @@ The blueprint is split into documents that follow the order of the first assignm
 IBMS/
 ├── research/         business analysis, open questions, FBR/tax research, stack evaluation
 ├── documentation/    requirements, workflows, UI/UX, security, roadmap, risks
-├── architecture/     system architecture
+├── architecture/     system architecture; adr/ for decisions made during implementation
 ├── database/         database design and (later) migrations
-├── frontend/         empty until implementation is approved
+├── frontend/         Next.js prototype with fictional sample data (Frontend Phase 1)
 ├── backend/          empty until implementation is approved
 ├── tests/            empty until implementation is approved (end-to-end and cross-module tests)
 └── backups/          backup scripts and restore runbooks only; never real backup files

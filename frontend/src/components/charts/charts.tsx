@@ -8,6 +8,7 @@ import {
   CartesianGrid,
   Cell,
   ComposedChart,
+  Label,
   Legend,
   Line,
   Pie,
@@ -20,9 +21,27 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCompactMoney, formatMoney } from "@/lib/domain/format";
 
-const axisMoney = (v: number) => formatCompactMoney(v).replace("Rs ", "");
+/** Short axis labels on one line: 1.35Cr, 90L, 45K (no "Rs", no trailing zeros). */
+function axisMoney(v: number): string {
+  const abs = Math.abs(v);
+  const sign = v < 0 ? "-" : "";
+  const trim = (n: number, d: number) => String(Number(n.toFixed(d)));
+  if (abs >= 10_000_000) return `${sign}${trim(abs / 10_000_000, 2)}Cr`;
+  if (abs >= 100_000) return `${sign}${trim(abs / 100_000, 1)}L`;
+  if (abs >= 1_000) return `${sign}${trim(abs / 1_000, 0)}K`;
+  return `${sign}${abs.toFixed(0)}`;
+}
 
-export const CHART_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
+export const CHART_COLORS = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
+  "var(--chart-7)",
+  "var(--chart-8)",
+];
 
 export interface SeriesDef {
   key: string;
@@ -39,8 +58,8 @@ function BrowserOnly({ children }: { children: ReactNode }) {
 
 function Frame({ height, children }: { height: number; children: ReactNode }) {
   return (
-    <div style={{ height }} className="w-full">
-      <Suspense fallback={<Skeleton className="h-full w-full" />}>
+    <div style={{ height }} className="w-full [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none">
+      <Suspense fallback={<Skeleton className="h-full w-full rounded-lg" />}>
         <BrowserOnly>
           <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 600, height }}>
             {children as React.ReactElement}
@@ -51,39 +70,80 @@ function Frame({ height, children }: { height: number; children: ReactNode }) {
   );
 }
 
-const axisProps = { tickLine: false, axisLine: false, fontSize: 11, stroke: "var(--muted-foreground)" } as const;
+const axisProps = { tickLine: false, axisLine: false, fontSize: 11, stroke: "var(--muted-foreground)", tickMargin: 8 } as const;
+const gridProps = { stroke: "var(--border)", strokeDasharray: "3 4" } as const;
 
-function MoneyTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ name: string; value: number; color: string }>; label?: string }) {
+function MoneyTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ name: string; value: number; color: string; payload?: { fill?: string } }>; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-md border bg-popover px-3 py-2 text-xs shadow-md">
-      <div className="mb-1 font-medium">{label}</div>
-      {payload.map((p) => (
-        <div key={p.name} className="flex items-center gap-2">
-          <span className="size-2 rounded-sm" style={{ background: p.color }} />
-          <span className="text-muted-foreground">{p.name}</span>
-          <span className="num ms-auto font-medium">{formatMoney(p.value, { decimals: 0 })}</span>
-        </div>
-      ))}
+    <div className="min-w-44 rounded-xl bg-[oklch(0.2_0.012_286)] px-3.5 py-2.5 text-xs text-white shadow-lg">
+      {label && <div className="mb-1.5 font-medium text-white/70">{label}</div>}
+      <div className="space-y-1">
+        {payload.map((p) => (
+          <div key={p.name} className="flex items-center gap-2">
+            <span className="size-2 shrink-0 rounded-full ring-1 ring-white/30" style={{ background: p.color ?? p.payload?.fill }} />
+            <span className="text-white/70">{p.name}</span>
+            <span className="num ms-auto ps-3 font-semibold text-white">{formatMoney(p.value, { decimals: 0 })}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
+/** Legend text in the body colour; the swatch carries the series colour. */
+const legendText = (value: string) => <span className="text-xs text-foreground/75">{value}</span>;
+
 /** Bars and/or lines over categories (months, days). Values are PKR. */
-export function TrendChart({ data, xKey, series, height = 280, stacked = false }: { data: Array<Record<string, string | number>>; xKey: string; series: SeriesDef[]; height?: number; stacked?: boolean }) {
+export function TrendChart({
+  data,
+  xKey,
+  series,
+  height = 280,
+  stacked = false,
+  highlightLast = false,
+}: {
+  data: Array<Record<string, string | number>>;
+  xKey: string;
+  series: SeriesDef[];
+  height?: number;
+  stacked?: boolean;
+  /** Draw earlier bars in a soft tint so the latest period stands out */
+  highlightLast?: boolean;
+}) {
+  const last = data.length - 1;
   return (
     <Frame height={height}>
-      <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="var(--border)" />
+      <ComposedChart data={data} margin={{ top: 8, right: 8, left: 4, bottom: 0 }} barGap={4} barCategoryGap="22%">
+        <CartesianGrid vertical={false} {...gridProps} />
         <XAxis dataKey={xKey} {...axisProps} />
         <YAxis {...axisProps} width={60} tickFormatter={axisMoney} />
-        <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.6 }} />
-        <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 12 }} />
+        <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.8, radius: 8 } as object} />
+        <Legend iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 10 }} formatter={legendText} />
         {series.map((s, i) =>
           s.type === "line" ? (
-            <Line key={s.key} dataKey={s.key} name={s.label} stroke={s.color ?? CHART_COLORS[i % 5]} strokeWidth={2} dot={false} type="monotone" />
+            <Line
+              key={s.key}
+              dataKey={s.key}
+              name={s.label}
+              stroke={s.color ?? CHART_COLORS[i % CHART_COLORS.length]}
+              strokeWidth={2.5}
+              dot={{ r: 3, strokeWidth: 2, fill: "var(--card)" }}
+              activeDot={{ r: 5, strokeWidth: 2, stroke: "var(--card)" }}
+              type="monotone"
+            />
           ) : (
-            <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color ?? CHART_COLORS[i % 5]} radius={stacked ? 0 : [3, 3, 0, 0]} maxBarSize={36} stackId={stacked ? "a" : undefined} />
+            <Bar
+              key={s.key}
+              dataKey={s.key}
+              name={s.label}
+              fill={s.color ?? CHART_COLORS[i % CHART_COLORS.length]}
+              radius={stacked ? 0 : [6, 6, 0, 0]}
+              maxBarSize={38}
+              stackId={stacked ? "a" : undefined}
+            >
+              {highlightLast && data.map((_, idx) => <Cell key={idx} fillOpacity={idx === last ? 1 : 0.32} />)}
+            </Bar>
           ),
         )}
       </ComposedChart>
@@ -95,29 +155,47 @@ export function TrendChart({ data, xKey, series, height = 280, stacked = false }
 export function RankingChart({ data, height = 280, color = "var(--chart-1)" }: { data: Array<{ name: string; value: number }>; height?: number; color?: string }) {
   return (
     <Frame height={height}>
-      <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
-        <CartesianGrid horizontal={false} stroke="var(--border)" />
+      <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }} barCategoryGap="28%">
+        <CartesianGrid horizontal={false} {...gridProps} />
         <XAxis type="number" {...axisProps} tickFormatter={axisMoney} />
         <YAxis type="category" dataKey="name" {...axisProps} width={150} tickFormatter={(v: string) => (v.length > 22 ? `${v.slice(0, 21)}…` : v)} />
-        <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.6 }} />
-        <Bar dataKey="value" name="Amount" fill={color} radius={[0, 3, 3, 0]} maxBarSize={18} />
+        <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.7 }} />
+        <Bar dataKey="value" name="Amount" fill={color} radius={[0, 6, 6, 0]} maxBarSize={14} background={{ fill: "var(--muted)", radius: 6 } as object} />
       </BarChart>
     </Frame>
   );
 }
 
-/** Donut for composition (expenses by category, payment methods). */
+/** Donut for composition (expenses by category, payment methods), with the total in the centre. */
 export function DonutChart({ data, height = 240 }: { data: Array<{ name: string; value: number }>; height?: number }) {
+  const total = data.reduce((s, d) => s + d.value, 0);
   return (
     <Frame height={height}>
       <PieChart>
-        <Pie data={data} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={1.5} stroke="var(--card)">
+        <Pie data={data} dataKey="value" nameKey="name" innerRadius="66%" outerRadius="92%" paddingAngle={2} cornerRadius={6} stroke="var(--card)" strokeWidth={2}>
           {data.map((_, i) => (
             <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
           ))}
+          <Label
+            position="center"
+            content={({ viewBox }) => {
+              const vb = viewBox as { cx?: number; cy?: number } | undefined;
+              if (vb?.cx == null || vb.cy == null) return null;
+              return (
+                <text x={vb.cx} y={vb.cy} textAnchor="middle" dominantBaseline="middle">
+                  <tspan x={vb.cx} dy="-0.5em" className="fill-muted-foreground" fontSize={11}>
+                    Total
+                  </tspan>
+                  <tspan x={vb.cx} dy="1.4em" className="num fill-foreground" fontSize={17} fontWeight={700}>
+                    {formatCompactMoney(total)}
+                  </tspan>
+                </text>
+              );
+            }}
+          />
         </Pie>
         <Tooltip content={<MoneyTooltip />} />
-        <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 12 }} layout="vertical" align="right" verticalAlign="middle" />
+        <Legend iconType="circle" iconSize={8} layout="horizontal" align="center" verticalAlign="bottom" formatter={legendText} wrapperStyle={{ lineHeight: "20px", paddingTop: 8 }} />
       </PieChart>
     </Frame>
   );

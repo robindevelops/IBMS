@@ -8,7 +8,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <AppSidebar />
       <SidebarInset className="min-w-0 bg-background">
         <AppHeader />
-        <main id="main" className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-5 md:px-6 md:py-6">
+        <main id="main" className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 md:px-6 md:py-7 xl:px-8">
           {children}
         </main>
       </SidebarInset>

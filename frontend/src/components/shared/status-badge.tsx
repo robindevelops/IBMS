@@ -3,12 +3,21 @@ import { cn } from "@/lib/utils";
 export type Tone = "success" | "warning" | "danger" | "info" | "neutral" | "primary";
 
 const TONE_CLASSES: Record<Tone, string> = {
-  success: "bg-success/10 text-success ring-success/25",
-  warning: "bg-warning/15 text-[oklch(0.5_0.12_60)] ring-warning/30",
-  danger: "bg-destructive/10 text-destructive ring-destructive/25",
-  info: "bg-info/10 text-info ring-info/25",
+  success: "bg-success/[0.08] text-[oklch(0.45_0.12_154)] ring-success/20",
+  warning: "bg-warning/[0.12] text-[oklch(0.5_0.12_60)] ring-warning/30",
+  danger: "bg-destructive/[0.07] text-destructive ring-destructive/20",
+  info: "bg-info/[0.08] text-[oklch(0.5_0.1_215)] ring-info/20",
   neutral: "bg-muted text-muted-foreground ring-border",
-  primary: "bg-primary/10 text-primary ring-primary/25",
+  primary: "bg-primary/[0.07] text-primary ring-primary/20",
+};
+
+const DOT_CLASSES: Record<Tone, string> = {
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-destructive",
+  info: "bg-info",
+  neutral: "bg-muted-foreground/60",
+  primary: "bg-primary",
 };
 
 /** Known statuses across modules → tone + label. Unknown statuses fall back to neutral. */
@@ -51,7 +60,8 @@ export function StatusBadge({ status, label, tone, className }: { status?: strin
   const t = tone ?? mapped?.tone ?? "neutral";
   const text = label ?? mapped?.label ?? status?.replace(/_/g, " ").toLowerCase() ?? "";
   return (
-    <span className={cn("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] font-medium ring-1 ring-inset", TONE_CLASSES[t], className)}>
+    <span className={cn("inline-flex h-5 items-center gap-1.5 whitespace-nowrap rounded-full ps-1.5 pe-2 text-[11px] font-medium leading-none ring-1 ring-inset", TONE_CLASSES[t], className)}>
+      <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", DOT_CLASSES[t])} />
       {text}
     </span>
   );

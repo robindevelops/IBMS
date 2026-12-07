@@ -197,7 +197,7 @@ export function PurchaseDetailView({ id }: { id: string }) {
       {purchase.status === "CANCELLED" && <InfoNote tone="warning" className="mb-4">Cancelled. Reason: <strong>{purchase.cancelReason || "not recorded"}</strong>.</InfoNote>}
       {isPosted && (blockers.length > 0 || returns.length > 0) && <InfoNote className="mb-4">This bill can no longer be cancelled because {returns.length ? "it has a return recorded" : "some of its goods have already been sold"}. Use a purchase return instead.</InfoNote>}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <SectionCard title="Items received" contentClassName="p-0">
           <div className="overflow-x-auto">
             <Table>

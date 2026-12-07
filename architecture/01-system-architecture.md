@@ -151,6 +151,8 @@ If anything fails, the whole transaction rolls back: no number is used, no stock
 
 ## 3. Frontend structure
 
+> **Implementation note (Dec 2026):** Frontend Phase 1 was built with **Next.js (App Router)** and an in-memory store of fictional data instead of React + Vite + TanStack Query, because the Phase 1 brief asked for Next.js and for no backend yet. The plan below still describes the target once the backend exists. See [ADR 0001](adr/0001-frontend-phase-1-nextjs-prototype.md).
+
 - **Feature folders** that mirror backend modules (`features/sales`, `features/inventory`, …), with a shared `components/ui` design system (shadcn/ui).
 - **TanStack Query** for all server data, with consistent loading/error/empty states via shared wrappers.
 - **Forms** use the Zod schemas from the shared package, the same ones the backend uses.

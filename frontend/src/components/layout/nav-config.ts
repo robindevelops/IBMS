@@ -24,14 +24,17 @@ export interface NavLeaf {
 export interface NavItem {
   title: string;
   icon: LucideIcon;
+  /** Sidebar section heading this item sits under */
+  group: string;
   href?: string;
   children?: NavLeaf[];
 }
 
 export const NAV: NavItem[] = [
-  { title: "Dashboard", icon: LayoutDashboard, href: "/" },
+  { title: "Dashboard", group: "Overview", icon: LayoutDashboard, href: "/" },
   {
     title: "Sales",
+    group: "Trading",
     icon: Receipt,
     children: [
       { title: "Overview", href: "/sales" },
@@ -43,6 +46,7 @@ export const NAV: NavItem[] = [
   },
   {
     title: "Purchases",
+    group: "Trading",
     icon: PackagePlus,
     children: [
       { title: "Overview", href: "/purchases" },
@@ -54,6 +58,7 @@ export const NAV: NavItem[] = [
   },
   {
     title: "Inventory",
+    group: "Trading",
     icon: Boxes,
     children: [
       { title: "Overview", href: "/inventory" },
@@ -68,6 +73,7 @@ export const NAV: NavItem[] = [
   },
   {
     title: "Customers",
+    group: "Parties",
     icon: Users,
     children: [
       { title: "All Customers", href: "/customers", matchPrefix: true },
@@ -77,6 +83,7 @@ export const NAV: NavItem[] = [
   },
   {
     title: "Suppliers",
+    group: "Parties",
     icon: Truck,
     children: [
       { title: "All Suppliers", href: "/suppliers", matchPrefix: true },
@@ -86,6 +93,7 @@ export const NAV: NavItem[] = [
   },
   {
     title: "Accounts",
+    group: "Finance",
     icon: Landmark,
     children: [
       { title: "Overview", href: "/accounts" },
@@ -99,6 +107,7 @@ export const NAV: NavItem[] = [
   },
   {
     title: "Expenses",
+    group: "Finance",
     icon: Wallet,
     children: [
       { title: "Overview", href: "/expenses" },
@@ -109,6 +118,7 @@ export const NAV: NavItem[] = [
   },
   {
     title: "Press Machines",
+    group: "Operations",
     icon: Cog,
     children: [
       { title: "Overview", href: "/machines" },
@@ -120,9 +130,10 @@ export const NAV: NavItem[] = [
       { title: "Revenue Report", href: "/machines/revenue" },
     ],
   },
-  { title: "Reports", icon: ChartColumn, href: "/reports" },
+  { title: "Reports", group: "Operations", icon: ChartColumn, href: "/reports" },
   {
     title: "Employees",
+    group: "Administration",
     icon: IdCard,
     children: [
       { title: "Employee List", href: "/employees", matchPrefix: true },
@@ -132,6 +143,7 @@ export const NAV: NavItem[] = [
   },
   {
     title: "Settings",
+    group: "Administration",
     icon: Settings,
     children: [
       { title: "Business Profile", href: "/settings" },

@@ -20,7 +20,7 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("flex flex-col items-center justify-center gap-2 px-6 py-12 text-center", className)}>
-      <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+      <span className="mb-1 flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground ring-1 ring-border ring-inset">
         <Icon className="size-5" />
       </span>
       <div className="text-sm font-medium">{title}</div>
@@ -42,7 +42,7 @@ export function LoadingState({ rows = 6, className }: { rows?: number; className
           <Skeleton key={i} className="h-24" />
         ))}
       </div>
-      <div className="space-y-2 rounded-lg border bg-card p-4">
+      <div className="space-y-2 rounded-2xl border bg-card p-5">
         {Array.from({ length: rows }, (_, i) => (
           <Skeleton key={i} className="h-6" />
         ))}
@@ -78,7 +78,7 @@ export function RecordNotFound({ entity, backHref, backLabel }: { entity: string
           <Link href={backHref}>{backLabel}</Link>
         </Button>
       }
-      className="rounded-lg border bg-card"
+      className="rounded-2xl border border-border/70 bg-card shadow-sm"
     />
   );
 }

@@ -81,18 +81,18 @@ export function AppHeader() {
   }, [router]);
 
   return (
-    <header className="no-print sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-card/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-card/85 md:px-4">
+    <header className="no-print sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border/70 bg-background/85 px-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 md:px-6 xl:px-8">
       <SidebarTrigger className="-ms-1" />
       <Separator orientation="vertical" className="me-1 h-5" />
       <Button
         variant="outline"
-        className="h-9 w-full max-w-md justify-start gap-2 bg-muted/40 px-3 font-normal text-muted-foreground"
+        className="h-10 w-full min-w-0 max-w-md shrink justify-start gap-2.5 rounded-xl border-border/80 bg-card px-3.5 font-normal text-muted-foreground shadow-xs hover:bg-card hover:text-foreground/80"
         onClick={() => setSearchOpen(true)}
         aria-label="Search products, customers, invoices and pages"
       >
         <Search className="size-4" />
         <span className="truncate">Search products, customers, invoices…</span>
-        <kbd className="pointer-events-none ms-auto hidden rounded border bg-background px-1.5 font-mono text-[10px] text-muted-foreground sm:inline-block">Ctrl K</kbd>
+        <kbd className="pointer-events-none ms-auto hidden h-5 items-center rounded-md border bg-card px-1.5 font-mono text-[10px] font-medium text-muted-foreground shadow-xs lg:inline-flex">Ctrl K</kbd>
       </Button>
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
 
@@ -105,7 +105,7 @@ export function AppHeader() {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" className="h-8 gap-1.5">
+            <Button className="h-10 gap-1.5 rounded-xl px-4">
               <Plus className="size-4" />
               <span className="hidden sm:inline">Quick actions</span>
             </Button>
@@ -232,9 +232,9 @@ function Notifications() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label={`Notifications (${items.length})`}>
+        <Button variant="outline" size="icon" className="relative size-10 rounded-xl" aria-label={`Notifications (${items.length})`}>
           <Bell className="size-[18px]" />
-          {items.length > 0 && <span className="absolute end-1 top-1 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-semibold text-white">{items.length}</span>}
+          {items.length > 0 && <span className="absolute -end-1 -top-1 flex size-[18px] items-center justify-center rounded-full bg-destructive text-[10px] font-semibold text-white ring-2 ring-background">{items.length}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[360px] p-0">
@@ -246,7 +246,7 @@ function Notifications() {
           {items.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">You&apos;re all caught up.</li>}
           {items.map((n) => (
             <li key={n.id}>
-              <Link href={n.href} className="flex gap-3 px-4 py-3 hover:bg-muted/60">
+              <Link href={n.href} className="flex gap-3 px-4 py-3 transition-colors hover:bg-muted/60">
                 <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md ${n.tone === "danger" ? "bg-destructive/10 text-destructive" : n.tone === "warning" ? "bg-warning/15 text-warning" : "bg-info/10 text-info"}`}>
                   <n.icon className="size-4" />
                 </span>
@@ -267,8 +267,8 @@ function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 px-1.5" aria-label="User menu">
-          <span className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">OW</span>
+        <Button variant="ghost" className="h-11 gap-2.5 rounded-xl px-1.5 hover:bg-card" aria-label="User menu">
+          <span className="flex size-9 items-center justify-center rounded-full bg-linear-to-br from-[oklch(0.65_0.15_290)] to-primary text-xs font-semibold text-primary-foreground shadow-xs ring-2 ring-card">OW</span>
           <span className="hidden text-start leading-tight md:block">
             <span className="block text-xs font-medium">Owner (demo)</span>
             <span className="block text-[11px] text-muted-foreground">Owner role</span>

@@ -37,15 +37,15 @@ export function SectionCard({
   contentClassName?: string;
 }) {
   return (
-    <Card className={cn("gap-0 py-0 shadow-xs", className)}>
+    <Card className={cn("gap-0 py-0", className)}>
       {(title || action) && (
-        <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
-          {title && <CardTitle className="text-sm font-semibold">{title}</CardTitle>}
-          {description && <CardDescription className="text-xs">{description}</CardDescription>}
-          {action && <CardAction>{action}</CardAction>}
+        <CardHeader className="min-h-[56px] content-center px-5 pt-4 pb-3">
+          {title && <CardTitle className="text-[15px] font-semibold tracking-tight">{title}</CardTitle>}
+          {description && <CardDescription className="text-xs leading-snug">{description}</CardDescription>}
+          {action && <CardAction className="self-center">{action}</CardAction>}
         </CardHeader>
       )}
-      <CardContent className={cn("p-4", contentClassName)}>{children}</CardContent>
+      <CardContent className={cn(title || action ? "px-5 pt-1 pb-5" : "p-5", contentClassName)}>{children}</CardContent>
     </Card>
   );
 }
@@ -56,7 +56,7 @@ export function DetailList({ items, columns = 2 }: { items: Array<{ label: strin
     <dl className={cn("grid gap-x-6 gap-y-3 text-sm", columns === 2 && "sm:grid-cols-2", columns === 3 && "sm:grid-cols-2 lg:grid-cols-3")}>
       {items.map((it) => (
         <div key={it.label} className="min-w-0">
-          <dt className="text-xs text-muted-foreground">{it.label}</dt>
+          <dt className="text-xs font-medium text-muted-foreground">{it.label}</dt>
           <dd className="mt-0.5 break-words font-medium">{it.value || <span className="text-muted-foreground">—</span>}</dd>
         </div>
       ))}
@@ -95,7 +95,7 @@ export function FutureFeatureButton({
 
 export function InfoNote({ children, className, tone = "info" }: { children: ReactNode; className?: string; tone?: "info" | "warning" }) {
   return (
-    <div className={cn("flex gap-2 rounded-md border px-3 py-2 text-xs leading-relaxed", tone === "info" ? "border-info/25 bg-info/5 text-foreground/80" : "border-warning/40 bg-warning/10 text-foreground/80", className)}>
+    <div className={cn("flex gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs leading-relaxed", tone === "info" ? "border-info/20 bg-info/[0.05] text-foreground/80" : "border-warning/35 bg-warning/[0.08] text-foreground/85", className)}>
       <Info className={cn("mt-0.5 size-3.5 shrink-0", tone === "info" ? "text-info" : "text-warning")} />
       <div>{children}</div>
     </div>

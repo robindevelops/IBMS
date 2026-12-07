@@ -130,8 +130,8 @@ export function DataTable<T>({
   const alignClass = (a?: Column<T>["align"]) => (a === "right" ? "text-end" : a === "center" ? "text-center" : "text-start");
 
   return (
-    <div className={cn("rounded-lg border bg-card shadow-xs", className)}>
-      <div className="flex flex-col gap-2 border-b p-3 lg:flex-row lg:items-center">
+    <div className={cn("overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm", className)}>
+      <div className="flex flex-col gap-2 border-b border-border/70 px-5 py-3.5 lg:flex-row lg:items-center">
         <div className="flex flex-1 flex-wrap items-center gap-2">
           {searchText && (
             <SearchInput
@@ -189,14 +189,14 @@ export function DataTable<T>({
         )
       ) : (
         <Table>
-          <TableHeader className="bg-muted/40">
+          <TableHeader>
             <TableRow className="hover:bg-transparent">
               {columns.map((c) => (
-                <TableHead key={c.id} className={cn("h-9 text-xs font-semibold uppercase tracking-wide text-muted-foreground", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], c.headerClassName)}>
+                <TableHead key={c.id} className={cn("h-10", sort?.id === c.id && "text-foreground", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], c.headerClassName)}>
                   {c.sortValue ? (
-                    <button type="button" onClick={() => toggleSort(c.id)} className={cn("inline-flex items-center gap-1 hover:text-foreground", c.align === "right" && "flex-row-reverse")} aria-label={`Sort by ${c.header}`}>
+                    <button type="button" onClick={() => toggleSort(c.id)} className={cn("-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground", c.align === "right" && "flex-row-reverse")} aria-label={`Sort by ${c.header}`}>
                       {c.header}
-                      {sort?.id === c.id ? sort.desc ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" /> : <ArrowUpDown className="size-3 opacity-40" />}
+                      {sort?.id === c.id ? sort.desc ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" /> : <ArrowUpDown className="size-3 opacity-35" />}
                     </button>
                   ) : (
                     c.header
@@ -211,7 +211,7 @@ export function DataTable<T>({
               return (
                 <TableRow
                   key={getRowId(row)}
-                  className={cn(href && "cursor-pointer", rowClassName?.(row))}
+                  className={cn(href && "cursor-pointer outline-none focus-visible:bg-accent", rowClassName?.(row))}
                   onClick={href ? (e) => {
                     if ((e.target as HTMLElement).closest("a,button,input,[role=checkbox]")) return;
                     router.push(href);
@@ -222,7 +222,7 @@ export function DataTable<T>({
                   tabIndex={href ? 0 : undefined}
                 >
                   {columns.map((c) => (
-                    <TableCell key={c.id} className={cn(dense ? "py-1.5" : "py-2.5", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], c.className)}>
+                    <TableCell key={c.id} className={cn(dense ? "py-2" : "py-3", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], c.className)}>
                       {c.cell(row)}
                     </TableCell>
                   ))}
@@ -231,7 +231,7 @@ export function DataTable<T>({
             })}
           </TableBody>
           {footer && (
-            <TableFooter className="bg-muted/40 font-medium">
+            <TableFooter>
               <TableRow className="hover:bg-transparent">
                 {(() => {
                   const cells = footer(filtered);
@@ -248,7 +248,7 @@ export function DataTable<T>({
       )}
 
       {filtered.length > 0 && (
-        <div className="flex flex-col items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground sm:flex-row">
+        <div className="flex flex-col items-center justify-between gap-2 border-t bg-muted/20 px-5 py-3 text-xs text-muted-foreground sm:flex-row">
           <div>
             Showing <span className="num font-medium text-foreground">{safePage * pageSize + 1}–{Math.min((safePage + 1) * pageSize, filtered.length)}</span> of{" "}
             <span className="num font-medium text-foreground">{filtered.length}</span>
