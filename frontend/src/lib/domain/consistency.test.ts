@@ -10,6 +10,7 @@ import { customerLedger, receivables, supplierLedger, payables } from "./ledger"
 import { deriveMovements, stockByProduct, theoreticalSheetWeightKg, movingAverageCost } from "./stock";
 import { jobCharge, utilizationPct } from "./machines";
 import { round2 } from "./money";
+import { invoiceTotals } from "./invoice";
 
 const state = generateSeedState();
 const journal = deriveJournal(state);
@@ -127,5 +128,28 @@ describe("helpers", () => {
     expect(resolvePreset("last_month", "2026-12-07")).toEqual({ from: "2026-11-01", to: "2026-11-30" });
     expect(resolvePreset("fiscal_year", "2026-12-07").from).toBe("2026-07-01");
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+});
+
+describe("payment allocation", () => {
+  it("settles the bill a payment was taken with before applying FIFO", () => {
+    const s = generateSeedState();
+    const r = receivables(s);
+    const paidAtSale = new Map<string, number>();
+    for (const p of s.payments) if (p.partyType === "CUSTOMER" && p.direction === "RECEIPT" && p.documentId) paidAtSale.set(p.documentId, (paidAtSale.get(p.documentId) ?? 0) + p.amount);
+    let checked = 0;
+    for (const inv of s.salesInvoices) {
+      if (inv.status !== "POSTED") continue;
+      const total = invoiceTotals(inv).grandTotal;
+      const paid = paidAtSale.get(inv.id) ?? 0;
+      if (paid >= total - 0.001) {
+        expect(r.invoiceOutstanding.get(inv.id) ?? 0, inv.number).toBe(0);
+        checked++;
+      } else {
+        // Never more outstanding than what was left unpaid at the counter
+        expect(r.invoiceOutstanding.get(inv.id) ?? 0, inv.number).toBeLessThanOrEqual(round2(total - paid) + 0.001);
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
   });
 });

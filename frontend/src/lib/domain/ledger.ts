@@ -36,6 +36,8 @@ export interface LedgerEntry {
   href: string | null;
   /** Ordering within the same day */
   order: number;
+  /** For credits tied to one document (payment with a bill, return, cancellation): the entry id they settle first */
+  appliesTo?: string;
 }
 
 function finalize(entries: Omit<LedgerEntry, "balance">[], sign: 1 | -1): LedgerEntry[] {
@@ -92,6 +94,7 @@ export function customerLedger(state: DataState, customerId: string): LedgerEntr
         credit: total,
         href: `/sales/invoices/${inv.id}`,
         order: 4,
+        appliesTo: `inv-${inv.id}`,
       });
     }
   }
@@ -107,6 +110,7 @@ export function customerLedger(state: DataState, customerId: string): LedgerEntr
       credit: returnValue(r),
       href: `/sales/returns`,
       order: 3,
+      appliesTo: `inv-${r.invoiceId}`,
     });
   }
   for (const p of state.payments) {
@@ -122,6 +126,7 @@ export function customerLedger(state: DataState, customerId: string): LedgerEntr
       credit: isReceipt ? p.amount : 0,
       href: `/sales/payments`,
       order: 2,
+      appliesTo: isReceipt && p.documentId ? `inv-${p.documentId}` : undefined,
     });
   }
   return finalize(entries, 1);
@@ -168,6 +173,7 @@ export function supplierLedger(state: DataState, supplierId: string): LedgerEntr
         credit: 0,
         href: `/purchases/${p.id}`,
         order: 4,
+        appliesTo: `pur-${p.id}`,
       });
     }
   }
@@ -183,6 +189,7 @@ export function supplierLedger(state: DataState, supplierId: string): LedgerEntr
       credit: 0,
       href: `/purchases/returns`,
       order: 3,
+      appliesTo: `pur-${r.purchaseId}`,
     });
   }
   for (const p of state.payments) {
@@ -197,6 +204,7 @@ export function supplierLedger(state: DataState, supplierId: string): LedgerEntr
       credit: p.direction === "RECEIPT" ? p.amount : 0,
       href: `/purchases`,
       order: 2,
+      appliesTo: p.direction === "DISBURSEMENT" && p.documentId ? `pur-${p.documentId}` : undefined,
     });
   }
   // Supplier balance increases with credits (bills), so the sign is reversed.
@@ -234,21 +242,40 @@ export interface PartyPosition {
 }
 
 /**
- * FIFO allocation: credits (payments, returns, cancellations) settle the oldest
- * debits first. Gives each party's balance, ageing buckets and each invoice's
- * outstanding amount. Per-invoice allocation (paying a specific invoice) is a
+ * Allocation of credits to open debits:
+ *  1. A credit tied to one document (payment taken with a bill, a return, a
+ *     cancellation) settles that document first.
+ *  2. Everything else, and any excess from step 1, settles the oldest debits
+ *     first (FIFO).
+ * Gives each party's balance, ageing buckets and each document's outstanding
+ * amount. Choosing invoices manually when receiving a payment on account is a
  * planned feature; until then FIFO is the documented rule.
  */
 export function analyseLedger(entries: readonly LedgerEntry[], today: ISODate = DEMO_TODAY) {
   const open: Array<{ id: string; date: ISODate; remaining: number }> = [];
-  let credit = 0;
+  const openById = new Map<string, { id: string; date: ISODate; remaining: number }>();
   let totalDebit = 0;
   let totalCredit = 0;
   for (const e of entries) {
     totalDebit += e.debit;
     totalCredit += e.credit;
-    if (e.debit > 0) open.push({ id: e.id, date: e.date, remaining: e.debit });
-    credit += e.credit;
+    if (e.debit > 0) {
+      const item = { id: e.id, date: e.date, remaining: e.debit };
+      open.push(item);
+      openById.set(e.id, item);
+    }
+  }
+  let credit = 0;
+  for (const e of entries) {
+    if (e.credit <= 0) continue;
+    const target = e.appliesTo ? openById.get(e.appliesTo) : undefined;
+    let left = e.credit;
+    if (target) {
+      const used = Math.min(target.remaining, left);
+      target.remaining = round2(target.remaining - used);
+      left = round2(left - used);
+    }
+    credit = round2(credit + left);
   }
   for (const d of open) {
     const used = Math.min(d.remaining, credit);

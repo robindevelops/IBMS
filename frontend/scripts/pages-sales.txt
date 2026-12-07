@@ -1,0 +1,6 @@
+/sales | Sales | SalesOverviewView | @/features/sales/sales-overview-view
+/sales/new | New Sale | NewSaleView | @/features/sales/new-sale-view
+/sales/invoices | All Invoices | InvoicesListView | @/features/sales/invoices-list-view
+/sales/invoices/[id] | Invoice | InvoiceDetailView | @/features/sales/invoice-detail-view
+/sales/returns | Sales Returns | SalesReturnsView | @/features/sales/returns-view
+/sales/payments | Payment History | SalesPaymentsView | @/features/sales/payments-view

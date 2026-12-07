@@ -70,8 +70,8 @@ export function DataTable<T>({
   pageSize?: number;
   rowHref?: (row: T) => string;
   toolbar?: ReactNode;
-  /** Rendered in a table footer row, e.g. totals for the filtered rows */
-  footer?: (rows: readonly T[]) => ReactNode;
+  /** Footer cells keyed by column id (e.g. totals of the filtered rows); aligned with that column */
+  footer?: (rows: readonly T[]) => Partial<Record<string, ReactNode>>;
   emptyTitle?: string;
   emptyDescription?: ReactNode;
   emptyAction?: ReactNode;
@@ -230,7 +230,20 @@ export function DataTable<T>({
               );
             })}
           </TableBody>
-          {footer && <TableFooter className="bg-muted/40 font-medium">{footer(filtered)}</TableFooter>}
+          {footer && (
+            <TableFooter className="bg-muted/40 font-medium">
+              <TableRow className="hover:bg-transparent">
+                {(() => {
+                  const cells = footer(filtered);
+                  return columns.map((c) => (
+                    <TableCell key={c.id} className={cn("py-2", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow])}>
+                      {cells[c.id] ?? null}
+                    </TableCell>
+                  ));
+                })()}
+              </TableRow>
+            </TableFooter>
+          )}
         </Table>
       )}
 

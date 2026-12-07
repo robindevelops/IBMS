@@ -136,3 +136,13 @@ export function amountInWords(value: number): string {
   const words = parts.join(" ") || "Zero";
   return `${value < 0 ? "Minus " : ""}Rupees ${words}${paisa ? ` and ${belowHundred(paisa)} Paisa` : ""} Only`;
 }
+
+/** Short size/spec label for a product, e.g. "24g · 0.6 mm · 4×8 ft". */
+export function productSpec(p: { gauge?: string; thicknessMm: number | null; widthFt: number | null; lengthFt: number | null }): string {
+  const parts: string[] = [];
+  if (p.gauge) parts.push(p.gauge);
+  if (p.thicknessMm) parts.push(`${p.thicknessMm} mm`);
+  if (p.widthFt && p.lengthFt) parts.push(`${p.widthFt}×${p.lengthFt} ft`);
+  else if (p.lengthFt) parts.push(`${p.lengthFt} ft`);
+  return parts.join(" · ");
+}

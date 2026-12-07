@@ -161,3 +161,76 @@ export function salesByCategory(state: DataState, derived: Derived, range: DateR
   }
   return [...map.entries()].map(([name, value]) => ({ name, value: round2(value) })).sort((a, b) => b.value - a.value);
 }
+
+/** Sales value per bucket (day for short ranges, month for long) for charts. Posted invoices only, net of discounts, before returns. */
+export function salesSeries(state: DataState, range: DateRange) {
+  const from = range.from;
+  const days = Math.round((Date.parse(range.to) - Date.parse(from)) / 86_400_000) + 1;
+  const daily = days <= 62;
+  const buckets = new Map<string, { label: string; goods: number; machine: number }>();
+  if (daily) {
+    for (let t = Date.parse(from); t <= Date.parse(range.to); t += 86_400_000) {
+      const d = new Date(t).toISOString().slice(0, 10);
+      buckets.set(d, { label: d.slice(8, 10) + " " + monthLabel(monthKey(d)).slice(0, 3), goods: 0, machine: 0 });
+    }
+  }
+  for (const inv of state.salesInvoices) {
+    if (inv.status !== "POSTED" || !isWithin(inv.date, { from, to: range.to })) continue;
+    const key = daily ? inv.date : monthKey(inv.date);
+    const b = buckets.get(key) ?? { label: monthLabel(key), goods: 0, machine: 0 };
+    const value = invoiceTotals(inv).grandTotal;
+    if (inv.kind === "MACHINE_SERVICE") b.machine += value;
+    else b.goods += value;
+    buckets.set(key, b);
+  }
+  return [...buckets.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => ({ label: v.label, goods: round2(v.goods), machine: round2(v.machine) }));
+}
+
+/** Customers ranked by invoiced value in a period (walk-in excluded). */
+export function topCustomers(state: DataState, derived: Derived, range: DateRange, limit = 8) {
+  const map = new Map<string, { value: number; count: number }>();
+  for (const inv of state.salesInvoices) {
+    if (inv.status !== "POSTED" || inv.customerId === "cus-walkin" || !isWithin(inv.date, range)) continue;
+    const cur = map.get(inv.customerId) ?? { value: 0, count: 0 };
+    cur.value += invoiceTotals(inv).grandTotal;
+    cur.count += 1;
+    map.set(inv.customerId, cur);
+  }
+  return [...map.entries()]
+    .map(([id, v]) => ({ customer: derived.customerById.get(id)!, value: round2(v.value), count: v.count, balance: derived.receivables.byCustomer.get(id)?.balance ?? 0 }))
+    .filter((r) => r.customer)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, limit);
+}
+
+/** Sales per salesperson in a period: invoice count, value and gross profit. */
+export function salesBySalesperson(state: DataState, derived: Derived, range: DateRange) {
+  const map = new Map<string, { count: number; value: number; profit: number }>();
+  for (const inv of state.salesInvoices) {
+    if (inv.status !== "POSTED" || !isWithin(inv.date, range)) continue;
+    const r = invoiceRow(inv, derived);
+    const cur = map.get(inv.salespersonId) ?? { count: 0, value: 0, profit: 0 };
+    cur.count += 1;
+    cur.value += r.total;
+    cur.profit += r.profit;
+    map.set(inv.salespersonId, cur);
+  }
+  return [...map.entries()]
+    .map(([id, v]) => ({ employee: derived.employeeById.get(id), count: v.count, value: round2(v.value), profit: round2(v.profit) }))
+    .sort((a, b) => b.value - a.value);
+}
+
+/** Cash (paid at counter) vs credit (left on khata) split of sales in a period. */
+export function cashCreditSplit(state: DataState, range: DateRange) {
+  let cash = 0;
+  let total = 0;
+  const paidAtSale = new Map<string, number>();
+  for (const p of state.payments) if (p.direction === "RECEIPT" && p.documentId) paidAtSale.set(p.documentId, (paidAtSale.get(p.documentId) ?? 0) + p.amount);
+  for (const inv of state.salesInvoices) {
+    if (inv.status !== "POSTED" || !isWithin(inv.date, range)) continue;
+    const t = invoiceTotals(inv).grandTotal;
+    total += t;
+    cash += Math.min(paidAtSale.get(inv.id) ?? 0, t);
+  }
+  return { total: round2(total), cash: round2(cash), credit: round2(total - cash) };
+}

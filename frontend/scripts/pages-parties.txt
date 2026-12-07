@@ -1,0 +1,10 @@
+/customers | Customers | CustomersListView | @/features/customers/customers-list-view
+/customers/new | Add Customer | NewCustomerView | @/features/customers/customer-pages
+/customers/outstanding | Outstanding Balances | CustomerOutstandingView | @/features/customers/customer-pages
+/customers/[id] | Customer | CustomerDetailView | @/features/customers/customer-detail-view
+/customers/[id]/edit | Edit Customer | EditCustomerView | @/features/customers/customer-pages
+/suppliers | Suppliers | SuppliersListView | @/features/suppliers/supplier-views
+/suppliers/new | Add Supplier | NewSupplierView | @/features/suppliers/supplier-views
+/suppliers/outstanding | Supplier Outstanding | SupplierOutstandingView | @/features/suppliers/supplier-views
+/suppliers/[id] | Supplier | SupplierDetailView | @/features/suppliers/supplier-views
+/suppliers/[id]/edit | Edit Supplier | EditSupplierView | @/features/suppliers/supplier-views

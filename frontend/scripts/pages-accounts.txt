@@ -1,0 +1,5 @@
+/accounts | Accounts | AccountsOverviewView | @/features/accounts/accounts-views
+/accounts/receivables | Receivables | ReceivablesView | @/features/accounts/accounts-views
+/accounts/payables | Payables | PayablesView | @/features/accounts/accounts-views
+/accounts/journal/[id] | Journal Entry | JournalEntryView | @/features/accounts/journal-view
+/accounts/financial-reports | Financial Reports | FinancialReportsView | @/features/accounts/financial-reports-view

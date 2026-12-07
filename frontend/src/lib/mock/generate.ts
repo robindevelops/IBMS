@@ -230,7 +230,9 @@ export function generateSeedState(): DataState {
       }
       const total = invoiceTotals(inv).grandTotal;
       custBalance.set(customer.id, round2((custBalance.get(customer.id) ?? 0) + total));
-      const paidShare = walkIn ? 1 : pick([0, 0, 0, 0.3, 0.5, 1, 1]);
+      // Shops stop giving credit once a customer is past the limit: those sales are paid in full.
+      const overLimit = !walkIn && customer.creditLimit > 0 && (custBalance.get(customer.id) ?? 0) > customer.creditLimit;
+      const paidShare = walkIn || overLimit ? 1 : pick([0, 0, 0, 0.3, 0.5, 1, 1]);
       if (paidShare > 0) {
         const amount = paidShare === 1 ? total : Math.round((total * paidShare) / 1000) * 1000;
         if (amount > 0) {

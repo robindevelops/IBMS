@@ -27,6 +27,7 @@ import type {
   Product,
   PurchaseInvoice,
   PurchaseOrder,
+  PurchaseReturn,
   Role,
   SalesInvoice,
   SalesReturn,
@@ -39,7 +40,8 @@ import { DEMO_TODAY } from "@/lib/domain/dates";
 import { jobCharge } from "@/lib/domain/machines";
 import { deriveJournal } from "@/lib/domain/journal";
 import { payables, receivables } from "@/lib/domain/ledger";
-import { deriveMovements, stockByProduct, stockByProductWarehouse } from "@/lib/domain/stock";
+import { deriveMovements, movingAverageCost, stockByProduct, stockByProductWarehouse } from "@/lib/domain/stock";
+import { landedUnitCost } from "@/lib/domain/invoice";
 import type { DataState } from "./state";
 
 type CollectionKey = { [K in keyof DataState]: DataState[K] extends Array<{ id: string }> ? K : never }[keyof DataState];
@@ -203,6 +205,19 @@ function makeActions(state: DataState, dispatch: (a: Action) => void) {
       const id = newId("pur");
       const purchase: PurchaseInvoice = { ...input, id, number: nextNumber(state.purchases, "PI", 4), status: "POSTED", createdInSession: true };
       const actions: Action[] = [{ type: "insert", collection: "purchases", item: purchase }];
+      // Moving-average cost and last purchase price update with each receipt.
+      const onHand = stockByProduct(deriveMovements(state));
+      for (const line of input.lines) {
+        const product = state.products.find((p) => p.id === line.productId);
+        if (!product || product.kind !== "STOCK") continue;
+        const oldQty = Math.max(onHand.get(product.id)?.qty ?? 0, 0);
+        actions.push({
+          type: "update",
+          collection: "products",
+          id: product.id,
+          patch: { avgCost: movingAverageCost(oldQty, product.avgCost, line.qty, landedUnitCost(purchase, line)), purchasePrice: line.unitPrice },
+        });
+      }
       if (payment && payment.amount > 0) {
         actions.push({
           type: "insert",
@@ -211,6 +226,15 @@ function makeActions(state: DataState, dispatch: (a: Action) => void) {
         });
       }
       dispatch({ type: "batch", actions });
+      return id;
+    },
+    /** Cancelling a bill reverses its stock, payable and journal; the record stays for audit. */
+    cancelPurchase(id: string, reason: string) {
+      update("purchases", id, { status: "CANCELLED", cancelReason: reason });
+    },
+    createPurchaseReturn(input: Omit<PurchaseReturn, "id" | "number">) {
+      const id = newId("pr");
+      insert("purchaseReturns", { ...input, id, number: nextNumber(state.purchaseReturns, "PR", 4), createdInSession: true });
       return id;
     },
     createPurchaseOrder(input: Omit<PurchaseOrder, "id" | "number">) {
@@ -291,7 +315,7 @@ function makeActions(state: DataState, dispatch: (a: Action) => void) {
     },
     addMaintenance(input: Omit<MachineMaintenance, "id" | "number">) {
       const id = newId("mt");
-      insert("maintenance", { ...input, id, number: nextNumber(state.maintenance, "MT", 3) });
+      insert("maintenance", { ...input, id, number: nextNumber(state.maintenance, "MT", 3), createdInSession: true });
       return id;
     },
     updateMaintenance(id: string, patch: Partial<MachineMaintenance>) {

@@ -238,6 +238,7 @@ export const DEFAULT_SETTINGS: BusinessSettings = {
   defaultTaxRate: 0,
   pricesIncludeTax: false,
   fiscalYearStartMonth: 7,
+  weeklyOffDay: 0,
   allowNegativeStock: false,
   lowStockAlerts: true,
   chequeDueAlerts: true,

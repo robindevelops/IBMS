@@ -217,6 +217,7 @@ export interface PurchaseInvoice {
   notes: string;
   status: DocumentStatus;
   createdInSession?: boolean;
+  cancelReason?: string;
 }
 
 export interface PurchaseOrder {
@@ -238,6 +239,7 @@ export interface PurchaseReturn {
   supplierId: string;
   lines: Array<{ productId: string; qty: number; unitPrice: number }>;
   reason: string;
+  createdInSession?: boolean;
 }
 
 export interface Payment {
@@ -382,6 +384,8 @@ export interface MachineJob {
   status: JobStatus;
   operatorId: string | null;
   invoiceId: string | null;
+  notes?: string;
+  cancelReason?: string;
   createdInSession?: boolean;
 }
 
@@ -397,6 +401,7 @@ export interface MachineMaintenance {
   labourCost: number;
   performedBy: string;
   status: "SCHEDULED" | "COMPLETED";
+  createdInSession?: boolean;
 }
 
 export interface Role {
@@ -470,6 +475,8 @@ export interface BusinessSettings {
   defaultTaxRate: number;
   pricesIncludeTax: boolean;
   fiscalYearStartMonth: number;
+  /** Day the business is closed each week (0 = Sunday … 6 = Saturday); used for machine utilization */
+  weeklyOffDay: number;
   allowNegativeStock: boolean;
   lowStockAlerts: boolean;
   chequeDueAlerts: boolean;

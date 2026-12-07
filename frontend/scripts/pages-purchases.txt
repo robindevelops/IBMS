@@ -1,0 +1,5 @@
+/purchases | Purchases | PurchasesOverviewView | @/features/purchases/purchase-views
+/purchases/bills | All Purchases | PurchaseBillsView | @/features/purchases/purchase-views
+/purchases/[id] | Purchase Bill | PurchaseDetailView | @/features/purchases/purchase-views
+/purchases/orders | Purchase Orders | PurchaseOrdersView | @/features/purchases/purchase-orders-view
+/purchases/returns | Purchase Returns | PurchaseReturnsView | @/features/purchases/purchase-views

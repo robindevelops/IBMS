@@ -1,0 +1,8 @@
+/machines | Press Machines | MachinesOverviewView | @/features/machines/machines-views
+/machines/[id] | Machine | MachineDetailView | @/features/machines/machines-views
+/machines/jobs | Job Orders | JobsListView | @/features/machines/jobs-views
+/machines/jobs/active | Active Jobs | ActiveJobsView | @/features/machines/jobs-views
+/machines/jobs/completed | Completed Jobs | CompletedJobsView | @/features/machines/jobs-views
+/machines/jobs/[id] | Machine Job | JobDetailView | @/features/machines/jobs-views
+/machines/maintenance | Maintenance | MaintenanceView | @/features/machines/machines-views
+/machines/revenue | Machine Revenue | MachineRevenueView | @/features/machines/machines-views

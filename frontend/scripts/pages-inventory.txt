@@ -1,0 +1,11 @@
+/inventory | Inventory | InventoryOverviewView | @/features/inventory/inventory-overview-view
+/inventory/products | Products | ProductsListView | @/features/inventory/products-list-view
+/inventory/products/new | Add Product | NewProductView | @/features/inventory/product-pages
+/inventory/products/[id] | Product | ProductDetailView | @/features/inventory/product-detail-view
+/inventory/products/[id]/edit | Edit Product | EditProductView | @/features/inventory/product-pages
+/inventory/categories | Categories | CategoriesView | @/features/inventory/categories-view
+/inventory/movements | Stock Movements | MovementsView | @/features/inventory/movements-view
+/inventory/adjustments | Stock Adjustments | AdjustmentsView | @/features/inventory/adjustments-view
+/inventory/low-stock | Low Stock | LowStockView | @/features/inventory/low-stock-view
+/inventory/warehouses | Warehouses | WarehousesView | @/features/inventory/warehouses-view
+/inventory/valuation | Stock Valuation | ValuationView | @/features/inventory/valuation-view

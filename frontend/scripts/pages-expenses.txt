@@ -1,0 +1,5 @@
+/expenses | Expenses | ExpensesOverviewView | @/features/expenses/expense-views
+/expenses/all | All Expenses | AllExpensesView | @/features/expenses/expense-views
+/expenses/all/[id] | Expense | ExpenseDetailView | @/features/expenses/expense-views
+/expenses/new | Add Expense | NewExpenseView | @/features/expenses/expense-form
+/expenses/categories | Expense Categories | ExpenseCategoriesView | @/features/expenses/expense-views

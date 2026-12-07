@@ -1,4 +1,5 @@
-import type { MachineJob, PricingModel } from "@/types/domain";
+import type { ISODate, MachineJob, PricingModel } from "@/types/domain";
+import { addDays, dayOfWeek } from "./dates";
 import { round2 } from "./money";
 
 export const PRICING_MODEL_LABELS: Record<PricingModel, string> = {
@@ -41,4 +42,20 @@ export function jobCharge(job: Pick<MachineJob, "pricingModel" | "quantity" | "h
 export function utilizationPct(hoursUsed: number, workingDays: number, hoursPerDay: number): number {
   const available = workingDays * hoursPerDay;
   return available > 0 ? round2(Math.min((hoursUsed / available) * 100, 100)) : 0;
+}
+
+export const JOB_STATUS_LABELS: Record<MachineJob["status"], string> = {
+  NEW: "New",
+  IN_PROGRESS: "In progress",
+  COMPLETED: "Completed",
+  INVOICED: "Invoiced",
+  CANCELLED: "Cancelled",
+};
+
+/** Working days in a range, excluding the weekly closing day. */
+export function workingDays(from: ISODate, to: ISODate, offDay: number): number {
+  if (to < from) return 0;
+  let n = 0;
+  for (let d = from; d <= to; d = addDays(d, 1)) if (dayOfWeek(d) !== offDay) n += 1;
+  return n;
 }
