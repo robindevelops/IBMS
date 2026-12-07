@@ -1,0 +1,14 @@
+/employees | Employees | EmployeesListView | @/features/employees/employee-views
+/employees/new | Add Employee | NewEmployeeView | @/features/employees/employee-form
+/employees/[id] | Employee | EmployeeDetailView | @/features/employees/employee-views
+/employees/[id]/edit | Edit Employee | EditEmployeeView | @/features/employees/employee-form
+/employees/roles | Roles | RolesView | @/features/employees/employee-views
+/employees/permissions | Permissions | PermissionsView | @/features/employees/employee-views
+/settings | Business Profile | BusinessProfileView | @/features/settings/settings-views
+/settings/invoice | Invoice Settings | InvoiceSettingsView | @/features/settings/settings-views
+/settings/currency | Currency | CurrencySettingsView | @/features/settings/settings-views
+/settings/tax | Tax | TaxSettingsView | @/features/settings/settings-views
+/settings/users | Users | UsersSettingsView | @/features/settings/settings-views
+/settings/roles | Roles & Permissions | RolesSettingsView | @/features/settings/settings-views
+/settings/notifications | Notifications | NotificationSettingsView | @/features/settings/settings-views
+/settings/preferences | System Preferences | PreferencesView | @/features/settings/settings-views

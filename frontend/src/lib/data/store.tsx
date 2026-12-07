@@ -323,7 +323,7 @@ function makeActions(state: DataState, dispatch: (a: Action) => void) {
     },
     addEmployee(input: Omit<Employee, "id" | "code">) {
       const id = newId("emp");
-      insert("employees", { ...input, id, code: nextCode(state.employees, "EMP-", 3) });
+      insert("employees", { ...input, id, code: nextCode(state.employees, "EMP-", 3), createdInSession: true });
       return id;
     },
     updateEmployee(id: string, patch: Partial<Employee>) {
@@ -331,7 +331,7 @@ function makeActions(state: DataState, dispatch: (a: Action) => void) {
     },
     addRole(input: Omit<Role, "id">) {
       const id = newId("role");
-      insert("roles", { ...input, id });
+      insert("roles", { ...input, id, createdInSession: true });
       return id;
     },
     updateRole(id: string, patch: Partial<Role>) {

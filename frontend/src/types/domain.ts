@@ -411,6 +411,7 @@ export interface Role {
   description: string;
   permissions: string[];
   isSystem: boolean;
+  createdInSession?: boolean;
 }
 
 export interface Employee {
@@ -425,6 +426,7 @@ export interface Employee {
   monthlySalary: number;
   status: "ACTIVE" | "ON_LEAVE" | "LEFT";
   userAccount: { username: string; roleId: string; lastLogin: string | null; twoFactor: boolean } | null;
+  createdInSession?: boolean;
 }
 
 export interface JournalLine {

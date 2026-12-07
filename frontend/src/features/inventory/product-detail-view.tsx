@@ -27,13 +27,14 @@ export function ProductDetailView({ id }: { id: string }) {
   const product = derived.productById.get(id);
 
   const movements = useMemo(() => {
+    const out: Array<StockMovement & { balance: number }> = [];
     let running = 0;
-    return derived.movements
-      .filter((m) => m.productId === id)
-      .map((m) => {
-        running = round2(running + m.qty);
-        return { ...m, balance: running };
-      });
+    for (const m of derived.movements) {
+      if (m.productId !== id) continue;
+      running = round2(running + m.qty);
+      out.push({ ...m, balance: running });
+    }
+    return out;
   }, [derived.movements, id]);
 
   const sales = useMemo(() => {

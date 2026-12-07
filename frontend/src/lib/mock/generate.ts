@@ -119,6 +119,18 @@ export function generateSeedState(): DataState {
     return payment;
   };
 
+  /**
+   * Account that can actually pay `amount` today: the preferred one if it holds
+   * enough, else another bank, else counter cash. null = nobody can pay (the
+   * payment is skipped and the bill stays unpaid, as it would in the shop).
+   */
+  const payFrom = (preferred: string, amount: number): string | null => {
+    const order = [preferred, ...["acc-bank-1", "acc-bank-2", "acc-cash"].filter((a) => a !== preferred)];
+    const reserve = (id: string) => (id === "acc-cash" ? 20_000 : 50_000);
+    return order.find((id) => (cashFlow.get(id) ?? 0) - amount >= reserve(id)) ?? null;
+  };
+  const disbursementMethod = (accountId: string, preferred: PaymentMethod): PaymentMethod => (accountId === "acc-cash" || accountId === "acc-petty" ? "CASH" : preferred === "CASH" ? "BANK_TRANSFER" : preferred);
+
   const saleQty = (p: Product) => {
     if (p.stockUnit === "SHEET") return int(1, p.priceBasis === "KG" ? 6 : 18);
     if (p.stockUnit === "FT") return int(1, 8) * 20;
@@ -317,8 +329,11 @@ export function generateSeedState(): DataState {
       supBalance.set(supplierId, round2((supBalance.get(supplierId) ?? 0) + total));
       if (chance(0.3)) {
         const amount = Math.round((total * pick([0.5, 1])) / 1000) * 1000;
-        addPayment({ date: day, direction: "DISBURSEMENT", partyType: "SUPPLIER", partyId: supplierId, amount, method: amount > 100_000 ? "BANK_TRANSFER" : "CASH", accountId: amount > 100_000 ? "acc-bank-1" : "acc-cash", reference: "", documentId: id, notes: "Paid with bill" });
-        supBalance.set(supplierId, round2((supBalance.get(supplierId) ?? 0) - amount));
+        const accountId = payFrom(amount > 100_000 ? "acc-bank-1" : "acc-cash", amount);
+        if (accountId) {
+          addPayment({ date: day, direction: "DISBURSEMENT", partyType: "SUPPLIER", partyId: supplierId, amount, method: disbursementMethod(accountId, "BANK_TRANSFER"), accountId, reference: "", documentId: id, notes: "Paid with bill" });
+          supBalance.set(supplierId, round2((supBalance.get(supplierId) ?? 0) - amount));
+        }
       }
     }
 
@@ -328,8 +343,11 @@ export function generateSeedState(): DataState {
         const bal = supBalance.get(s.id) ?? 0;
         if (bal < 50_000 || !chance(0.5)) continue;
         const amount = Math.round((bal * (0.3 + rnd() * 0.4)) / 1000) * 1000;
-        const method: PaymentMethod = amount > 150_000 ? pick(["BANK_TRANSFER", "CHEQUE"]) : "CASH";
-        addPayment({ date: day, direction: "DISBURSEMENT", partyType: "SUPPLIER", partyId: s.id, amount, method, accountId: method === "CASH" ? "acc-cash" : "acc-bank-1", reference: method === "CHEQUE" ? `Chq ${int(100000, 999999)}` : "", documentId: null, notes: "Weekly payment" });
+        const preferredMethod: PaymentMethod = amount > 150_000 ? pick(["BANK_TRANSFER", "CHEQUE"]) : "CASH";
+        const accountId = payFrom(preferredMethod === "CASH" ? "acc-cash" : "acc-bank-1", amount);
+        if (!accountId) continue;
+        const method = disbursementMethod(accountId, preferredMethod);
+        addPayment({ date: day, direction: "DISBURSEMENT", partyType: "SUPPLIER", partyId: s.id, amount, method, accountId, reference: method === "CHEQUE" ? `Chq ${int(100000, 999999)}` : "", documentId: null, notes: "Weekly payment" });
         supBalance.set(s.id, round2(bal - amount));
       }
     }
@@ -357,7 +375,10 @@ export function generateSeedState(): DataState {
     }
 
     // Expenses
-    const addExpense = (categoryId: string, amount: number, description: string, accountId = "acc-cash", machineId: string | null = null) => {
+    const addExpense = (categoryId: string, amount: number, description: string, preferred = "acc-cash", machineId: string | null = null) => {
+      // Petty cash is topped up daily, so small petty expenses always fit; others need funds.
+      const accountId = preferred === "acc-petty" && (cashFlow.get("acc-petty") ?? 0) >= amount ? preferred : payFrom(preferred === "acc-petty" ? "acc-cash" : preferred, amount);
+      if (!accountId) return;
       expenses.push({
         id: `exp-${expenses.length + 1}`,
         number: `EX-2026-${String(++exSeq).padStart(4, "0")}`,

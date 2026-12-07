@@ -389,7 +389,7 @@ function InventoryReport({ def }: { def: ReportDef }) {
 }
 
 function StockMovementReport({ def }: { def: ReportDef }) {
-  const { state, derived } = useData();
+  const { derived } = useData();
   const [filter, setFilter] = useDateFilter("this_month");
   const rows = useMemo(() => {
     const m = new Map<string, { opening: number; purchased: number; sold: number; returnsIn: number; returnsOut: number; adjusted: number }>();
@@ -538,12 +538,14 @@ function CashBookReport({ def }: { def: ReportDef }) {
         byDay.set(e.date, d);
       }
     }
+    const out: Array<{ date: string; opening: number; inflow: number; outflow: number; closing: number }> = [];
     let running = opening;
-    return [...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([date, d]) => {
+    for (const [date, d] of [...byDay].sort(([a], [b]) => a.localeCompare(b))) {
       const open = running;
       running = round2(running + d.inflow - d.outflow);
-      return { date, opening: round2(open), inflow: round2(d.inflow), outflow: round2(d.outflow), closing: running };
-    });
+      out.push({ date, opening: round2(open), inflow: round2(d.inflow), outflow: round2(d.outflow), closing: running });
+    }
+    return out;
   }, [derived.journal, derived.accountById, state.moneyAccounts, filter.range, accountId]);
   type Row = (typeof rows)[number];
   return (
