@@ -1,0 +1,62 @@
+import { cn } from "@/lib/utils";
+
+export type Tone = "success" | "warning" | "danger" | "info" | "neutral" | "primary";
+
+const TONE_CLASSES: Record<Tone, string> = {
+  success: "bg-success/10 text-success ring-success/25",
+  warning: "bg-warning/15 text-[oklch(0.5_0.12_60)] ring-warning/30",
+  danger: "bg-destructive/10 text-destructive ring-destructive/25",
+  info: "bg-info/10 text-info ring-info/25",
+  neutral: "bg-muted text-muted-foreground ring-border",
+  primary: "bg-primary/10 text-primary ring-primary/25",
+};
+
+/** Known statuses across modules → tone + label. Unknown statuses fall back to neutral. */
+const STATUS_MAP: Record<string, { tone: Tone; label: string }> = {
+  DRAFT: { tone: "neutral", label: "Draft" },
+  POSTED: { tone: "success", label: "Posted" },
+  CANCELLED: { tone: "danger", label: "Cancelled" },
+  PAID: { tone: "success", label: "Paid" },
+  PARTIAL: { tone: "warning", label: "Partially paid" },
+  UNPAID: { tone: "danger", label: "Unpaid" },
+  ACTIVE: { tone: "success", label: "Active" },
+  INACTIVE: { tone: "neutral", label: "Inactive" },
+  ON_HOLD: { tone: "warning", label: "On hold" },
+  ON_LEAVE: { tone: "warning", label: "On leave" },
+  LEFT: { tone: "neutral", label: "Left" },
+  NEW: { tone: "info", label: "New" },
+  IN_PROGRESS: { tone: "primary", label: "In progress" },
+  COMPLETED: { tone: "success", label: "Completed" },
+  INVOICED: { tone: "neutral", label: "Invoiced" },
+  UNDER_MAINTENANCE: { tone: "warning", label: "Under maintenance" },
+  IDLE: { tone: "neutral", label: "Idle" },
+  SCHEDULED: { tone: "info", label: "Scheduled" },
+  PENDING_APPROVAL: { tone: "warning", label: "Pending approval" },
+  REJECTED: { tone: "danger", label: "Rejected" },
+  SENT: { tone: "info", label: "Sent" },
+  PARTIALLY_RECEIVED: { tone: "warning", label: "Partially received" },
+  RECEIVED: { tone: "success", label: "Received" },
+  CLOSED: { tone: "neutral", label: "Closed" },
+  OUT: { tone: "danger", label: "Out of stock" },
+  LOW: { tone: "warning", label: "Low stock" },
+  OK: { tone: "success", label: "In stock" },
+  PREVENTIVE: { tone: "info", label: "Preventive" },
+  BREAKDOWN: { tone: "danger", label: "Breakdown" },
+  RECEIPT: { tone: "success", label: "Received" },
+  DISBURSEMENT: { tone: "info", label: "Paid out" },
+};
+
+export function StatusBadge({ status, label, tone, className }: { status?: string; label?: string; tone?: Tone; className?: string }) {
+  const mapped = status ? STATUS_MAP[status] : undefined;
+  const t = tone ?? mapped?.tone ?? "neutral";
+  const text = label ?? mapped?.label ?? status?.replace(/_/g, " ").toLowerCase() ?? "";
+  return (
+    <span className={cn("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11px] font-medium ring-1 ring-inset", TONE_CLASSES[t], className)}>
+      {text}
+    </span>
+  );
+}
+
+export function DemoBadge({ className }: { className?: string }) {
+  return <StatusBadge tone="warning" label="Demo record" className={className} />;
+}

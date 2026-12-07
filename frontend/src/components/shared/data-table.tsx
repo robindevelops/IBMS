@@ -1,0 +1,284 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useMemo, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Download, SearchX } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { downloadCSV } from "@/lib/download";
+import { cn } from "@/lib/utils";
+import { EmptyState } from "./states";
+import { SearchInput } from "./search-input";
+import { FilterDropdown } from "./filter-dropdown";
+
+export interface Column<T> {
+  id: string;
+  header: string;
+  cell: (row: T) => ReactNode;
+  /** Enables sorting on this column */
+  sortValue?: (row: T) => string | number;
+  /** Value written to CSV (defaults to sortValue) */
+  exportValue?: (row: T) => string | number;
+  align?: "left" | "right" | "center";
+  className?: string;
+  headerClassName?: string;
+  /** Hide on small screens to keep tables readable on phones */
+  hideBelow?: "sm" | "md" | "lg";
+}
+
+export interface FilterDef<T> {
+  id: string;
+  label: string;
+  options: Array<{ value: string; label: string }>;
+  predicate: (row: T, value: string) => boolean;
+}
+
+const HIDE: Record<NonNullable<Column<unknown>["hideBelow"]>, string> = {
+  sm: "hidden sm:table-cell",
+  md: "hidden md:table-cell",
+  lg: "hidden lg:table-cell",
+};
+
+export function DataTable<T>({
+  data,
+  columns,
+  getRowId,
+  searchText,
+  searchPlaceholder = "Search…",
+  filters = [],
+  defaultSort,
+  pageSize: initialPageSize = 15,
+  rowHref,
+  toolbar,
+  footer,
+  emptyTitle = "No records yet",
+  emptyDescription,
+  emptyAction,
+  exportFileName,
+  className,
+  rowClassName,
+  dense = false,
+}: {
+  data: readonly T[];
+  columns: Column<T>[];
+  getRowId: (row: T) => string;
+  searchText?: (row: T) => string;
+  searchPlaceholder?: string;
+  filters?: FilterDef<T>[];
+  defaultSort?: { id: string; desc?: boolean };
+  pageSize?: number;
+  rowHref?: (row: T) => string;
+  toolbar?: ReactNode;
+  /** Rendered in a table footer row, e.g. totals for the filtered rows */
+  footer?: (rows: readonly T[]) => ReactNode;
+  emptyTitle?: string;
+  emptyDescription?: ReactNode;
+  emptyAction?: ReactNode;
+  exportFileName?: string;
+  className?: string;
+  rowClassName?: (row: T) => string | undefined;
+  dense?: boolean;
+}) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [filterValues, setFilterValues] = useState<Record<string, string>>({});
+  const [sort, setSort] = useState<{ id: string; desc: boolean } | null>(defaultSort ? { id: defaultSort.id, desc: !!defaultSort.desc } : null);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(initialPageSize);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let rows = data.filter((row) => {
+      if (q && searchText && !searchText(row).toLowerCase().includes(q)) return false;
+      for (const f of filters) {
+        const v = filterValues[f.id];
+        if (v && v !== "__all" && !f.predicate(row, v)) return false;
+      }
+      return true;
+    });
+    if (sort) {
+      const col = columns.find((c) => c.id === sort.id);
+      if (col?.sortValue) {
+        const get = col.sortValue;
+        rows = [...rows].sort((a, b) => {
+          const va = get(a);
+          const vb = get(b);
+          const cmp = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb), undefined, { numeric: true });
+          return sort.desc ? -cmp : cmp;
+        });
+      }
+    }
+    return rows;
+  }, [data, query, searchText, filters, filterValues, sort, columns]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, pageCount - 1);
+  const visible = filtered.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const activeFilterCount = Object.values(filterValues).filter((v) => v && v !== "__all").length + (query ? 1 : 0);
+
+  const toggleSort = (id: string) => {
+    setSort((s) => (s?.id === id ? (s.desc ? null : { id, desc: true }) : { id, desc: false }));
+  };
+
+  const exportCSV = () => {
+    const header = columns.map((c) => c.header);
+    const rows = filtered.map((r) => columns.map((c) => (c.exportValue ?? c.sortValue)?.(r) ?? ""));
+    downloadCSV(exportFileName ?? "export", [header, ...rows]);
+  };
+
+  const alignClass = (a?: Column<T>["align"]) => (a === "right" ? "text-end" : a === "center" ? "text-center" : "text-start");
+
+  return (
+    <div className={cn("rounded-lg border bg-card shadow-xs", className)}>
+      <div className="flex flex-col gap-2 border-b p-3 lg:flex-row lg:items-center">
+        <div className="flex flex-1 flex-wrap items-center gap-2">
+          {searchText && (
+            <SearchInput
+              value={query}
+              onChange={(v) => {
+                setQuery(v);
+                setPage(0);
+              }}
+              placeholder={searchPlaceholder}
+              className="w-full sm:w-72"
+            />
+          )}
+          {filters.map((f) => (
+            <FilterDropdown
+              key={f.id}
+              label={f.label}
+              value={filterValues[f.id] ?? "__all"}
+              options={f.options}
+              onChange={(v) => {
+                setFilterValues((prev) => ({ ...prev, [f.id]: v }));
+                setPage(0);
+              }}
+            />
+          ))}
+          {activeFilterCount > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setQuery("");
+                setFilterValues({});
+                setPage(0);
+              }}
+            >
+              Clear filters
+            </Button>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {toolbar}
+          {exportFileName && (
+            <Button variant="outline" size="sm" onClick={exportCSV} disabled={filtered.length === 0}>
+              <Download />
+              Export CSV
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        data.length === 0 ? (
+          <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
+        ) : (
+          <EmptyState icon={SearchX} title="No matching records" description="Try a different search or clear the filters." />
+        )
+      ) : (
+        <Table>
+          <TableHeader className="bg-muted/40">
+            <TableRow className="hover:bg-transparent">
+              {columns.map((c) => (
+                <TableHead key={c.id} className={cn("h-9 text-xs font-semibold uppercase tracking-wide text-muted-foreground", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], c.headerClassName)}>
+                  {c.sortValue ? (
+                    <button type="button" onClick={() => toggleSort(c.id)} className={cn("inline-flex items-center gap-1 hover:text-foreground", c.align === "right" && "flex-row-reverse")} aria-label={`Sort by ${c.header}`}>
+                      {c.header}
+                      {sort?.id === c.id ? sort.desc ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" /> : <ArrowUpDown className="size-3 opacity-40" />}
+                    </button>
+                  ) : (
+                    c.header
+                  )}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {visible.map((row) => {
+              const href = rowHref?.(row);
+              return (
+                <TableRow
+                  key={getRowId(row)}
+                  className={cn(href && "cursor-pointer", rowClassName?.(row))}
+                  onClick={href ? (e) => {
+                    if ((e.target as HTMLElement).closest("a,button,input,[role=checkbox]")) return;
+                    router.push(href);
+                  } : undefined}
+                  onKeyDown={href ? (e) => {
+                    if (e.key === "Enter") router.push(href);
+                  } : undefined}
+                  tabIndex={href ? 0 : undefined}
+                >
+                  {columns.map((c) => (
+                    <TableCell key={c.id} className={cn(dense ? "py-1.5" : "py-2.5", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], c.className)}>
+                      {c.cell(row)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              );
+            })}
+          </TableBody>
+          {footer && <TableFooter className="bg-muted/40 font-medium">{footer(filtered)}</TableFooter>}
+        </Table>
+      )}
+
+      {filtered.length > 0 && (
+        <div className="flex flex-col items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground sm:flex-row">
+          <div>
+            Showing <span className="num font-medium text-foreground">{safePage * pageSize + 1}–{Math.min((safePage + 1) * pageSize, filtered.length)}</span> of{" "}
+            <span className="num font-medium text-foreground">{filtered.length}</span>
+            {filtered.length !== data.length && <> (filtered from {data.length})</>}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline">Rows</span>
+            <Select
+              value={String(pageSize)}
+              onValueChange={(v) => {
+                setPageSize(Number(v));
+                setPage(0);
+              }}
+            >
+              <SelectTrigger size="sm" className="w-[70px]" aria-label="Rows per page">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[10, 15, 25, 50, 100].map((n) => (
+                  <SelectItem key={n} value={String(n)}>
+                    {n}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <span className="num px-1">
+              Page {safePage + 1} / {pageCount}
+            </span>
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(0)} disabled={safePage === 0} aria-label="First page">
+              <ChevronsLeft className="rtl:rotate-180" />
+            </Button>
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage - 1)} disabled={safePage === 0} aria-label="Previous page">
+              <ChevronLeft className="rtl:rotate-180" />
+            </Button>
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage + 1)} disabled={safePage >= pageCount - 1} aria-label="Next page">
+              <ChevronRight className="rtl:rotate-180" />
+            </Button>
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(pageCount - 1)} disabled={safePage >= pageCount - 1} aria-label="Last page">
+              <ChevronsRight className="rtl:rotate-180" />
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
