@@ -197,7 +197,7 @@ export function BillDetailView({ id }: { id: string }) {
               <StatCard label="Paid" emphasis="success" value={<Money value={rs(b.paid)} />} hint={`${livePayments.length} payment${livePayments.length === 1 ? "" : "s"}`} />
               <StatCard label="Pending" emphasis="danger" featured={rs(b.pending) > 0} value={<Money value={rs(b.pending)} />} />
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
               <SectionCard title="What was billed" contentClassName="p-0">
                 <Table>
                   <TableHeader>
@@ -366,6 +366,7 @@ function ItemInput({ index, line, products, onChange }: { index: number; line: L
         aria-autocomplete="list"
         dir="auto"
         value={line.description}
+        title={line.productId ? "Picked from your item list" : undefined}
         className="h-8"
         placeholder={index === 0 ? "Type item, e.g. angle 2" : undefined}
         onFocus={() => setOpen(true)}
@@ -391,7 +392,6 @@ function ItemInput({ index, line, products, onChange }: { index: number; line: L
           }
         }}
       />
-      {line.productId && <span className="absolute end-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">from list</span>}
       {matches.length > 0 && (
         <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 min-w-64 overflow-auto rounded-lg border bg-popover p-1 text-sm shadow-lg">
           {matches.map((p, j) => (

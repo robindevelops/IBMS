@@ -26,6 +26,12 @@ The record-book screens now work on real data through the API in [`backend/`](..
 | Payments Received | `/sales/payments`, `/sales/payments/[id]` | Record a payment (split across methods; oldest bills first, chosen bills, or not applied); apply later to bills; reverse with a reason |
 | Cash & Bank Accounts | `/money-accounts` | Cash in Shop plus the shop's own bank accounts and wallets (added by name) |
 
+**Added later on 13 Dec 2026 (owner's requests):**
+- **Print bill** (`/bills/[id]/print`): the shop's bill page design filled in from the bill, with a "text only" mode for printing on the real pre-printed pages. Positions are estimated (A5 assumed) until a blank page is measured.
+- **Edit bill** (`/bills/[id]/edit`, Owner and Admin): change date, book no., lines, discount, charges, notes, with a required reason. The bill page shows the change history; the khata shows the old amount taken out and the corrected amount added. The customer can't be changed, and the total can't go below what's already paid.
+- **Items & Rates** (`/items`): 44 items with sizes from the shop's website (no prices copied; the site's prices were dated July 2026). Owner, Admin and Accountant can set today's rate, add items, or hide them. On a bill, typing in the description suggests items and fills unit and rate; anything else can still be typed. Changing a rate never changes old bills.
+- Checked: backend 42/42 tests; frontend type check, lint (0 errors), 45/45 unit tests, build. In the browser on the test database: set a rate, picked an item plus a typed line on a new bill, edited the quantity, and confirmed the history and khata (12,000 + 15,910 = 27,910).
+
 **Kept, not deleted:** the previous sample-data versions of these screens (`src/features/customers`, `src/features/bills`, `src/features/dashboard`, `src/features/sales/payments-view.tsx`) are still in the code but no longer routed. Sample modules that link to a customer or bill by a sample id (e.g. `cus-1`) now show "not found in the record book", by design.
 
 **Checked on 13 Dec 2026** (API pointed at the disposable `ibms_test` database, fictional records only):

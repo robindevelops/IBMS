@@ -96,7 +96,10 @@ database/migrations/                   SQL migrations (generated, then reviewed 
 | `GET /bills?q=&customerId=&from=&to=&status=PAID\|PARTIAL\|PENDING\|CANCELLED` | bills.view | Bill register |
 | `POST /bills` (header `Idempotency-Key`) | bills.create | Record a bill: free-text lines (qty × rate or a lump sum), discount, charges, bill-book number, money paid now |
 | `GET /bills/:id` | bills.view | Bill with lines, paid, pending and the payments against it |
+| `POST /bills/:id/edit` | bills.edit | Correct a saved bill: `revision` (the version you saw), date, book no., lines, discount, charges, notes, `reason`. History kept |
 | `POST /bills/:id/cancel` | bills.cancel | Cancel with a reason (only when no payment is allocated) |
+| `GET /products` | products.view | The shop's item list with today's rates (`?q=` search, `?all=true` includes hidden) |
+| `POST /products`, `PATCH /products/:id` | products.manage | Add an item; change name, size, unit, rate, or hide it (`version` required on change) |
 | `GET /payments`, `GET /payments/:id` | payments.view | Payments received |
 | `POST /payments` (header `Idempotency-Key`) | payments.create | Record a payment. Allocations: `"auto"` (oldest bills first, the default), a list of `{billId, amount}`, or `"none"` (keep as advance) |
 | `POST /payments/:id/allocations` | payments.create | Apply an advance to bills later |
@@ -111,12 +114,12 @@ Amounts are sent and returned as decimal strings (`"40000.00"`) so no rounding h
 
 The application checks every rule below, and PostgreSQL enforces them again in `database/migrations/0001_integrity_rules.sql`.
 
-- **The bill total never changes after saving.** A mistake is corrected by cancelling, with a reason, and re-entering.
+- **A saved bill can be corrected, but never without a trace** (since 13 Dec 2026, owner's request). An edit needs a reason. The old version is kept in `sales_invoice_revisions` (append-only), the old lines stay under their revision number, and the ledger takes the old amount out and posts the corrected one. The customer can't be changed, and the total can't drop below what is already paid on the bill. The database checks all of this (`0004_bill_revisions.sql`).
 - **Every payment is its own record.** "Paid" on a bill is the sum of the payments allocated to it, and "pending" is total − paid. Nothing is overwritten.
 - **A bill can't be over-paid**, a payment can't be allocated beyond its amount, and payments and bills of different customers can't be linked.
 - **Each customer's balance comes from the journal (double-entry).** The khata is a view of it, so it can't disagree with the books. Every journal entry must balance.
 - **Ledger rows, payment lines, allocations and the audit log can never be edited or deleted.**
-  - Saved bills can only move to *cancelled*, and payments only to *reversed*.
+  - Saved bills can only be edited as above or move to *cancelled*; payments can only move to *reversed*.
   - A bill with live payments can't be cancelled.
 - **The same request can't be saved twice.**
   - Every bill and payment carries a one-time key.
@@ -130,9 +133,9 @@ The application checks every rule below, and PostgreSQL enforces them again in `
 
 | Open item (plan doc §7) | Default implemented |
 |---|---|
-| D1: do daily bills affect stock and profit? | **No.** Records only; lines are free text with no product link |
+| D1: do daily bills affect stock and profit? | **No.** Records only. A line may be picked from the item list (`products`, seeded from the shop website's names and sizes, no prices) or typed freely; stock is not tracked |
 | D2: a payment that doesn't name a bill | Clears the **oldest bills first**. Staff can also choose bills, or keep it as an advance |
-| D3: correcting a saved bill | **Cancel with a reason and re-enter.** Bills can't be edited |
+| D3: correcting a saved bill | **Edit with a reason, history kept** (owner asked for editing, 13 Dec 2026). Owner and Admin may edit; cancelling stays Owner only |
 | Who may cancel / reverse | **Owner only** (security plan). Admin and accountant can't; counter staff can record bills and payments |
 
 ## Not built yet
@@ -140,6 +143,6 @@ The application checks every rule below, and PostgreSQL enforces them again in `
 - Daily Cash Register and closing.
 - Large Orders register.
 - Photo and scan uploads (the `attachments` table exists).
-- Bill-book printing.
+- Bill-book printing on the real pages: a preview on the shop's bill design exists (`/bills/:id/print`), but positions are estimates until a blank page is measured.
 - User management screens. Only the owner bootstrap command exists so far.
 - Locked accounting periods, nightly integrity checks, backups, and Docker deployment files.

@@ -59,7 +59,7 @@ export function AppSidebar() {
             </span>
             Record book is live
           </div>
-          Dashboard, Customer Khata, Bills and Payments are saved to the database. Other modules still show sample data.
+          Dashboard, Customer Khata, Bills, Payments and Items & Rates are saved to the database. Other modules still show sample data.
         </div>
       </SidebarFooter>
       <SidebarRail />

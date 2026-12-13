@@ -84,7 +84,7 @@ export function ItemsView() {
       cell: (p) => (
         <div>
           <div className="font-medium">{p.name}{p.size && <span className="text-muted-foreground"> · {p.size}</span>}</div>
-          {p.nameUr && <div dir="rtl" className="text-start text-xs text-muted-foreground">{p.nameUr}</div>}
+          {p.nameUr && <div className="text-xs text-muted-foreground"><span dir="rtl">{p.nameUr}</span></div>}
         </div>
       ),
       sortValue: (p) => productLabel(p),
