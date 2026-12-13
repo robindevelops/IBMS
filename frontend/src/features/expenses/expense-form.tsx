@@ -86,10 +86,10 @@ export function NewExpenseView() {
   return (
     <>
       <PageHeader title="Add Expense" breadcrumbs={[{ label: "Expenses", href: "/expenses" }, { label: "Add Expense" }]} description="Record money paid out for running the business. Payments to suppliers for goods go through Purchases instead." />
-      <form onSubmit={onSubmit} noValidate className="grid gap-4 lg:grid-cols-3">
+      <form onSubmit={onSubmit} noValidate className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <SectionCard title="Expense">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Category" htmlFor="exp-cat" required error={errors.categoryId?.message} hint={category ? `${category.description} · posts to GL ${category.accountCode}` : undefined}>
                 <Controller
                   control={control}
@@ -139,7 +139,7 @@ export function NewExpenseView() {
             </div>
           </SectionCard>
           <SectionCard title="Payment">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Paid by" htmlFor="exp-method">
                 <Select
                   value={method}

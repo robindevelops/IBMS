@@ -89,7 +89,7 @@ export function DashboardView() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           featured
           label="Customers owe us"
@@ -127,7 +127,7 @@ export function DashboardView() {
         />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-5">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-5">
         <SectionCard title="Billed, revenue and received" description="Three separate figures. They are not expected to match." className="xl:col-span-3" contentClassName="p-0">
           <Table>
             <TableHeader>
@@ -145,7 +145,7 @@ export function DashboardView() {
               <PeriodRow label="All records" sub="Everything recorded" f={periods.all} strong />
             </TableBody>
           </Table>
-          <dl className="grid gap-x-6 gap-y-3 border-t border-border/70 px-5 py-4 text-xs text-muted-foreground sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border/70 px-5 py-4 text-xs text-muted-foreground sm:grid-cols-3">
             <Definition term="Billed">Full value of bills recorded, including tax and charges. Cancelled bills are left out.</Definition>
             <Definition term="Revenue">Sales income in the accounts: bill value without sales tax, minus returns and discounts.</Definition>
             <Definition term="Received">Money that actually came in from customers, by payment date, less refunds.</Definition>
@@ -180,7 +180,7 @@ export function DashboardView() {
         />
       </SectionCard>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-5">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-5">
         <SectionCard
           title="Who owes us most"
           description="Customer-wise summary, all records"

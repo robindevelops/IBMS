@@ -90,14 +90,14 @@ export function AccountsOverviewView() {
           </>
         }
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Cash in hand" icon={Wallet} emphasis="primary" value={<Money value={money.cash} decimals={0} />} hint="Main counter + petty cash" href="/accounts/cash" />
         <StatCard label="Bank balance" icon={Landmark} emphasis="primary" value={<Money value={money.bank} decimals={0} />} hint={`${state.moneyAccounts.filter((a) => a.kind === "BANK").length} bank accounts`} href="/accounts/bank" />
         <StatCard label="Receivables" icon={HandCoins} emphasis="warning" value={<Money value={derived.receivables.total} decimals={0} />} hint="Customers owe us" href="/accounts/receivables" />
         <StatCard label="Payables" icon={Banknote} emphasis="danger" value={<Money value={derived.payables.total} decimals={0} />} hint="We owe suppliers" href="/accounts/payables" />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SectionCard title="Cash & bank movement" description="Money received vs paid out, last 6 months (transfers between own accounts excluded)" className="lg:col-span-2">
           <TrendChart
             data={flow}
@@ -142,7 +142,7 @@ export function AccountsOverviewView() {
         </SectionCard>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SectionCard title="Cash & bank accounts" contentClassName="p-0">
           <ul className="divide-y">
             {money.accounts.map(({ account, balance }) => (
@@ -258,14 +258,14 @@ function MoneyAccountsView({ kind, initialAccountId }: { kind: MoneyAccount["kin
           </>
         }
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {accounts.map((a) => (
           <button
             key={a.id}
             type="button"
             onClick={() => setSelectedId(a.id)}
             aria-pressed={a.id === selected?.id}
-            className={cn("rounded-lg border bg-card p-4 text-start shadow-xs transition-colors hover:border-primary/50", a.id === selected?.id && "border-primary ring-2 ring-primary/20")}
+            className={cn("min-w-0 rounded-lg border bg-card p-4 text-start shadow-xs transition-colors hover:border-primary/50", a.id === selected?.id && "border-primary ring-2 ring-primary/20")}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-sm font-medium">
@@ -274,7 +274,7 @@ function MoneyAccountsView({ kind, initialAccountId }: { kind: MoneyAccount["kin
               </span>
               <span className="num text-xs text-muted-foreground">GL {a.code}</span>
             </div>
-            <Money value={balances.get(a.id) ?? 0} decimals={0} colorize className="mt-2 block text-2xl font-semibold tracking-tight" />
+            <Money value={balances.get(a.id) ?? 0} decimals={0} colorize className="mt-2 block text-xl font-semibold tracking-tight lg:text-2xl" />
             <div className="mt-1 text-xs text-muted-foreground">{a.kind === "BANK" ? `${a.bankName} · ${a.accountNumber}` : "Physical cash"} · balance as of {formatDate(DEMO_TODAY)}</div>
           </button>
         ))}
@@ -288,7 +288,7 @@ function MoneyAccountsView({ kind, initialAccountId }: { kind: MoneyAccount["kin
         <TabsContent value="statement" className="mt-3 space-y-3">
           {statement && selected && (
             <>
-              <div className="grid gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard label="Opening balance" value={<Money value={statement.opening} decimals={0} colorize />} hint={`On ${formatDate(filter.range.from)}`} />
                 <StatCard label="Money in" emphasis="success" value={<Money value={statement.totalDebit} decimals={0} />} />
                 <StatCard label="Money out" emphasis="danger" value={<Money value={statement.totalCredit} decimals={0} />} />
@@ -347,7 +347,7 @@ function AgingSummary({ rows, total }: { rows: AgingRow[]; total: number }) {
       <div className="mb-3 flex h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label="Ageing split">
         {items.map(([label, v, color]) => (v > 0 ? <div key={label} className={color} style={{ width: `${(v / (total || 1)) * 100}%` }} title={`${label}: ${pct(v)}`} /> : null))}
       </div>
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {items.map(([label, v, color]) => (
           <div key={label}>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className={cn("size-2 rounded-sm", color)} />{label}</div>
@@ -387,7 +387,7 @@ export function ReceivablesView() {
   return (
     <>
       <PageHeader title="Receivables" breadcrumbs={[{ label: "Accounts", href: "/accounts" }, { label: "Receivables" }]} description="Money customers owe the business, from their khata ledgers." />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total receivable" emphasis="warning" value={<Money value={total} decimals={0} />} hint={`${rows.length} customers with a balance`} />
         <StatCard label="Customer advances" value={<Money value={-sum(advances, (c) => derived.receivables.byCustomer.get(c.id)?.balance ?? 0)} decimals={0} />} hint={`${advances.length} customers paid ahead`} />
         <StatCard label="Over credit limit" emphasis={overLimit ? "danger" : undefined} value={overLimit} hint="Customers above their limit" href="/customers" />
@@ -420,7 +420,7 @@ export function PayablesView() {
   return (
     <>
       <PageHeader title="Payables" breadcrumbs={[{ label: "Accounts", href: "/accounts" }, { label: "Payables" }]} description="Money the business owes suppliers, from their ledgers." />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total payable" emphasis="danger" value={<Money value={total} decimals={0} />} hint={`${rows.length} suppliers`} />
         <StatCard label="Past payment terms" emphasis={overdue ? "warning" : undefined} value={overdue} hint="Suppliers with bills older than their terms" />
         <StatCard label="Cash + bank available" value={<Money value={money.cash + money.bank} decimals={0} />} hint={total ? `Covers ${Math.min(((money.cash + money.bank) / total) * 100, 999).toFixed(0)}% of payables` : undefined} />

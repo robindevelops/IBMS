@@ -162,7 +162,7 @@ export function SalesReturnDialog({ invoiceId: fixedInvoiceId, trigger }: { invo
               </table>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Return date" htmlFor="ret-date" required>
                 <Input id="ret-date" type="date" value={date} min={invoice.date} max={DEMO_TODAY} onChange={(e) => setDate(e.target.value || DEMO_TODAY)} />
               </Field>

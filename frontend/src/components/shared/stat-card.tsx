@@ -15,6 +15,15 @@ const ICON_TONE: Record<Emphasis | "neutral", string> = {
   neutral: "bg-[oklch(0.95_0.04_205)] text-[oklch(0.52_0.1_210)]",
 };
 
+/** Light, tinted look for the one headline figure on a page: colour follows its meaning. */
+const FEATURED_TONE: Record<Emphasis | "neutral", { card: string; icon: string; value: string }> = {
+  primary: { card: "border-[oklch(0.88_0.05_290)] from-[oklch(0.965_0.03_290)] to-card before:bg-primary", icon: "bg-card text-primary ring-1 ring-[oklch(0.88_0.05_290)]", value: "text-[oklch(0.4_0.17_285)]" },
+  neutral: { card: "border-[oklch(0.88_0.05_290)] from-[oklch(0.965_0.03_290)] to-card before:bg-primary", icon: "bg-card text-primary ring-1 ring-[oklch(0.88_0.05_290)]", value: "text-[oklch(0.4_0.17_285)]" },
+  success: { card: "border-[oklch(0.88_0.06_150)] from-[oklch(0.97_0.035_150)] to-card before:bg-success", icon: "bg-card text-[oklch(0.5_0.13_150)] ring-1 ring-[oklch(0.88_0.06_150)]", value: "text-[oklch(0.42_0.12_150)]" },
+  warning: { card: "border-[oklch(0.9_0.07_70)] from-[oklch(0.975_0.035_75)] to-card before:bg-warning", icon: "bg-card text-[oklch(0.6_0.15_55)] ring-1 ring-[oklch(0.9_0.07_70)]", value: "text-[oklch(0.5_0.13_55)]" },
+  danger: { card: "border-[oklch(0.88_0.06_25)] from-[oklch(0.97_0.025_25)] to-card before:bg-destructive", icon: "bg-card text-destructive ring-1 ring-[oklch(0.88_0.06_25)]", value: "text-[oklch(0.5_0.19_28)]" },
+};
+
 const DOT_TONE: Record<Emphasis, string> = {
   primary: "bg-primary",
   success: "bg-success",
@@ -44,42 +53,43 @@ export function StatCard({
   href?: string;
   /** Tints the icon to group related figures */
   emphasis?: Emphasis;
-  /** Near-black card for the one figure that matters most on a page */
+  /** Tinted, accented card for the one figure that matters most on a page */
   featured?: boolean;
   className?: string;
 }) {
+  const tone = FEATURED_TONE[emphasis ?? "primary"];
   const body = (
     <div
       className={cn(
-        "group/stat relative flex h-full flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-[box-shadow,border-color,transform] duration-200",
-        featured && "border-transparent bg-linear-to-br from-[oklch(0.29_0.02_286)] via-[oklch(0.23_0.014_286)] to-[oklch(0.18_0.01_286)] text-white shadow-md shadow-black/15",
+        "group/stat relative flex h-full flex-col rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition sm:p-5-[box-shadow,border-color,transform] duration-200",
+        featured && cn("overflow-hidden bg-linear-to-br before:absolute before:inset-y-0 before:start-0 before:w-1 before:content-['']", tone.card),
         href && "group-hover/statlink:-translate-y-0.5 group-hover/statlink:shadow-lg",
-        href && !featured && "group-hover/statlink:border-[color-mix(in_oklch,var(--border),var(--primary)_22%)]",
+        href && "group-hover/statlink:border-[color-mix(in_oklch,var(--border),var(--primary)_22%)]",
         className,
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className={cn("flex items-center gap-1.5 pt-0.5 text-[13px] font-medium leading-tight", featured ? "text-white/70" : "text-muted-foreground")}>
+        <span className={cn("flex items-center gap-1.5 pt-0.5 text-[13px] font-medium leading-tight", featured ? "text-foreground/75" : "text-muted-foreground")}>
           {emphasis && !Icon && <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", DOT_TONE[emphasis])} />}
           {label}
         </span>
         {Icon && (
-          <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", featured ? "bg-white/10 text-brand-accent" : ICON_TONE[emphasis ?? "neutral"])}>
+          <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", featured ? tone.icon : ICON_TONE[emphasis ?? "neutral"])}>
             <Icon className="size-[18px]" />
           </span>
         )}
       </div>
-      <div className={cn("num -mt-1 text-2xl font-semibold leading-tight tracking-tight md:text-[26px]", featured && "[&_*]:text-white")}>{value}</div>
+      <div className={cn("num -mt-1 break-words text-[22px] font-semibold leading-tight tracking-tight sm:text-2xl md:text-[26px]", featured && cn("text-[26px] sm:text-[28px] md:text-[30px]", tone.value, "[&_*]:text-inherit"))}>{value}</div>
       {(hint || delta != null) && (
-        <div className={cn("mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs", featured ? "text-white/65" : "text-muted-foreground")}>
-          {delta != null && Number.isFinite(delta) && <Delta value={delta} goodWhenUp={deltaGoodWhenUp} onDark={featured} />}
+        <div className={cn("mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs", "text-muted-foreground")}>
+          {delta != null && Number.isFinite(delta) && <Delta value={delta} goodWhenUp={deltaGoodWhenUp} />}
           {hint && <span className="min-w-0">{hint}</span>}
         </div>
       )}
       {href && (
         <ChevronRight
           aria-hidden="true"
-          className={cn("absolute end-4 bottom-4 size-4 opacity-0 transition-all duration-200 group-hover/statlink:translate-x-0.5 group-hover/statlink:opacity-100 rtl:rotate-180", featured ? "text-white/70" : "text-muted-foreground")}
+          className={cn("absolute end-4 bottom-4 size-4 opacity-0 transition-all duration-200 group-hover/statlink:translate-x-0.5 group-hover/statlink:opacity-100 rtl:rotate-180", "text-muted-foreground")}
         />
       )}
     </div>

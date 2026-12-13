@@ -67,7 +67,7 @@ export function DayBookView() {
   return (
     <>
       <PageHeader
-        title="Day Book"
+        title="Daily Cash Book"
         description="Everything that came in and went out on one day, and the cash in the drawer at closing."
         actions={canCreate && <MoneyOutDialog date={date} />}
       />
@@ -79,7 +79,7 @@ export function DayBookView() {
         <span className="ms-1 text-sm text-muted-foreground">{formatDate(date)}</span>
         {state.data && state.data.accounts.length > 1 && (
           <Select value={state.data.account.id} onValueChange={setAccountId}>
-            <SelectTrigger aria-label="Account" className="ms-auto h-9 w-[220px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Account" className="h-9 w-full sm:ms-auto sm:w-[220px]"><SelectValue /></SelectTrigger>
             <SelectContent>{state.data.accounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent>
           </Select>
         )}
@@ -95,7 +95,7 @@ function DayBookBody({ d }: { d: DayBook }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
           <StatCard label={`Opening ${word}`} value={<Money value={rs(d.opening)} decimals={0} />} hint={`${d.account.name}, start of the day`} />
           <StatCard label="Money in" icon={ArrowDownLeft} value={<Money value={rs(d.moneyIn)} decimals={0} />} hint={`${d.movements.filter((m) => rs(m.in) > 0).length} entries`} />
           <StatCard label="Money out" icon={ArrowUpRight} value={<Money value={rs(d.moneyOut)} decimals={0} />} hint={`${d.movements.filter((m) => rs(m.out) > 0).length} entries`} />
@@ -320,7 +320,7 @@ function AllAccounts({ d }: { d: DayBook }) {
 }
 
 /** Money going out: a shop expense, cash the owner takes, or cash moved to a bank or wallet. */
-export function MoneyOutDialog({ date: initialDate }: { date: string }) {
+export function MoneyOutDialog({ date: initialDate, trigger }: { date: string; trigger?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<CashOutKind>("EXPENSE");
   const [date, setDate] = useState(initialDate);
@@ -385,7 +385,7 @@ export function MoneyOutDialog({ date: initialDate }: { date: string }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm" className="h-8"><ArrowUpRight /> Money out</Button>
+        {trigger ?? <Button size="sm" className="h-8"><ArrowUpRight /> Money out</Button>}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
@@ -400,7 +400,7 @@ export function MoneyOutDialog({ date: initialDate }: { date: string }) {
               </Button>
             ))}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Amount (Rs)" htmlFor="mo-amount" required>
               <NumberInput id="mo-amount" value={amount} onValueChange={setAmount} autoFocus />
             </Field>

@@ -52,12 +52,12 @@ export function DateRangePicker({ value, onChange, className, presets = PRESETS,
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="outline" className={cn("h-8 justify-start gap-2 bg-background font-normal", className)}>
+        <Button variant="outline" className={cn("h-8 min-w-0 max-w-full shrink justify-start gap-2 bg-background font-normal", className)}>
           <CalendarDays className="size-4 text-muted-foreground" />
           <span className="num truncate">{label}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[340px] p-0">
+      <PopoverContent align="end" className="w-[min(340px,calc(100vw-1rem))] p-0">
         <div className="grid grid-cols-2 gap-1 border-b p-2">
           {presets.map((p) => (
             <Button

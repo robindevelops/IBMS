@@ -330,10 +330,10 @@ export function NewSaleView({ initialCustomerId }: { initialCustomerId?: string 
         }
       />
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
           <SectionCard title="Customer & invoice details">
-            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
               <Field label="Customer (F3)" htmlFor="sale-customer" required>
                 <CustomerSelector id="sale-customer" value={customerId} onChange={chooseCustomer} open={customerOpen} onOpenChange={setCustomerOpen} />
               </Field>
@@ -371,7 +371,7 @@ export function NewSaleView({ initialCustomerId }: { initialCustomerId?: string 
             </div>
 
             {customer && !isWalkIn && (
-              <div className="mt-3 grid gap-x-6 gap-y-2 rounded-md border bg-muted/40 px-3 py-2.5 text-xs sm:grid-cols-2 lg:grid-cols-5">
+              <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 rounded-md border bg-muted/40 px-3 py-2.5 text-xs sm:grid-cols-2 lg:grid-cols-5">
                 <Info label="Account">
                   <Link href={`/customers/${customer.id}`} className="font-medium text-primary hover:underline">
                     {customer.code}

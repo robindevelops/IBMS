@@ -60,9 +60,9 @@
 }
 
 :root {
-  /* Palette taken from the reference dashboards: violet primary, warm orange accent, cyan,
-     lavender tints and a near-black for headline cards, on neutral light-grey surfaces. */
-  --background: oklch(0.968 0.003 286);
+  /* Light theme: violet primary, warm orange accent, cyan and lavender tints on bright,
+     cool off-white surfaces. Headline cards use soft tints rather than dark fills. */
+  --background: oklch(0.982 0.004 280);
   --foreground: oklch(0.2 0.012 286);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.012 286);
@@ -72,7 +72,7 @@
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.955 0.012 286);
   --secondary-foreground: oklch(0.28 0.04 286);
-  --muted: oklch(0.962 0.004 286);
+  --muted: oklch(0.968 0.005 286);
   --muted-foreground: oklch(0.52 0.015 286);
   --accent: oklch(0.955 0.022 290);
   --accent-foreground: oklch(0.38 0.14 285);
@@ -81,7 +81,7 @@
   --warning: oklch(0.75 0.16 60);
   --info: oklch(0.65 0.12 215);
   --brand-accent: oklch(0.74 0.17 55);
-  --border: oklch(0.925 0.005 286);
+  --border: oklch(0.918 0.008 286);
   --input: oklch(0.88 0.008 286);
   --ring: oklch(0.6 0.15 285);
   --chart-1: oklch(0.6 0.15 285);
@@ -99,7 +99,7 @@
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.95 0.03 290);
   --sidebar-accent-foreground: oklch(0.45 0.17 285);
-  --sidebar-border: oklch(0.93 0.005 286);
+  --sidebar-border: oklch(0.92 0.008 286);
   --sidebar-ring: oklch(0.6 0.15 285);
 }
 

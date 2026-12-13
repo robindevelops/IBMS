@@ -82,7 +82,7 @@ export function BillDetailView({ id }: { id: string }) {
         </InfoNote>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Bill amount" emphasis="primary" value={<Money value={row.total} />} hint={`${invoice.lines.length} item${invoice.lines.length === 1 ? "" : "s"}${totals.tax > 0 ? ` · incl. Rs ${Math.round(totals.tax).toLocaleString("en-US")} tax` : ""}`} />
         <StatCard label="Paid" emphasis="success" value={<Money value={row.paid} />} hint={withBill.length ? "Includes payment taken with the bill" : row.paid > 0 ? "From later payments on account" : "Nothing paid yet"} />
         <StatCard label="Returns credited" value={<Money value={row.returned} />} hint={returns.length ? `${returns.length} return${returns.length === 1 ? "" : "s"}` : "No returns"} />

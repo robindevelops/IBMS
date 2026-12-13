@@ -89,7 +89,7 @@ export function MaintenanceDialog({ trigger, machineId: fixedMachineId, record }
           <DialogTitle>{completing ? `Complete ${record.number}` : "Log maintenance"}</DialogTitle>
           <DialogDescription>{completing ? "Enter what was actually done, the downtime and the cost." : "Record a service or breakdown, or schedule an upcoming service."}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Machine" htmlFor="mt-machine" required error={attempted ? errors.machineId : undefined}>
             <Select value={v.machineId} onValueChange={(x) => set("machineId", x)} disabled={!!fixedMachineId || completing}>
               <SelectTrigger id="mt-machine" className="w-full"><SelectValue placeholder="Choose machine" /></SelectTrigger>

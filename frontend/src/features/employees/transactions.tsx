@@ -66,21 +66,21 @@ export function EmployeeTransactionsView() {
       <div className="no-print mb-4 flex flex-wrap items-center gap-2">
         <DateRangePicker value={range} onChange={setRange} today={today} />
         <Select value={employeeId} onValueChange={setEmployeeId}>
-          <SelectTrigger aria-label="Employee" className="h-9 w-[200px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Employee" className="h-9 w-full sm:w-[200px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All employees</SelectItem>
             {(employees.data?.employees ?? []).map((e) => <SelectItem key={e.id} value={e.id}>{e.fullName}{e.status === "INACTIVE" ? " (inactive)" : ""}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={type} onValueChange={setType}>
-          <SelectTrigger aria-label="Type" className="h-9 w-[180px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Type" className="h-9 w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All types</SelectItem>
             {(Object.keys(TX_LABELS) as EmployeeTxType[]).map((t) => <SelectItem key={t} value={t}>{TX_LABELS[t]}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={method} onValueChange={setMethod}>
-          <SelectTrigger aria-label="Payment method" className="h-9 w-[170px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Payment method" className="h-9 w-full sm:w-[170px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All methods</SelectItem>
             {PAYMENT_METHODS.map((m) => <SelectItem key={m} value={m}>{METHOD_LABELS[m as PaymentMethod]}</SelectItem>)}
@@ -101,7 +101,7 @@ export function EmployeeTransactionsView() {
         <Loaded state={state}>
           {(d) => (
             <>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
                 <StatCard label="Advances given" value={<Money value={rs(d.totals.advances)} decimals={0} />} hint="To be returned" />
                 <StatCard label="Repaid" value={<Money value={rs(d.totals.repayments)} decimals={0} />} />
                 <StatCard label="Eidi" value={<Money value={rs(d.totals.eidi)} decimals={0} />} hint="Not returned" />

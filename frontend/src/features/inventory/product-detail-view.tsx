@@ -110,7 +110,7 @@ export function ProductDetailView({ id }: { id: string }) {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="In stock (all warehouses)" emphasis={status === "OK" ? "success" : status === "LOW" ? "warning" : "danger"} value={<Qty value={level.qty} unit={unit} />} hint={product.tracksWeight ? `≈ ${formatQty(level.weightKg, 1)} kg on record · reorder at ${formatQty(product.minStock)}` : `Reorder at ${formatQty(product.minStock)} ${unit}`} />
         <StatCard label="Stock value (avg. cost)" value={<Money value={stockValue(product, level.qty)} decimals={0} />} hint={<>Avg cost <Money value={product.avgCost} /> per {unit.toLowerCase()}</>} />
         <StatCard label="Sold in last 30 days" value={<Qty value={sold30} unit={unit} />} hint={`${last30.length} invoice line${last30.length === 1 ? "" : "s"}`} />
@@ -123,7 +123,7 @@ export function ProductDetailView({ id }: { id: string }) {
           <TabsTrigger value="movements">Stock ledger ({movements.length})</TabsTrigger>
           <TabsTrigger value="sales">Sales ({sales.length})</TabsTrigger>
         </TabsList>
-        <TabsContent value="overview" className="mt-3 grid gap-4 lg:grid-cols-3">
+        <TabsContent value="overview" className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-3">
           <SectionCard title="Product details" className="lg:col-span-2">
             <DetailList
               items={[

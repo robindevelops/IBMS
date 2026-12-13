@@ -2,25 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Suspense, use, useEffect, useMemo, useState } from "react";
+import { Suspense, use, useEffect, useState } from "react";
 import { browser } from "react-dom";
 import {
-  Bell,
-  Boxes,
+  ArrowUpRight,
   CalendarDays,
-  ClipboardCheck,
-  Cog,
   FileText,
   HandCoins,
+  HandHeart,
   LogOut,
-  PackagePlus,
+  NotebookPen,
   Plus,
   Receipt,
   Search,
   UserPlus,
   Users,
-  Wallet,
-  Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -42,19 +38,18 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { useData } from "@/lib/data/store";
 import { useCan, useSession } from "@/lib/api/session";
 import { useApi } from "@/lib/api/use-api";
 import { rs } from "@/lib/api/money";
 import type { BillListItem, CustomerListItem } from "@/lib/api/types";
-import { DEMO_TODAY, daysBetween } from "@/lib/domain/dates";
 import { formatDate, formatMoney } from "@/lib/domain/format";
+import { MoneyOutDialog } from "@/features/record-book/daybook";
+import { todayPK } from "@/features/record-book/common";
+import { RecordPaymentDialog } from "@/features/record-book/payments";
 import { NAV_LINKS } from "./nav-config";
 
 const QUICK_ACTIONS = [
@@ -63,15 +58,8 @@ const QUICK_ACTIONS = [
   { label: "Who owes us", href: "/customers/outstanding", icon: Users },
   { label: "Payments received", href: "/sales/payments", icon: HandCoins },
   { label: "Add customer", href: "/customers/new", icon: UserPlus },
-  { label: "Add expense", href: "/expenses/new", icon: Wallet },
-];
-
-/** Trading entry screens: kept working, but outside the current record-book focus. */
-const OTHER_ACTIONS = [
-  { label: "New sale", href: "/sales/new", icon: Receipt, shortcut: "F2" },
-  { label: "New purchase", href: "/purchases/new", icon: PackagePlus },
-  { label: "New machine job", href: "/machines/jobs/new", icon: Cog },
-  { label: "Add product", href: "/inventory/products/new", icon: Boxes },
+  { label: "Daily Cash Book", href: "/daybook", icon: NotebookPen },
+  { label: "Staff advances & Eidi", href: "/staff", icon: HandHeart },
 ];
 
 export function AppHeader() {
@@ -85,51 +73,52 @@ export function AppHeader() {
         e.preventDefault();
         setSearchOpen((o) => !o);
       }
-      if (e.key === "F2") {
+      if (e.key === "F2" && canBill) {
         e.preventDefault();
-        router.push("/sales/new");
+        router.push("/bills/new");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, [router, canBill]);
 
   return (
-    <header className="no-print sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border/70 bg-background/85 px-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 md:px-6 xl:px-8">
+    <header className="no-print sticky top-0 z-20 flex h-16 shrink-0 items-center gap-1.5 border-b border-border/80 bg-card/90 px-3 shadow-[0_1px_0_0_oklch(0.25_0.02_286/0.02)] backdrop-blur-md supports-[backdrop-filter]:bg-card/80 md:px-6 xl:px-8">
       <SidebarTrigger className="-ms-1" />
       <Separator orientation="vertical" className="me-1 h-5" />
       <Button
         variant="outline"
-        className="h-10 w-full min-w-0 max-w-md shrink justify-start gap-2.5 rounded-xl border-border/80 bg-card px-3.5 font-normal text-muted-foreground shadow-xs hover:bg-card hover:text-foreground/80"
+        className="h-10 w-10 min-w-0 max-w-md shrink-0 justify-center gap-2.5 rounded-xl border-border/80 bg-card px-0 font-normal sm:w-full sm:shrink sm:justify-start sm:px-3.5 lg:min-w-[180px] text-muted-foreground shadow-xs hover:bg-card hover:text-foreground/80"
         onClick={() => setSearchOpen(true)}
         aria-label="Search customers, bills and pages"
       >
         <Search className="size-4" />
-        <span className="truncate">Search customers, bills…</span>
+        <span className="hidden truncate sm:inline">Search customers, bills…</span>
         <kbd className="pointer-events-none ms-auto hidden h-5 items-center rounded-md border bg-card px-1.5 font-mono text-[10px] font-medium text-muted-foreground shadow-xs lg:inline-flex">Ctrl K</kbd>
       </Button>
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
 
-      <div className="ms-auto flex items-center gap-1.5">
-        <div className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-xs text-muted-foreground xl:flex" title="Today's date on this computer (Asia/Karachi)">
+      <div className="ms-auto flex shrink-0 items-center gap-1.5">
+        <div className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-xs text-muted-foreground min-[1850px]:flex" title="Today's date on this computer (Asia/Karachi)">
           <CalendarDays className="size-3.5" />
           <Suspense fallback={<span className="w-24" />}>
             <CurrentDate />
           </Suspense>
         </div>
         {canBill && (
-          <Button asChild className="h-10 gap-1.5 rounded-xl px-4" title="Record a new bill">
+          <Button asChild className="h-10 gap-1.5 rounded-xl px-3 sm:px-4" title="Record a new bill">
             <Link href="/bills/new">
               <FileText className="size-4" />
               <span>New bill</span>
             </Link>
           </Button>
         )}
+        <QuickButtons />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="h-10 gap-1.5 rounded-xl border-border/80 bg-card px-3 shadow-xs" aria-label="Quick actions">
+            <Button variant="outline" className="h-10 gap-1.5 rounded-xl border-border/80 bg-card px-3 shadow-xs" aria-label="Quick actions" title="More shortcuts">
               <Plus className="size-4" />
-              <span className="hidden lg:inline">Quick actions</span>
+              <span className="hidden min-[1700px]:inline">More</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
@@ -144,25 +133,62 @@ export function AppHeader() {
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Other modules</DropdownMenuLabel>
-            <DropdownMenuGroup>
-              {OTHER_ACTIONS.map((a) => (
-                <DropdownMenuItem key={a.href} asChild>
-                  <Link href={a.href}>
-                    <a.icon />
-                    {a.label}
-                    {a.shortcut && <DropdownMenuShortcut>{a.shortcut}</DropdownMenuShortcut>}
-                  </Link>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Notifications />
         <UserMenu />
       </div>
     </header>
+  );
+}
+
+/** One-tap shortcuts for the jobs done many times a day. Labels show on wide screens, icons otherwise. */
+function QuickButtons() {
+  const canPay = useCan("payments.create");
+  const canMoneyOut = useCan("daybook.create");
+  const canCashBook = useCan("daybook.view");
+  const canCustomers = useCan("customers.view");
+  const cls = "h-10 gap-1.5 rounded-xl border-border/80 bg-card px-3 shadow-xs";
+  const label = "hidden min-[1700px]:inline";
+  return (
+    <>
+      {canPay && (
+        <RecordPaymentDialog
+          trigger={
+            <Button variant="outline" className={`hidden sm:inline-flex ${cls}`} title="Receive a payment from a customer" aria-label="Receive payment">
+              <HandCoins className="size-4 text-emerald-600" />
+              <span className={label}>Receive payment</span>
+            </Button>
+          }
+        />
+      )}
+      {canMoneyOut && (
+        <MoneyOutDialog
+          date={todayPK()}
+          trigger={
+            <Button variant="outline" className={`hidden sm:inline-flex ${cls}`} title="Record money taken out: expense, owner cash or transfer" aria-label="Money out">
+              <ArrowUpRight className="size-4 text-rose-600" />
+              <span className={label}>Money out</span>
+            </Button>
+          }
+        />
+      )}
+      {canCashBook && (
+        <Button asChild variant="outline" className={`hidden lg:inline-flex ${cls}`} title="Open today's Daily Cash Book">
+          <Link href="/daybook" aria-label="Daily Cash Book">
+            <NotebookPen className="size-4" />
+            <span className={label}>Cash book</span>
+          </Link>
+        </Button>
+      )}
+      {canCustomers && (
+        <Button asChild variant="outline" className={`hidden lg:inline-flex ${cls}`} title="Customers who owe money">
+          <Link href="/customers/outstanding" aria-label="Who owes us">
+            <Users className="size-4" />
+            <span className={label}>Who owes us</span>
+          </Link>
+        </Button>
+      )}
+    </>
   );
 }
 
@@ -246,53 +272,6 @@ function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   );
 }
 
-function Notifications() {
-  const { state, derived } = useData();
-  const items = useMemo(() => {
-    const out: Array<{ id: string; icon: typeof Bell; title: string; detail: string; href: string; tone: "warning" | "info" | "danger" }> = [];
-    const low = state.products.filter((p) => p.kind === "STOCK" && (derived.stock.get(p.id)?.qty ?? 0) <= p.minStock);
-    if (low.length) out.push({ id: "low", icon: Boxes, title: `${low.length} products at or below minimum stock`, detail: low.slice(0, 3).map((p) => p.name).join(", "), href: "/inventory/low-stock", tone: "warning" });
-    const pending = state.adjustments.filter((a) => a.status === "PENDING_APPROVAL");
-    if (pending.length) out.push({ id: "adj", icon: ClipboardCheck, title: `${pending.length} stock adjustments awaiting approval`, detail: pending.map((a) => a.number).join(", "), href: "/inventory/adjustments", tone: "info" });
-    const upcoming = state.maintenance.filter((m) => m.status === "SCHEDULED" && daysBetween(DEMO_TODAY, m.date) <= 10);
-    if (upcoming.length) out.push({ id: "mt", icon: Wrench, title: `${upcoming.length} machine maintenance tasks due soon`, detail: upcoming.map((m) => `${derived.machineById.get(m.machineId)?.code} on ${formatDate(m.date)}`).join(", "), href: "/machines/maintenance", tone: "info" });
-    return out;
-  }, [state, derived]);
-
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline" size="icon" className="relative size-10 rounded-xl" aria-label={`Notifications (${items.length})`}>
-          <Bell className="size-[18px]" />
-          {items.length > 0 && <span className="absolute -end-1 -top-1 flex size-[18px] items-center justify-center rounded-full bg-destructive text-[10px] font-semibold text-white ring-2 ring-background">{items.length}</span>}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-[360px] p-0">
-        <div className="border-b px-4 py-3">
-          <div className="text-sm font-semibold">Notifications</div>
-          <div className="text-xs text-muted-foreground">From the sample modules (stock, machines), not your real records</div>
-        </div>
-        <ul className="max-h-[360px] divide-y overflow-y-auto">
-          {items.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">You&apos;re all caught up.</li>}
-          {items.map((n) => (
-            <li key={n.id}>
-              <Link href={n.href} className="flex gap-3 px-4 py-3 transition-colors hover:bg-muted/60">
-                <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md ${n.tone === "danger" ? "bg-destructive/10 text-destructive" : n.tone === "warning" ? "bg-warning/15 text-warning" : "bg-info/10 text-info"}`}>
-                  <n.icon className="size-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium leading-snug">{n.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{n.detail}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 function UserMenu() {
   const { session, logout } = useSession();
   if (session.status !== "signed-in") return null;
@@ -304,7 +283,7 @@ function UserMenu() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="h-11 gap-2.5 rounded-xl px-1.5 hover:bg-card" aria-label="User menu">
           <span className="flex size-9 items-center justify-center rounded-full bg-linear-to-br from-[oklch(0.65_0.15_290)] to-primary text-xs font-semibold text-primary-foreground shadow-xs ring-2 ring-card">{initials}</span>
-          <span className="hidden text-start leading-tight md:block">
+          <span className="hidden text-start leading-tight 2xl:block">
             <span className="block text-xs font-medium">{user.fullName}</span>
             <span className="block text-[11px] text-muted-foreground">{role}</span>
           </span>

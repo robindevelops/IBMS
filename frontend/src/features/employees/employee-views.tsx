@@ -70,7 +70,7 @@ export function EmployeesListView() {
   return (
     <>
       <PageHeader title="Employees" description="Staff records and who can sign in to the system." actions={<Button asChild><Link href="/employees/new"><UserPlus /> Add employee</Link></Button>} />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Active staff" icon={Users} value={state.employees.filter((e) => e.status === "ACTIVE").length} hint={`${state.employees.filter((e) => e.status === "ON_LEAVE").length} on leave`} />
         <StatCard label="System users" icon={KeyRound} value={state.employees.filter((e) => e.userAccount && e.status !== "LEFT").length} href="/settings/users" />
         <StatCard label="Monthly salaries" value={<Money value={sum(active, (e) => e.monthlySalary)} decimals={0} />} hint="Active + on leave" />
@@ -112,13 +112,13 @@ export function EmployeeDetailView({ id }: { id: string }) {
         meta={<><StatusBadge status={e.status} />{e.createdInSession ? <DemoBadge /> : <StatusBadge tone="neutral" label="Sample data" />}</>}
         actions={<Button asChild><Link href={`/employees/${e.id}/edit`}><Pencil /> Edit</Link></Button>}
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Sales this month" value={<Money value={activity.sales} decimals={0} />} hint={`${activity.invoices.length} invoices as salesperson`} />
         <StatCard label="Machine jobs this month" value={activity.jobs.length} hint={<>{activity.hours} machine hours · <Money value={activity.jobValue} decimals={0} /></>} />
         <StatCard label="Expenses recorded" value={activity.expenses.length} hint={<Money value={sum(activity.expenses, (x) => x.amount)} decimals={0} />} />
         <StatCard label="With the business since" value={formatDate(e.joinDate)} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SectionCard title="Details" className="lg:col-span-2">
           <DetailList
             items={[
@@ -222,7 +222,7 @@ export function RolesView({ crumbs = [{ label: "Employees", href: "/employees" }
   return (
     <>
       <PageHeader title="Roles" breadcrumbs={crumbs} description="A role is a set of permissions. Each user has one role." actions={<AddRoleDialog />} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {state.roles.map((r: Role) => {
           const users = state.employees.filter((e) => e.userAccount?.roleId === r.id && e.status !== "LEFT");
           return (

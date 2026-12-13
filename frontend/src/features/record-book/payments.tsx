@@ -88,7 +88,7 @@ export function PaymentsListView() {
           const live = payments.filter((p) => p.status === "POSTED");
           return (
             <>
-              <div className="mb-4 grid gap-3 sm:grid-cols-3">
+              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <StatCard label="Received in this period" emphasis="success" value={<Money value={sumRs(live, (p) => p.total)} decimals={0} />} hint={`${live.length} payments`} featured />
                 <StatCard label="In cash" value={<Money value={sumRs(live.filter((p) => p.methods?.length === 1 && p.methods[0] === "CASH"), (p) => p.total)} decimals={0} />} hint="Cash-only payments" />
                 <StatCard label="Not applied to a bill" value={<Money value={sumRs(live, (p) => p.unallocated)} decimals={0} />} hint="Counts on the khata; can be applied to later bills" />
@@ -327,7 +327,7 @@ function PaymentForm({ fixedCustomer, billId, onDone }: { fixedCustomer?: string
         <DialogDescription>Money received from a customer. It is saved to the record book straight away.</DialogDescription>
       </DialogHeader>
       <div className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_170px]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_170px]">
           <Field label="Customer" htmlFor="pay-customer" required>
             {fixedCustomer ? (
               <div className="flex h-9 items-center rounded-md border bg-muted/40 px-3 text-sm font-medium">{customer.data ? customer.data.customer.businessName || customer.data.customer.name : "…"}</div>
@@ -350,7 +350,7 @@ function PaymentForm({ fixedCustomer, billId, onDone }: { fixedCustomer?: string
           {lines.map((l, i) => {
             const options = accountsFor(l.method);
             return (
-              <div key={i} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[140px_minmax(0,1fr)_140px_auto]">
+              <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border p-3 sm:grid-cols-[140px_minmax(0,1fr)_140px_auto]">
                 <Field label={i === 0 ? "Paid by" : "And"} htmlFor={`pay-m-${i}`}>
                   <Select value={l.method} onValueChange={(m) => setLine(i, { method: m as PaymentMethod, accountId: "" })}>
                     <SelectTrigger id={`pay-m-${i}`} className="w-full"><SelectValue /></SelectTrigger>
@@ -435,7 +435,7 @@ function PaymentForm({ fixedCustomer, billId, onDone }: { fixedCustomer?: string
           </p>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Reference" htmlFor="pay-ref" hint="Optional, e.g. receipt book number">
             <Input id="pay-ref" value={reference} onChange={(e) => setReference(e.target.value)} />
           </Field>

@@ -66,9 +66,9 @@ export function CustomersListView() {
             },
             { id: "phone", header: "Phone", cell: (c) => <span className="num text-xs">{displayPhone(c.phone)}</span>, sortValue: (c) => c.phone ?? "", hideBelow: "xl" },
             { id: "city", header: "City", cell: (c) => c.city ?? "—", sortValue: (c) => c.city ?? "", hideBelow: "xl" },
-            { id: "billed", header: "Total billed", cell: (c) => <Money value={rs(c.billed)} decimals={0} hideZero />, sortValue: (c) => rs(c.billed), align: "right", hideBelow: "md" },
-            { id: "received", header: "Received", cell: (c) => <Money value={rs(c.received)} decimals={0} hideZero className="text-success" />, sortValue: (c) => rs(c.received), align: "right", hideBelow: "md" },
-            { id: "limit", header: "Credit limit", cell: (c) => <Money value={rs(c.creditLimit)} decimals={0} hideZero />, sortValue: (c) => rs(c.creditLimit), align: "right", hideBelow: "xl" },
+            { id: "billed", header: "Total billed", cell: (c) => <Money value={rs(c.billed)} decimals={0} hideZero />, sortValue: (c) => rs(c.billed), align: "right" },
+            { id: "received", header: "Received", cell: (c) => <Money value={rs(c.received)} decimals={0} hideZero className="text-success" />, sortValue: (c) => rs(c.received), align: "right" },
+            { id: "limit", header: "Credit limit", cell: (c) => <Money value={rs(c.creditLimit)} decimals={0} hideZero />, sortValue: (c) => rs(c.creditLimit), align: "right" },
             { id: "balance", header: "Balance due", cell: (c) => <Balance value={rs(c.balance)} />, sortValue: (c) => rs(c.balance), align: "right" },
             { id: "last", header: "Last activity", cell: (c) => <span className="text-xs">{formatDate(c.lastActivity)}</span>, sortValue: (c) => c.lastActivity ?? "", hideBelow: "xl" },
             { id: "status", header: "Status", cell: (c) => <StatusBadge status={c.isActive ? "ACTIVE" : "INACTIVE"} />, sortValue: (c) => (c.isActive ? 1 : 0) },
@@ -80,7 +80,7 @@ export function CustomersListView() {
           ];
           return (
             <>
-              <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard label="Customers" value={customers.length} hint={`${customers.filter((c) => c.isActive).length} active`} />
                 <StatCard label="They owe us" emphasis="danger" value={<Money value={sumRs(owing, (c) => c.balance)} decimals={0} />} hint={`${owing.length} customers`} href="/customers/outstanding" />
                 <StatCard label="Advances we hold" emphasis="success" value={<Money value={-sumRs(advance, (c) => c.balance)} decimals={0} />} hint={`${advance.length} customers paid ahead`} />
@@ -145,7 +145,7 @@ export function CustomerOutstandingView() {
           ];
           return (
             <>
-              <div className="mb-4 grid gap-3 sm:grid-cols-2">
+              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <StatCard label="Total due from customers" emphasis="danger" value={<Money value={total} decimals={0} />} hint={`${customers.length} customers`} featured={total > 0} />
                 <StatCard label="Largest balance" value={<Money value={customers.length ? Math.max(...customers.map((c) => rs(c.balance))) : 0} decimals={0} />} hint={customers[0] ? customers[0].businessName || customers[0].name : "—"} />
               </div>
@@ -298,7 +298,7 @@ function CustomerForm({ customer }: { customer?: Customer }) {
       className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]"
     >
       <SectionCard title="Customer details">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label="Customer name" htmlFor="c-name" required error={errors.name}>
             <Input id="c-name" value={v.name} onChange={(e) => set("name", e.target.value)} autoFocus={!isEdit} />
           </Field>
@@ -472,7 +472,7 @@ export function CustomerDetailView({ id }: { id: string }) {
                 </>
               }
             />
-            <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard label={balance < 0 ? "Advance we hold" : "Balance due"} emphasis={balance > 0 ? "danger" : "success"} featured={balance > 0} value={<Money value={Math.abs(balance)} />} hint={balance > 0 ? "What this customer owes us" : balance < 0 ? "Paid ahead; used against future bills" : "Nothing owed"} />
               <StatCard label="Total billed" value={<Money value={rs(summary.billed)} decimals={0} />} hint={`${summary.billCount} bills`} />
               <StatCard label="Total received" emphasis="success" value={<Money value={rs(summary.received)} decimals={0} />} hint="All payments, net of reversals" />
@@ -567,7 +567,7 @@ function OpeningBalanceDialog({ customer }: { customer: Customer }) {
           <DialogTitle>Opening balance for {customer.businessName || customer.name}</DialogTitle>
           <DialogDescription>Carry the balance over from the paper khata. It can be entered only once per customer and can&apos;t be edited afterwards.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Amount (Rs)" htmlFor="ob-amt" hint="Minus for an advance">
             <NumberInput id="ob-amt" value={amount} onValueChange={setAmount} allowNegative autoFocus />
           </Field>

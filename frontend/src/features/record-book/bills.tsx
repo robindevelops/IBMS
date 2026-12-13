@@ -68,7 +68,7 @@ export function billColumns({ withCustomer }: { withCustomer: boolean }): Column
     });
   cols.push(
     { id: "total", header: "Bill amount", cell: (b) => <Money value={rs(b.total)} className={b.status === "CANCELLED" ? "text-muted-foreground line-through" : "font-medium"} />, sortValue: (b) => rs(b.total), align: "right" },
-    { id: "paid", header: "Paid", cell: (b) => <Money value={rs(b.paid)} hideZero className="text-success" />, sortValue: (b) => rs(b.paid), align: "right", hideBelow: "xl" },
+    { id: "paid", header: "Paid", cell: (b) => <Money value={rs(b.paid)} hideZero className="text-success" />, sortValue: (b) => rs(b.paid), align: "right" },
     { id: "pending", header: "Pending", cell: (b) => <Money value={rs(b.pending)} hideZero className="font-semibold text-destructive" />, sortValue: (b) => rs(b.pending), align: "right" },
     { id: "state", header: "Status", cell: (b) => <BillStateBadge state={b.paymentState} />, sortValue: (b) => b.paymentState, exportValue: (b) => BILL_STATE_LABELS[b.paymentState] },
   );
@@ -101,7 +101,7 @@ export function BillsListView() {
           const pendingBills = live.filter((b) => rs(b.pending) > 0);
           return (
             <>
-              <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard label="Billed" value={<Money value={sumRs(live, (b) => b.total)} decimals={0} />} hint={`${live.length} bills in this period`} />
                 <StatCard label="Paid on these bills" emphasis="success" value={<Money value={sumRs(live, (b) => b.paid)} decimals={0} />} hint={`${live.filter((b) => b.paymentState === "PAID").length} fully paid`} />
                 <StatCard label="Still pending" emphasis="danger" value={<Money value={sumRs(live, (b) => b.pending)} decimals={0} />} hint={`${pendingBills.length} bills not fully paid`} featured={pendingBills.length > 0} />
@@ -196,7 +196,7 @@ export function BillDetailView({ id }: { id: string }) {
               }
             />
             {b.status === "CANCELLED" && <InfoNote tone="warning" className="mb-4">Cancelled {b.cancelledAt ? formatDate(b.cancelledAt.slice(0, 10)) : ""}. Reason: {b.cancelReason}. This bill no longer counts on the khata or in totals.</InfoNote>}
-            <div className="mb-4 grid gap-3 sm:grid-cols-3">
+            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <StatCard label="Bill amount" value={<Money value={rs(b.total)} />} />
               <StatCard label="Paid" emphasis="success" value={<Money value={rs(b.paid)} />} hint={`${livePayments.length} payment${livePayments.length === 1 ? "" : "s"}`} />
               <StatCard label="Pending" emphasis="danger" featured={rs(b.pending) > 0} value={<Money value={rs(b.pending)} />} />
@@ -205,15 +205,15 @@ export function BillDetailView({ id }: { id: string }) {
               <SectionCard title="What was billed" contentClassName="p-0">
                 <Table>
                   <TableHeader>
-                    <TableRow><TableHead className="w-10">#</TableHead><TableHead>Item</TableHead><TableHead className="hidden text-end md:table-cell">Qty</TableHead><TableHead className="hidden text-end md:table-cell">Rate</TableHead><TableHead className="text-end">Amount</TableHead></TableRow>
+                    <TableRow><TableHead className="w-10">#</TableHead><TableHead>Item</TableHead><TableHead className="text-end">Qty</TableHead><TableHead className="text-end">Rate</TableHead><TableHead className="text-end">Amount</TableHead></TableRow>
                   </TableHeader>
                   <TableBody>
                     {b.lines.map((l) => (
                       <TableRow key={l.lineNo}>
                         <TableCell className="num text-muted-foreground">{l.lineNo}</TableCell>
                         <TableCell dir="auto">{l.description}<div className="text-xs text-muted-foreground md:hidden">{l.qty ? `${Number(l.qty)} ${l.unit ?? ""} × ${Number(l.rate)}` : ""}</div></TableCell>
-                        <TableCell className="num hidden text-end md:table-cell">{l.qty ? `${Number(l.qty)} ${l.unit ?? ""}` : "—"}</TableCell>
-                        <TableCell className="num hidden text-end md:table-cell">{l.rate ? Number(l.rate).toLocaleString("en-US", { maximumFractionDigits: 6 }) : "—"}</TableCell>
+                        <TableCell className="num whitespace-nowrap text-end">{l.qty ? `${Number(l.qty)} ${l.unit ?? ""}` : "—"}</TableCell>
+                        <TableCell className="num whitespace-nowrap text-end">{l.rate ? Number(l.rate).toLocaleString("en-US", { maximumFractionDigits: 6 }) : "—"}</TableCell>
                         <TableCell className="text-end"><Money value={rs(l.amount)} /></TableCell>
                       </TableRow>
                     ))}
@@ -261,7 +261,7 @@ function SumRow({ label, value, strong }: { label: string; value: number; strong
   return (
     <TableRow className="hover:bg-transparent">
       <TableCell colSpan={2} className={strong ? "font-semibold" : "text-muted-foreground"}>{label}</TableCell>
-      <TableCell className="hidden md:table-cell" colSpan={2} />
+      <TableCell colSpan={2} />
       <TableCell className="text-end"><Money value={value} className={strong ? "font-semibold" : undefined} /></TableCell>
     </TableRow>
   );
@@ -292,48 +292,62 @@ function linePaisa(l: LineDraft): number | null {
   return null;
 }
 
+/** Column layout of a bill line when the items card is at least 42rem wide (#, description, qty, unit, rate, amount, remove). */
+const LINE_GRID = "@2xl:grid-cols-[2rem_minmax(0,1fr)_5.5rem_4.5rem_6.5rem_8rem_2.5rem]";
+
 /** The bill's item lines: description, quantity × rate or a lump amount. Shared by "record" and "edit". */
 function BillItemsCard({ lines, setLines }: { lines: LineDraft[]; setLines: React.Dispatch<React.SetStateAction<LineDraft[]>> }) {
   const setLine = (i: number, patch: Partial<LineDraft>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const products = useApi<{ products: Product[] }>("/products").data?.products ?? [];
   return (
     <SectionCard title="Items" description="Start typing to pick an item from your list (its rate fills in), or type anything else. Enter quantity and rate, or leave them empty and type the amount. Urdu is fine." contentClassName="p-0">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-8">#</TableHead>
-            <TableHead>Description</TableHead>
-            <TableHead className="w-24 text-end">Qty</TableHead>
-            <TableHead className="hidden w-20 sm:table-cell">Unit</TableHead>
-            <TableHead className="w-28 text-end">Rate</TableHead>
-            <TableHead className="w-36 text-end">Amount</TableHead>
-            <TableHead className="w-10" />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {lines.map((l, i) => {
-            const a = linePaisa(l);
-            const computed = !!(l.qty && l.rate);
-            return (
-              <TableRow key={i} className="hover:bg-transparent">
-                <TableCell className="num text-muted-foreground">{i + 1}</TableCell>
-                <TableCell><ItemInput index={i} line={l} products={products} onChange={(patch) => setLine(i, patch)} /></TableCell>
-                <TableCell><Input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" className="num h-8 text-end" value={l.qty} onChange={(e) => QTY.test(e.target.value) && setLine(i, { qty: e.target.value })} /></TableCell>
-                <TableCell className="hidden sm:table-cell"><UnitInput index={i} line={l} products={products} onChange={(unit) => setLine(i, { unit })} /></TableCell>
-                <TableCell><Input aria-label={`Line ${i + 1} rate`} inputMode="decimal" className="num h-8 text-end" value={l.rate} onChange={(e) => RATE.test(e.target.value) && setLine(i, { rate: e.target.value })} /></TableCell>
-                <TableCell className="text-end">
-                  {computed ? (
-                    a === null ? <span className="text-xs text-destructive">Check qty/rate</span> : <Money value={fromPaisa(a)} />
-                  ) : (
-                    <NumberInput aria-label={`Line ${i + 1} amount`} className="h-8 text-end" value={l.lump} onValueChange={(n) => setLine(i, { lump: n })} disabled={!!(l.qty || l.rate)} />
-                  )}
-                </TableCell>
-                <TableCell>{lines.length > 1 && <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove line ${i + 1}`} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}><Trash2 /></Button>}</TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+      {/* One set of inputs: a table row when the card is wide enough, a small stacked card otherwise (phones, and laptops where the card shares the row). */}
+      <div role="table" aria-label="Bill items" className="@container text-sm">
+        <div role="row" className={`hidden border-b px-4 py-2.5 text-xs font-medium text-muted-foreground @2xl:grid ${LINE_GRID}`}>
+          <span role="columnheader">#</span>
+          <span role="columnheader">Description</span>
+          <span role="columnheader" className="text-end">Qty</span>
+          <span role="columnheader">Unit</span>
+          <span role="columnheader" className="text-end">Rate</span>
+          <span role="columnheader" className="text-end">Amount</span>
+          <span role="columnheader"><span className="sr-only">Remove</span></span>
+        </div>
+        {lines.map((l, i) => {
+          const a = linePaisa(l);
+          const computed = !!(l.qty && l.rate);
+          return (
+            <div role="row" key={i} className={`grid grid-cols-[1.5rem_repeat(3,minmax(0,1fr))_2.25rem] items-end gap-x-2 gap-y-2.5 border-b px-4 py-3 @2xl:items-center @2xl:gap-x-3 @2xl:py-2 ${LINE_GRID}`}>
+              <span role="cell" className="num self-center text-muted-foreground @max-2xl:row-start-1">{i + 1}</span>
+              <div role="cell" className="min-w-0 @max-2xl:col-span-3 @max-2xl:row-start-1">
+                <ItemInput index={i} line={l} products={products} onChange={(patch) => setLine(i, patch)} />
+              </div>
+              <label role="cell" className="min-w-0 @max-2xl:col-start-2 @max-2xl:row-start-2">
+                <span className="mb-1 block text-[11px] font-medium text-muted-foreground @2xl:hidden">Qty</span>
+                <Input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" className="num h-10 text-end @2xl:h-8" value={l.qty} onChange={(e) => QTY.test(e.target.value) && setLine(i, { qty: e.target.value })} />
+              </label>
+              <label role="cell" className="min-w-0 @max-2xl:col-start-3 @max-2xl:row-start-2">
+                <span className="mb-1 block text-[11px] font-medium text-muted-foreground @2xl:hidden">Unit</span>
+                <UnitInput index={i} line={l} products={products} onChange={(unit) => setLine(i, { unit })} />
+              </label>
+              <label role="cell" className="min-w-0 @max-2xl:col-start-4 @max-2xl:row-start-2">
+                <span className="mb-1 block text-[11px] font-medium text-muted-foreground @2xl:hidden">Rate</span>
+                <Input aria-label={`Line ${i + 1} rate`} inputMode="decimal" className="num h-10 text-end @2xl:h-8" value={l.rate} onChange={(e) => RATE.test(e.target.value) && setLine(i, { rate: e.target.value })} />
+              </label>
+              <div role="cell" className="flex min-w-0 items-center justify-between gap-2 @max-2xl:col-span-3 @max-2xl:col-start-2 @max-2xl:row-start-3 @2xl:justify-end">
+                <span className="text-[11px] font-medium text-muted-foreground @2xl:hidden">Amount</span>
+                {computed ? (
+                  a === null ? <span className="text-xs text-destructive">Check qty/rate</span> : <Money value={fromPaisa(a)} className="font-semibold @2xl:font-normal" />
+                ) : (
+                  <NumberInput aria-label={`Line ${i + 1} amount`} className="h-10 max-w-40 text-end @2xl:h-8 @2xl:max-w-none" value={l.lump} onValueChange={(n) => setLine(i, { lump: n })} disabled={!!(l.qty || l.rate)} />
+                )}
+              </div>
+              <div role="cell" className="flex justify-end @max-2xl:col-start-5 @max-2xl:row-start-1 @max-2xl:self-center">
+                {lines.length > 1 && <Button type="button" variant="ghost" size="icon-sm" className="@max-2xl:size-9" aria-label={`Remove line ${i + 1}`} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}><Trash2 /></Button>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
       <div className="border-t px-4 py-2">
         <Button type="button" variant="ghost" size="sm" onClick={() => setLines((ls) => [...ls, emptyLine()])} disabled={lines.length >= 100}><Plus /> Add line</Button>
       </div>
@@ -408,7 +422,7 @@ function ItemInput({ index, line, products, onChange }: { index: number; line: L
         dir="auto"
         value={line.description}
         title={line.productId ? "Picked from your item list" : undefined}
-        className="h-8"
+        className="h-10 @2xl:h-8"
         placeholder={index === 0 ? "Type item, e.g. angle 2" : undefined}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
@@ -583,7 +597,7 @@ function NewBillForm({ presetCustomer, onSaved }: { presetCustomer: string | nul
       >
         <div className="space-y-4">
           <SectionCard title="Bill">
-            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_170px_150px]">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_170px_150px]">
               <Field label="Customer" htmlFor="bill-customer" hint={walkIn ? "Walk-in bills must be paid in full. Choose a customer to put it on their khata." : undefined}>
                 <CustomerPicker id="bill-customer" value={customerId} label={label} allowWalkIn onChange={(id, l) => { setCustomerId(id); setCustomerLabel(l); }} />
               </Field>
@@ -796,7 +810,7 @@ function EditBillForm({ bill: b }: { bill: Bill }) {
       >
         <div className="space-y-4">
           <SectionCard title="Bill">
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <Field label="Bill date" htmlFor="edit-date" required>
                 <Input id="edit-date" type="date" max={todayPK()} value={date} onChange={(e) => setDate(e.target.value)} />
               </Field>
@@ -881,7 +895,7 @@ function UnitInput({ index, line, products, onChange }: { index: number; line: L
   return (
     <Input
       aria-label={`Line ${index + 1} unit`}
-      className="h-8"
+      className="h-10 @2xl:h-8"
       placeholder={itemUnit ?? "pcs"}
       value={line.unit}
       onFocus={(e) => e.currentTarget.select()}

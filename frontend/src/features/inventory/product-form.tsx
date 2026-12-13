@@ -144,10 +144,10 @@ export function ProductForm({ product }: { product?: Product }) {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <form onSubmit={onSubmit} noValidate className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-4">
         <SectionCard title="Basic information">
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <Field label="Product name" htmlFor="p-name" required error={errors.name?.message} className="md:col-span-2" hint="Include the key size so it is easy to find, e.g. “GP Sheet 24g 4×8 ft”.">
               <Input id="p-name" {...register("name")} />
             </Field>
@@ -195,7 +195,7 @@ export function ProductForm({ product }: { product?: Product }) {
         </SectionCard>
 
         <SectionCard title="Size, material & weight" description={category ? `Fields shown for ${category.name}` : "Choose a category to see the relevant fields"}>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {(attrs.has("material") || !category) && (
               <Field label="Material / grade" htmlFor="p-mat" error={errors.material?.message}>
                 <Input id="p-mat" placeholder="e.g. Mild steel (MS)" {...register("material")} />
@@ -223,7 +223,7 @@ export function ProductForm({ product }: { product?: Product }) {
             )}
           </div>
 
-          <div className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Stock unit" htmlFor="p-unit" required>
               <Controller
                 control={control}
@@ -272,7 +272,7 @@ export function ProductForm({ product }: { product?: Product }) {
         </SectionCard>
 
         <SectionCard title="Stock control">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Minimum stock (reorder level)" htmlFor="p-min" error={errors.minStock?.message} hint={`In ${UNIT_LABELS[stockUnit].toLowerCase()}`}>
               <Controller control={control} name="minStock" render={({ field }) => <NumberInput id="p-min" value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} />} />
             </Field>

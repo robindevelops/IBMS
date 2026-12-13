@@ -76,14 +76,14 @@ const gridProps = { stroke: "var(--border)", strokeDasharray: "3 4" } as const;
 function MoneyTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ name: string; value: number; color: string; payload?: { fill?: string } }>; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="min-w-44 rounded-xl bg-[oklch(0.2_0.012_286)] px-3.5 py-2.5 text-xs text-white shadow-lg">
-      {label && <div className="mb-1.5 font-medium text-white/70">{label}</div>}
+    <div className="min-w-44 rounded-xl border border-border bg-popover px-3.5 py-2.5 text-xs text-popover-foreground shadow-lg">
+      {label && <div className="mb-1.5 font-medium text-muted-foreground">{label}</div>}
       <div className="space-y-1">
         {payload.map((p) => (
           <div key={p.name} className="flex items-center gap-2">
-            <span className="size-2 shrink-0 rounded-full ring-1 ring-white/30" style={{ background: p.color ?? p.payload?.fill }} />
-            <span className="text-white/70">{p.name}</span>
-            <span className="num ms-auto ps-3 font-semibold text-white">{formatMoney(p.value, { decimals: 0 })}</span>
+            <span className="size-2 shrink-0 rounded-full ring-1 ring-black/5" style={{ background: p.color ?? p.payload?.fill }} />
+            <span className="text-muted-foreground">{p.name}</span>
+            <span className="num ms-auto ps-3 font-semibold text-foreground">{formatMoney(p.value, { decimals: 0 })}</span>
           </div>
         ))}
       </div>

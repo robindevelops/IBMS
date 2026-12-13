@@ -37,7 +37,7 @@ export function LoadingState({ rows = 6, className }: { rows?: number; className
         <Skeleton className="h-7 w-48" />
         <Skeleton className="ms-auto h-8 w-28" />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-24" />
         ))}

@@ -121,7 +121,7 @@ export function ItemsView() {
           const unset = products.filter((p) => p.isActive && p.rate === null).length;
           return (
             <>
-              <div className="mb-4 grid gap-3 sm:grid-cols-2">
+              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <StatCard label="Items" value={products.filter((p) => p.isActive).length} hint="On the list for bills" />
                 <StatCard label="Rate not set" value={unset} emphasis={unset ? "danger" : undefined} hint="Set today's rate, or type it on each bill" />
               </div>
@@ -202,7 +202,7 @@ function ItemDialog({ product }: { product?: Product }) {
         </DialogHeader>
         <form
           id="item-form"
-          className="grid gap-3 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             void save();

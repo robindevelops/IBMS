@@ -85,14 +85,14 @@ export function MachinesOverviewView() {
           </>
         }
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Service income" icon={Cog} emphasis="success" value={<Money value={sum(stats, (s) => s.revenue)} decimals={0} />} hint="All presses, posted invoices" href="/machines/revenue" />
         <StatCard label="Jobs running" icon={Clock} value={active.length} hint={`${state.machineJobs.filter((j) => j.status === "NEW").length} waiting to start`} href="/machines/jobs/active" />
         <StatCard label="Completed, not invoiced" icon={CalendarClock} emphasis={sum(stats, (s) => s.unbilledCount) ? "warning" : undefined} value={<Money value={sum(stats, (s) => s.unbilled)} decimals={0} />} hint={`${sum(stats, (s) => s.unbilledCount)} jobs to bill`} href="/machines/jobs/completed" />
         <StatCard label="Machine expenses" icon={Wrench} value={<Money value={sum(stats, (s) => s.expenses)} decimals={0} />} hint="Maintenance, repairs, power linked to a press" href="/expenses/all" />
       </div>
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         {stats.map((s) => (
           <Link key={s.machine.id} href={`/machines/${s.machine.id}`} className="group rounded-lg border bg-card p-4 shadow-xs transition-colors hover:border-primary/50">
             <div className="flex items-start justify-between gap-2">
@@ -118,7 +118,7 @@ export function MachinesOverviewView() {
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SectionCard title="Service income by machine" description="Last 6 months, from posted service invoices" className="lg:col-span-2">
           <TrendChart data={monthly} xKey="month" stacked series={state.machines.map((m, i) => ({ key: m.id, label: m.code, color: `var(--chart-${i + 1})` }))} />
         </SectionCard>
@@ -244,7 +244,7 @@ export function MachineDetailView({ id }: { id: string }) {
           </>
         }
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard label="Service income" emphasis="success" value={<Money value={stats.revenue} decimals={0} />} hint={`GL ${machineIncomeAccount(state, machine.id)}`} />
         <StatCard label="Linked expenses" value={<Money value={stats.expenses} decimals={0} />} />
         <StatCard label="Contribution" emphasis="primary" value={<Money value={stats.contribution} decimals={0} colorize />} hint="Income − linked expenses (before operator salary)" />
@@ -259,7 +259,7 @@ export function MachineDetailView({ id }: { id: string }) {
           <TabsTrigger value="expenses">Expenses ({expenses.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-3">
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <SectionCard title="Machine profile">
               <DetailList
                 columns={1}
@@ -313,7 +313,7 @@ export function MaintenanceView() {
   return (
     <>
       <PageHeader title="Maintenance" breadcrumbs={[{ label: "Press Machines", href: "/machines" }, { label: "Maintenance" }]} description="Service history and upcoming maintenance for all presses." actions={<MaintenanceDialog trigger={<Button><Wrench /> Log maintenance</Button>} />} />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Scheduled" value={scheduled.length} hint={overdue.length ? `${overdue.length} overdue` : "None overdue"} emphasis={overdue.length ? "danger" : undefined} />
         <StatCard label="Breakdowns (all time)" emphasis="warning" value={done.filter((m) => m.kind === "BREAKDOWN").length} hint={`${sum(done.filter((m) => m.kind === "BREAKDOWN"), (m) => m.downtimeHours)} h downtime`} />
         <StatCard label="Preventive services" value={done.filter((m) => m.kind === "PREVENTIVE").length} />
@@ -368,7 +368,7 @@ export function MachineRevenueView() {
           </>
         }
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total service income" emphasis="success" value={<Money value={total} decimals={0} />} />
         <StatCard label="Linked expenses" value={<Money value={sum(stats, (s) => s.expenses)} decimals={0} />} />
         <StatCard label="Contribution" emphasis="primary" value={<Money value={sum(stats, (s) => s.contribution)} decimals={0} colorize />} hint="Before operator salaries and depreciation" />
@@ -413,7 +413,7 @@ export function MachineRevenueView() {
           </table>
         </div>
       </SectionCard>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SectionCard title="Monthly service income" description="Last 12 months" className="lg:col-span-2">
           <TrendChart data={monthly} xKey="month" stacked series={state.machines.map((m, i) => ({ key: m.id, label: m.code, color: `var(--chart-${i + 1})` }))} />
         </SectionCard>

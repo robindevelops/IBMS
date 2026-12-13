@@ -111,10 +111,10 @@ function EmployeeForm({ employee }: { employee?: Employee }) {
         title={isEdit ? `Edit ${employee.name}` : "Add Employee"}
         breadcrumbs={[{ label: "Employees", href: "/employees" }, ...(isEdit ? [{ label: employee.name, href: `/employees/${employee.id}` }, { label: "Edit" }] : [{ label: "Add" }])]}
       />
-      <form onSubmit={onSubmit} noValidate className="grid gap-4 lg:grid-cols-3">
+      <form onSubmit={onSubmit} noValidate className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <SectionCard title="Personal & job details">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Full name" htmlFor="emp-name" required error={errors.name?.message}><Input id="emp-name" {...register("name")} /></Field>
               <Field label="Designation" htmlFor="emp-desig" required error={errors.designation?.message}><Input id="emp-desig" placeholder="e.g. Salesman" {...register("designation")} /></Field>
               <Field label="Department" htmlFor="emp-dept">

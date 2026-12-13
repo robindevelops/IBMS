@@ -71,7 +71,7 @@ export function ValuationView() {
           </Field>
         }
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label="Total inventory value" emphasis="primary" value={<Money value={total} decimals={0} />} />
         <StatCard label="Items with stock" value={rows.length} />
         <StatCard label="Weight of weighed items" value={<Qty value={sheetWeight} unit="kg" />} hint="Sheets, plates and sections" />

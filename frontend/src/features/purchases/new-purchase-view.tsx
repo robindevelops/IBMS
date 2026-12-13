@@ -148,10 +148,10 @@ export function NewPurchaseView({ initialSupplierId, purchaseOrderId }: { initia
         description={po ? `Receiving goods against ${po.number}. Adjust quantities and rates to match the supplier's bill.` : "Enter the supplier's bill. Goods are received into stock when you post."}
         meta={<StatusBadge tone="warning" label="Demo mode" />}
       />
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
           <SectionCard title="Bill details">
-            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
               <Field label="Supplier" htmlFor="pu-sup" required className="lg:col-span-2">
                 <Select value={supplierId} onValueChange={setSupplierId} disabled={!!po}>
                   <SelectTrigger id="pu-sup" className="w-full"><SelectValue placeholder="Choose supplier" /></SelectTrigger>

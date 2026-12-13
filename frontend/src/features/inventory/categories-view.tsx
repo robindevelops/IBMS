@@ -134,7 +134,7 @@ function CategoryDialog() {
           <DialogTitle>Add category</DialogTitle>
           <DialogDescription>Saved in this browser session only (demo).</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Name" htmlFor="cat-name" required error={attempted ? error : undefined} className="sm:col-span-2">
             <Input id="cat-name" value={name} onChange={(e) => setName(e.target.value)} />
           </Field>

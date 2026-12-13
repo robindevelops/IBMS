@@ -76,9 +76,9 @@ export function SupplierForm({ supplier }: { supplier?: Supplier }) {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <form onSubmit={onSubmit} noValidate className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <SectionCard title="Supplier details">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label="Business name" htmlFor="s-biz" required error={errors.businessName?.message}><Input id="s-biz" {...register("businessName")} /></Field>
           <Field label="Contact person" htmlFor="s-name" required error={errors.name?.message}><Input id="s-name" {...register("name")} /></Field>
           <Field label="Phone" htmlFor="s-phone" required error={errors.phone?.message}><Input id="s-phone" inputMode="tel" placeholder="0300-1234567" {...register("phone")} /></Field>

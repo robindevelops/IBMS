@@ -55,7 +55,7 @@ export function CustomerSelector({
           <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-(--radix-popover-trigger-width) min-w-[340px] p-0" align="start">
+      <PopoverContent className="w-(--radix-popover-trigger-width) min-w-[min(340px,calc(100vw-1rem))] p-0" align="start">
         <Command>
           <CommandInput placeholder="Search name, business, phone or code…" />
           <CommandList className="max-h-[320px]">

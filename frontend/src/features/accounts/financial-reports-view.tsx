@@ -183,7 +183,7 @@ export function FinancialReportsView() {
         </TabsContent>
 
         <TabsContent value="bs" className="print-area mt-3">
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <SectionCard title="Assets" description={`As at ${formatDate(range.to)}`} contentClassName="p-0">
               <Statement head={["", "Amount"]}>
                 {groupBy(bs.assets).map(([group, rows]) => (

@@ -41,6 +41,9 @@ const HIDE: Record<NonNullable<Column<unknown>["hideBelow"]>, string> = {
   xl: "hidden xl:table-cell",
 };
 
+/** On phones the first column (name / date / number) stays in view while the table scrolls sideways. */
+const STICKY_FIRST = "max-md:sticky max-md:start-0 max-md:z-[1] max-md:bg-card max-md:shadow-[1px_0_0_0_var(--border)]";
+
 export function DataTable<T>({
   data,
   columns,
@@ -132,7 +135,7 @@ export function DataTable<T>({
 
   return (
     <div className={cn("overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm", className)}>
-      <div className="flex flex-col gap-2 border-b border-border/70 px-5 py-3.5 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-2 border-b border-border/70 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center">
         <div className="flex flex-1 flex-wrap items-center gap-2">
           {searchText && (
             <SearchInput
@@ -171,7 +174,7 @@ export function DataTable<T>({
             </Button>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {toolbar}
           {exportFileName && (
             <Button variant="outline" size="sm" onClick={exportCSV} disabled={filtered.length === 0}>
@@ -192,8 +195,8 @@ export function DataTable<T>({
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              {columns.map((c) => (
-                <TableHead key={c.id} className={cn("h-10", sort?.id === c.id && "text-foreground", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], c.headerClassName)}>
+              {columns.map((c, i) => (
+                <TableHead key={c.id} className={cn("h-10", sort?.id === c.id && "text-foreground", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], i === 0 && STICKY_FIRST, c.headerClassName)}>
                   {c.sortValue ? (
                     <button type="button" onClick={() => toggleSort(c.id)} className={cn("-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground", c.align === "right" && "flex-row-reverse")} aria-label={`Sort by ${c.header}`}>
                       {c.header}
@@ -222,8 +225,8 @@ export function DataTable<T>({
                   } : undefined}
                   tabIndex={href ? 0 : undefined}
                 >
-                  {columns.map((c) => (
-                    <TableCell key={c.id} className={cn(dense ? "py-2" : "py-3", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], c.className)}>
+                  {columns.map((c, i) => (
+                    <TableCell key={c.id} className={cn(dense ? "py-2" : "py-3", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], i === 0 && STICKY_FIRST, c.className)}>
                       {c.cell(row)}
                     </TableCell>
                   ))}
@@ -236,8 +239,8 @@ export function DataTable<T>({
               <TableRow className="hover:bg-transparent">
                 {(() => {
                   const cells = footer(filtered);
-                  return columns.map((c) => (
-                    <TableCell key={c.id} className={cn("py-2", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow])}>
+                  return columns.map((c, i) => (
+                    <TableCell key={c.id} className={cn("py-2", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], i === 0 && STICKY_FIRST)}>
                       {cells[c.id] ?? null}
                     </TableCell>
                   ));

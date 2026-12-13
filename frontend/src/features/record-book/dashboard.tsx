@@ -47,7 +47,7 @@ export function DashboardView() {
     return (
       <>
         <PageHeader title={userName ? `Welcome, ${userName}` : "Welcome"} description="Record bills and payments as they happen at the counter." actions={actions} />
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatCard label="Bills" icon={FileText} value="Find a bill" hint="Search by bill or book number" href="/bills" />
           <StatCard label="Customer khata" icon={BookUser} value="Customers" hint="Balances and statements" href="/customers" />
           <StatCard label="Payments" icon={HandCoins} value="Received" hint="Payments recorded" href="/sales/payments" />
@@ -77,14 +77,14 @@ export function DashboardView() {
                 />
               </SectionCard>
             )}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard featured label="Customers owe us" icon={BookUser} value={<Money value={owed} decimals={0} />} hint={`${d.receivables.owingCustomers} customers`} href="/customers/outstanding" />
               <StatCard label={`Billed ${year}`} icon={FileText} emphasis="primary" value={<Money value={rs(d.periods.year.billed)} decimals={0} />} hint={`${d.periods.year.billCount} bills`} href="/bills" />
               <StatCard label={`Received ${year}`} icon={HandCoins} emphasis="success" value={<Money value={rs(d.periods.year.received)} decimals={0} />} hint="Money actually collected" href="/sales/payments" />
               <StatCard label="Received this month" icon={CalendarDays} emphasis="warning" value={<Money value={rs(d.periods.month.received)} decimals={0} />} hint={`${d.periods.month.billCount} bills this month`} href="/sales/payments" />
             </div>
 
-            <div className="mt-4 grid gap-4 xl:grid-cols-5">
+            <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-5">
               <SectionCard title="Billed, revenue and received" description="Three separate figures. They are not expected to match." className="xl:col-span-3" contentClassName="p-0">
                 <Table>
                   <TableHeader>
@@ -102,7 +102,7 @@ export function DashboardView() {
                     <PeriodRow label="All records" sub="Everything recorded" f={d.periods.all} strong />
                   </TableBody>
                 </Table>
-                <dl className="grid gap-x-6 gap-y-3 border-t border-border/70 px-5 py-4 text-xs text-muted-foreground sm:grid-cols-3">
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border/70 px-5 py-4 text-xs text-muted-foreground sm:grid-cols-3">
                   <Definition term="Billed">Full value of the bills recorded, including charges and after discount. Cancelled bills are left out.</Definition>
                   <Definition term="Revenue">Sales income in the accounts: items plus charges, minus discounts.</Definition>
                   <Definition term="Received">Money that actually came in from customers, by payment date. Reversed payments are left out.</Definition>
@@ -127,7 +127,7 @@ export function DashboardView() {
               <TrendChart data={monthly} xKey="month" highlightLast height={290} series={[{ key: "billed", label: "Billed" }, { key: "received", label: "Received", color: "var(--chart-3)", type: "line" }]} />
             </SectionCard>
 
-            <div className="mt-4 grid gap-4 xl:grid-cols-5">
+            <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-5">
               <SectionCard title="Who owes us most" className="xl:col-span-3" action={<Button asChild variant="ghost" size="sm"><Link href="/customers/outstanding">All balances <ArrowRight className="rtl:rotate-180" /></Link></Button>} contentClassName="p-0">
                 {d.topOwing.length === 0 ? (
                   <EmptyState icon={Users} title="No customer owes anything" className="py-8" />

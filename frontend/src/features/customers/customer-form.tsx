@@ -93,10 +93,10 @@ export function CustomerForm({ customer }: { customer?: Customer }) {
   const balance = customer ? (derived.receivables.byCustomer.get(customer.id)?.balance ?? 0) : 0;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <form onSubmit={onSubmit} noValidate className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-4">
         <SectionCard title="Customer details">
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <Field label="Business / shop name" htmlFor="c-biz" required error={errors.businessName?.message}>
               <Input id="c-biz" {...register("businessName")} />
             </Field>

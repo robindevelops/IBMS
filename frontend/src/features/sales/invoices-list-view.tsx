@@ -107,7 +107,7 @@ export function InvoicesListView() {
           </>
         }
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Posted invoices" value={posted.length} hint={`${rows.length - posted.length} cancelled`} />
         <StatCard label="Invoiced amount" value={<Money value={sum(posted, (r) => r.total)} decimals={0} />} emphasis="primary" />
         <StatCard label="Settled" value={<Money value={sum(posted, (r) => r.paid)} decimals={0} />} emphasis="success" />

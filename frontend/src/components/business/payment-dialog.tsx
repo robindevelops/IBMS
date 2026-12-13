@@ -102,7 +102,7 @@ export function PaymentDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-3" noValidate>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Amount (Rs)" error={form.formState.errors.amount?.message} htmlFor="pay-amount">
               <Input id="pay-amount" type="number" inputMode="decimal" step="0.01" className="num" {...form.register("amount", { valueAsNumber: true })} />
             </Field>

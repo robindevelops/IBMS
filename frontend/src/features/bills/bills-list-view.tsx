@@ -113,7 +113,7 @@ export function BillsListView() {
         description="Every customer bill on record: what was billed, what has been paid and what is still pending."
         actions={<DateRangePicker value={filter} onChange={setFilter} />}
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Bills recorded" value={live.length.toLocaleString("en-US")} hint={rows.length > live.length ? `${rows.length - live.length} cancelled, not counted` : "In the selected period"} />
         <StatCard label="Billed amount" emphasis="primary" value={<Money value={sum(live, (r) => r.total)} decimals={0} />} hint="Full bill value incl. tax" />
         <StatCard label="Paid against these bills" emphasis="success" value={<Money value={sum(live, (r) => r.paid)} decimals={0} />} hint={sum(live, (r) => r.returned) > 0 ? `Plus Rs ${Math.round(sum(live, (r) => r.returned)).toLocaleString("en-US")} settled by returns` : undefined} />

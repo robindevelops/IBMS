@@ -37,12 +37,12 @@ export function MoneyAccountsView() {
       <Loaded state={state}>
         {({ accounts }) => (
           <>
-            <div className="mb-4 grid gap-3 sm:grid-cols-3">
+            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <StatCard label="Cash" value={<Money value={sumRs(accounts.filter((a) => a.kind === "CASH"), (a) => a.balance)} decimals={0} />} hint="In the books" />
               <StatCard label="Banks" value={<Money value={sumRs(accounts.filter((a) => a.kind === "BANK"), (a) => a.balance)} decimals={0} />} hint={`${accounts.filter((a) => a.kind === "BANK").length} accounts`} />
               <StatCard label="Wallets" value={<Money value={sumRs(accounts.filter((a) => a.kind === "WALLET"), (a) => a.balance)} decimals={0} />} hint="JazzCash, EasyPaisa" />
             </div>
-            <InfoNote className="mb-3">Balances in the books: payments received, minus money out recorded in the Day Book (expenses, cash the owner took, cash moved to the bank). Count the drawer each evening in the Day Book to compare.</InfoNote>
+            <InfoNote className="mb-3">Balances in the books: payments received, minus money out recorded in the Daily Cash Book (expenses, cash the owner took, cash moved to the bank). Count the drawer each evening in the Daily Cash Book to compare.</InfoNote>
             <DataTable data={accounts} columns={columns} getRowId={(a) => a.id} defaultSort={{ id: "name" }} emptyTitle="No accounts" />
           </>
         )}
@@ -82,7 +82,7 @@ function AddAccountDialog() {
           <DialogTitle>Add a bank account or wallet</DialogTitle>
           <DialogDescription>Use the name you recognise, e.g. the bank and the last 4 digits of the account. Don&apos;t enter the full account number here.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
           <Field label="Type" htmlFor="ma-kind">
             <Select value={kind} onValueChange={(k) => setKind(k as "BANK" | "WALLET")}>
               <SelectTrigger id="ma-kind" className="w-full"><SelectValue /></SelectTrigger>

@@ -83,8 +83,8 @@ export function EmployeesView() {
     },
     { id: "status", header: "Status", cell: (e) => (e.status === "ACTIVE" ? <Badge variant="outline">Active</Badge> : <Badge variant="secondary">Inactive</Badge>), sortValue: (e) => e.status, hideBelow: "md" },
     { id: "owes", header: "Owes (advance)", cell: (e) => <Money value={rs(e.outstanding)} className={rs(e.outstanding) > 0 ? "font-semibold text-amber-700 dark:text-amber-400" : "text-muted-foreground"} />, sortValue: (e) => rs(e.outstanding), align: "right" },
-    { id: "eidi", header: "Eidi", cell: (e) => <Money value={rs(e.eidi)} hideZero />, sortValue: (e) => rs(e.eidi), align: "right", hideBelow: "lg" },
-    { id: "bonus", header: "Bonus", cell: (e) => <Money value={rs(e.bonus)} hideZero />, sortValue: (e) => rs(e.bonus), align: "right", hideBelow: "lg" },
+    { id: "eidi", header: "Eidi", cell: (e) => <Money value={rs(e.eidi)} hideZero />, sortValue: (e) => rs(e.eidi), align: "right" },
+    { id: "bonus", header: "Bonus", cell: (e) => <Money value={rs(e.bonus)} hideZero />, sortValue: (e) => rs(e.bonus), align: "right" },
     { id: "unsigned", header: "Signatures", cell: (e) => (e.unsigned > 0 ? <span className="text-xs font-medium text-amber-700">{e.unsigned} not signed</span> : <span className="text-xs text-muted-foreground">All signed</span>), sortValue: (e) => e.unsigned, hideBelow: "md" },
   ];
   const filters: FilterDef<EmployeeListItem>[] = [
@@ -107,7 +107,7 @@ export function EmployeesView() {
       <Loaded state={summary}>
         {(s) => (
           <>
-            <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard featured label="Staff owe the shop" icon={Wallet} value={<Money value={rs(s.totals.outstanding)} decimals={0} />} hint={`${s.owing.length} ${s.owing.length === 1 ? "employee" : "employees"} with an advance`} />
               <StatCard label="Advances given" icon={HandCoins} value={<Money value={rs(s.totals.advances)} decimals={0} />} hint={`Repaid: Rs ${rs(s.totals.repayments).toLocaleString("en-US")}`} />
               <StatCard label="Eidi given" icon={Gift} value={<Money value={rs(s.totals.eidi)} decimals={0} />} hint="Not returned; a shop expense" />
@@ -233,7 +233,7 @@ export function EmployeeDialog({ employee, trigger }: { employee?: Employee; tri
           <DialogTitle>{employee ? `Edit ${employee.fullName}` : "Add an employee"}</DialogTitle>
           <DialogDescription>Only the name is required.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Full name" htmlFor="emp-name" required className="sm:col-span-2"><Input id="emp-name" value={form.fullName} onChange={set("fullName")} autoFocus /></Field>
           <Field label="Job / designation" htmlFor="emp-role"><Input id="emp-role" value={form.designation} onChange={set("designation")} placeholder="e.g. Cutter, Helper, Driver" /></Field>
           <Field label="Phone" htmlFor="emp-phone" hint="Optional"><Input id="emp-phone" inputMode="tel" value={form.phone} onChange={set("phone")} placeholder="03xx-xxxxxxx" /></Field>
@@ -309,7 +309,7 @@ function EmployeeProfile({ employee: e, transactions }: { employee: Employee; tr
         }
       />
       {e.status === "INACTIVE" && <InfoNote className="mb-4">This employee is inactive. Their history is kept; only repayments can be recorded.</InfoNote>}
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard featured label="Owes the shop" icon={Wallet} value={<Money value={rs(t.outstanding)} decimals={0} />} hint={`Advances Rs ${rs(t.advances).toLocaleString("en-US")} − repaid Rs ${rs(t.repayments).toLocaleString("en-US")}`} />
         <StatCard label="Eidi received" icon={Gift} value={<Money value={rs(t.eidi)} decimals={0} />} hint="Gift from the shop, not owed" />
         <StatCard label="Bonuses" icon={Gift} value={<Money value={rs(t.bonus)} decimals={0} />} hint="Not owed" />
@@ -429,7 +429,7 @@ export function EmployeeTxDialog({ employee }: { employee: Employee }) {
           <DialogDescription>Owes the shop now: <strong>Rs {owed.toLocaleString("en-US")}</strong></DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="grid gap-1.5 sm:grid-cols-3" role="radiogroup" aria-label="Kind">
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3" role="radiogroup" aria-label="Kind">
             {(["RECOVERABLE", "NON_RECOVERABLE", "REPAYMENT"] as EmployeeTxCategory[]).map((c) => (
               <button
                 key={c}
@@ -459,7 +459,7 @@ export function EmployeeTxDialog({ employee }: { employee: Employee }) {
             {category === "NON_RECOVERABLE" && "Recorded as a shop expense. It does not add to what the employee owes."}
             {category === "REPAYMENT" && (owed > 0 ? `Up to Rs ${owed.toLocaleString("en-US")} can be repaid.` : "This employee owes nothing, so there is nothing to repay.")}
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Amount (Rs)" htmlFor="etx-amount" required><NumberInput id="etx-amount" value={amount} onValueChange={setAmount} autoFocus /></Field>
             <Field label="Date" htmlFor="etx-date" required><Input id="etx-date" type="date" max={todayPK()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
             <Field label={category === "REPAYMENT" ? "Received by" : "Paid by"} htmlFor="etx-method">

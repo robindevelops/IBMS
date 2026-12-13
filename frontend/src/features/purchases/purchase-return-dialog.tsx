@@ -114,7 +114,7 @@ export function PurchaseReturnDialog({ purchaseId: fixedId, trigger }: { purchas
                 </tbody>
               </table>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Return date" htmlFor="prt-date"><Input id="prt-date" type="date" value={date} min={purchase.date} max={DEMO_TODAY} onChange={(e) => setDate(e.target.value || DEMO_TODAY)} /></Field>
               <div className="flex items-end justify-between rounded-md border bg-muted/40 px-3 py-2 text-sm"><span className="text-muted-foreground">Reduces amount we owe by</span><Money value={value} className="font-semibold" /></div>
               <Field label="Reason" htmlFor="prt-reason" required className="sm:col-span-2"><Textarea id="prt-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. thickness below specification" /></Field>

@@ -114,7 +114,7 @@ function JobsList({ scope }: { scope: Scope }) {
           </>
         }
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Jobs" value={rows.length} hint={scope === "active" ? `${rows.filter((j) => j.status === "IN_PROGRESS").length} running · ${rows.filter((j) => j.status === "NEW").length} waiting` : `${formatDate(filter.range.from)} – ${formatDate(filter.range.to)}`} />
         <StatCard label={scope === "active" ? "Estimated value" : "Job value"} emphasis="primary" value={<Money value={sum(rows, charge)} decimals={0} />} />
         <StatCard label="Hours used" value={formatQty(sum(rows.filter((j) => j.status !== "CANCELLED"), (j) => j.hours), 1)} />
@@ -167,7 +167,7 @@ function CompleteJobDialog({ job }: { job: MachineJob }) {
           <DialogTitle>Complete {job.number}</DialogTitle>
           <DialogDescription>Enter the actual work done. The charge is calculated from it.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Machine hours used" htmlFor="cj-hours" required>
             <NumberInput id="cj-hours" value={hours} onValueChange={setHours} decimals={1} />
           </Field>
@@ -302,7 +302,7 @@ export function JobDetailView({ id }: { id: string }) {
       )}
       {invoice?.status === "CANCELLED" && <InfoNote tone="warning" className="mb-4">The service invoice {invoice.number} was cancelled. The job is no longer billed.</InfoNote>}
 
-      <div className="print-area grid gap-4 lg:grid-cols-3">
+      <div className="print-area grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SectionCard title="Job card" className="lg:col-span-2">
           <DetailList
             items={[
@@ -406,7 +406,7 @@ export function NewJobView({ initialMachineId }: { initialMachineId?: string }) 
   return (
     <>
       <PageHeader title="New Machine Job" breadcrumbs={[{ label: "Press Machines", href: "/machines" }, { label: "Job Orders", href: "/machines/jobs" }, { label: "New" }]} description="Book press machine work for a customer. The charge is billed on a service invoice when the job is completed." />
-      <form onSubmit={onSubmit} noValidate className="grid gap-4 lg:grid-cols-3">
+      <form onSubmit={onSubmit} noValidate className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <SectionCard title="Machine">
             <Controller
@@ -423,7 +423,7 @@ export function NewJobView({ initialMachineId }: { initialMachineId?: string }) 
                       setValue("rate", m.defaultRate);
                     }
                   }}
-                  className="grid gap-2 sm:grid-cols-3"
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-3"
                   aria-label="Machine"
                 >
                   {state.machines.map((m) => (
@@ -440,7 +440,7 @@ export function NewJobView({ initialMachineId }: { initialMachineId?: string }) 
             {busy > 0 && <InfoNote className="mt-3">{busy} job{busy > 1 ? "s are" : " is"} already running on this machine.</InfoNote>}
           </SectionCard>
           <SectionCard title="Work">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Customer" htmlFor="job-customer" required error={errors.customerId?.message} className="sm:col-span-2">
                 <Controller control={control} name="customerId" render={({ field }) => <CustomerSelector id="job-customer" value={field.value || null} onChange={field.onChange} />} />
               </Field>

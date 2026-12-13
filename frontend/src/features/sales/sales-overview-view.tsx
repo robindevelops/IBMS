@@ -51,14 +51,14 @@ export function SalesOverviewView() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Net sales revenue" icon={Receipt} emphasis="primary" value={<Money value={current.netRevenue} decimals={0} />} delta={percentChange(current.netRevenue, previous.netRevenue)} hint="After discounts and returns, before tax" />
         <StatCard label="Invoices" icon={ReceiptText} value={current.invoiceCount} delta={percentChange(current.invoiceCount, previous.invoiceCount)} hint={<>Average bill <Money value={avg} decimals={0} /></>} href="/sales/invoices" />
         <StatCard label="Cash at counter / on khata" icon={Wallet} value={<span><Money value={split.cash} decimals={0} /></span>} hint={<>On khata: <Money value={split.credit} decimals={0} /> ({split.total ? Math.round((split.credit / split.total) * 100) : 0}%)</>} />
         <StatCard label="Returns" icon={Undo2} emphasis="warning" value={<Money value={returnsValue} decimals={0} />} hint={`${returns.length} return${returns.length === 1 ? "" : "s"} in period`} href="/sales/returns" />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <SectionCard title="Sales trend" description="Invoiced value (goods and machine services)" className="xl:col-span-2">
           {series.length ? (
             <TrendChart data={series} xKey="label" stacked series={[{ key: "goods", label: "Goods" }, { key: "machine", label: "Machine services", color: "var(--chart-3)" }]} />
@@ -71,7 +71,7 @@ export function SalesOverviewView() {
         </SectionCard>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
         <SectionCard title="Best-selling products" description="By net sales value" action={<Button asChild variant="ghost" size="sm"><Link href="/reports/sales">Sales report <ArrowRight /></Link></Button>}>
           {products.length ? <RankingChart data={products.map((p) => ({ name: p.product.name, value: p.revenue }))} height={300} /> : <EmptyState title="No sales in this period" />}
         </SectionCard>
@@ -107,7 +107,7 @@ export function SalesOverviewView() {
         </SectionCard>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <SectionCard title="Salesperson performance" className="xl:col-span-2" contentClassName="p-0">
           {people.length === 0 ? (
             <EmptyState title="No sales in this period" />

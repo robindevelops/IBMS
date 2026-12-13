@@ -99,7 +99,7 @@ export function CustomersListView() {
           </>
         }
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Customers" value={rows.length} hint={`${rows.filter((r) => r.customer.status === "ACTIVE").length} active`} />
         <StatCard label="Total receivable" emphasis="danger" value={<Money value={sum(owing, (r) => r.balance)} decimals={0} />} hint={`${owing.length} customers owe us`} href="/customers/outstanding" />
         <StatCard label="Over 90 days" emphasis="warning" value={<Money value={sum(rows, (r) => r.over90)} decimals={0} />} hint="Oldest dues, FIFO" href="/customers/outstanding" />
