@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Badge } from "@/components/ui/badge";
-import { BookUser, Ban, FileText, HandCoins, History, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { BookUser, Ban, Eye, FileText, HandCoins, History, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -28,6 +30,7 @@ import { METHOD_ACCOUNT_KINDS, METHOD_LABELS, PAYMENT_METHODS, productLabel, typ
 import { formatDate } from "@/lib/domain/format";
 import { BILL_STATE_LABELS, BillStateBadge, Loaded, NotFound, displayPhone, isRecordId, todayPK, useIdempotencyKey } from "./common";
 import { CustomerPicker, RecordPaymentDialog } from "./payments";
+import { BillPaper } from "./print/bill-print-view";
 
 /* ------------------------------------------------------------------ list */
 
@@ -164,6 +167,7 @@ export function BillDetailView({ id }: { id: string }) {
               actions={
                 b.status === "POSTED" && (
                   <>
+                    <BillPreviewDialog bill={b} />
                     <Button asChild variant="outline" size="sm" className="h-8"><Link href={`/bills/${b.id}/print`}><Printer /> Print bill</Link></Button>
                     {canEdit && <Button asChild variant="outline" size="sm" className="h-8"><Link href={`/bills/${b.id}/edit`}><Pencil /> Edit bill</Link></Button>}
                     {!b.isWalkIn && (
@@ -337,10 +341,17 @@ function BillItemsCard({ lines, setLines }: { lines: LineDraft[]; setLines: Reac
   );
 }
 
-/** Description box that suggests items from the shop's list. Picking one fills the unit and today's rate. */
+/**
+ * Description box that suggests items from the shop's list. Picking one fills the unit and today's rate.
+ * The list is drawn on top of the page (not inside the items table, which scrolls sideways),
+ * so it is never cut off and scrolls on its own.
+ */
 function ItemInput({ index, line, products, onChange }: { index: number; line: LineDraft; products: Product[]; onChange: (patch: Partial<LineDraft>) => void }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const [box, setBox] = useState<{ left: number; width: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const q = line.description.trim().toLowerCase();
   const words = q.split(/\s+/).filter(Boolean);
   const matches = open
@@ -349,19 +360,49 @@ function ItemInput({ index, line, products, onChange }: { index: number; line: L
           const hay = `${productLabel(p)} ${p.nameUr ?? ""}`.toLowerCase();
           return words.every((w) => hay.includes(w));
         })
-        .slice(0, 8)
+        .slice(0, 60)
     : [];
+  const showing = matches.length > 0;
+
+  // Place the list under the box (or above it when there's no room below), and follow page scrolling.
+  useLayoutEffect(() => {
+    if (!showing) return;
+    const place = () => {
+      const r = inputRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const below = window.innerHeight - r.bottom - 12;
+      const above = r.top - 12;
+      const width = Math.min(Math.max(r.width, 380), window.innerWidth - 16);
+      const left = Math.min(r.left, window.innerWidth - width - 8);
+      if (below >= 220 || below >= above) setBox({ left, width, top: r.bottom + 4, maxHeight: Math.min(320, below) });
+      else setBox({ left, width, bottom: window.innerHeight - r.top + 4, maxHeight: Math.min(320, above) });
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [showing]);
+
+  // Keep the highlighted item visible while using the arrow keys.
+  useEffect(() => {
+    listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
   const pick = (p: Product) => {
     onChange({ productId: p.id, description: productLabel(p), unit: p.unit, rate: p.rate === null ? line.rate : String(Number(p.rate)), lump: 0 });
     setOpen(false);
   };
   const listId = `line-${index}-items`;
   return (
-    <div className="relative">
+    <>
       <Input
+        ref={inputRef}
         aria-label={`Line ${index + 1} description`}
         role="combobox"
-        aria-expanded={matches.length > 0}
+        aria-expanded={showing}
         aria-controls={listId}
         aria-autocomplete="list"
         dir="auto"
@@ -392,30 +433,42 @@ function ItemInput({ index, line, products, onChange }: { index: number; line: L
           }
         }}
       />
-      {matches.length > 0 && (
-        <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 min-w-64 overflow-auto rounded-lg border bg-popover p-1 text-sm shadow-lg">
-          {matches.map((p, j) => (
-            <li
-              key={p.id}
-              role="option"
-              aria-selected={j === active}
-              className={`flex cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-1.5 ${j === active ? "bg-accent" : ""}`}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                pick(p);
-              }}
-              onMouseEnter={() => setActive(j)}
-            >
-              <span>
-                {productLabel(p)}
-                {p.nameUr && <span dir="rtl" className="ms-2 text-xs text-muted-foreground">{p.nameUr}</span>}
-              </span>
-              <span className="num shrink-0 text-xs text-muted-foreground">{p.rate === null ? "no rate set" : `Rs ${Number(p.rate).toLocaleString("en-US")}/${p.unit}`}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      {showing &&
+        box &&
+        createPortal(
+          <ul
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            className="fixed z-50 overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1 text-sm shadow-lg"
+            style={{ left: box.left, width: box.width, top: box.top, bottom: box.bottom, maxHeight: box.maxHeight }}
+            // Clicking the scrollbar must not take focus from the box (which would close the list).
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            {matches.map((p, j) => (
+              <li
+                key={p.id}
+                data-index={j}
+                role="option"
+                aria-selected={j === active}
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-1.5 ${j === active ? "bg-accent" : ""}`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  pick(p);
+                }}
+                onMouseEnter={() => setActive(j)}
+              >
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="truncate">{productLabel(p)}</span>
+                  {p.nameUr && <span dir="rtl" className="shrink-0 text-xs text-muted-foreground">{p.nameUr}</span>}
+                </span>
+                <span className="num shrink-0 text-xs text-muted-foreground">{p.rate === null ? "no rate set" : `Rs ${Number(p.rate).toLocaleString("en-US")}/${p.unit}`}</span>
+              </li>
+            ))}
+          </ul>,
+          document.body,
+        )}
+    </>
   );
 }
 
@@ -509,7 +562,7 @@ export function NewBillView() {
 
   return (
     <>
-      <PageHeader title="Record a Bill" breadcrumbs={[{ label: "Bills", href: "/bills" }, { label: "Record a bill" }]} description="Copy a bill from the bill book into the record. A saved bill can be corrected later; every change is kept in its history." />
+      <PageHeader title="New Bill" breadcrumbs={[{ label: "Bills", href: "/bills" }, { label: "New bill" }]} description="Copy a bill from the bill book into the record. A saved bill can be corrected later; every change is kept in its history." />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -782,5 +835,28 @@ function EditBillForm({ bill: b }: { bill: Bill }) {
         </div>
       </form>
     </>
+  );
+}
+
+/** Shows the bill as it will look on the shop's bill page, without leaving the bill. */
+function BillPreviewDialog({ bill }: { bill: Bill }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="h-8"><Eye /> Preview bill</Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-[640px]">
+        <DialogHeader>
+          <DialogTitle>Bill {bill.number}</DialogTitle>
+          <DialogDescription>How it looks on your shop&apos;s bill page. Line positions are estimates until a blank page is measured.</DialogDescription>
+        </DialogHeader>
+        <div className="overflow-x-auto rounded-lg bg-muted/40 p-3">
+          <BillPaper bill={bill} />
+        </div>
+        <div className="flex justify-end">
+          <Button asChild size="sm"><Link href={`/bills/${bill.id}/print`}><Printer /> Print</Link></Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

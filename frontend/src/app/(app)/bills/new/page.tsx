@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { LoadingState } from "@/components/shared/states";
 import { NewBillView } from "@/features/record-book/bills";
 
-export const metadata: Metadata = { title: "Record a Bill" };
+export const metadata: Metadata = { title: "New Bill" };
 
 // useSearchParams (preselected customer) needs a Suspense boundary.
 export default function Page() {

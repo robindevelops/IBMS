@@ -179,6 +179,18 @@ function BillSheet({ bill, rows, page, pages, showDesign }: { bill: Bill; rows: 
   );
 }
 
+/** The bill on the shop's paper design, for an on-screen preview (not printed from here). */
+export function BillPaper({ bill }: { bill: Bill }) {
+  const pages = paginate(billRows(bill));
+  return (
+    <div className="flex flex-col items-center gap-4">
+      {pages.map((rows, i) => (
+        <BillSheet key={i} bill={bill} rows={rows} page={i + 1} pages={pages.length} showDesign />
+      ))}
+    </div>
+  );
+}
+
 export function BillPrintView({ id }: { id: string }) {
   const valid = isRecordId(id);
   const state = useApi<{ bill: Bill }>(valid ? `/bills/${id}` : null);

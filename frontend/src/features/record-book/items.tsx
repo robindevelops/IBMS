@@ -20,6 +20,15 @@ import { Loaded } from "./common";
 
 const RATE = /^\d*\.?\d{0,6}$/;
 
+/** Most of the shop's goods are sold by weight; some are sold as they are (per piece). */
+const SALE_UNITS = [
+  { unit: "kg", label: "By weight (kg)" },
+  { unit: "piece", label: "By piece" },
+  { unit: "foot", label: "Per foot" },
+  { unit: "sheet", label: "Per sheet" },
+];
+const unitLabel = (unit: string) => (unit === "kg" ? "By weight (kg)" : unit === "piece" ? "By piece" : `Per ${unit}`);
+
 function rateText(p: Product) {
   return p.rate === null ? null : Number(p.rate).toLocaleString("en-US", { maximumFractionDigits: 6 });
 }
@@ -89,7 +98,7 @@ export function ItemsView() {
       ),
       sortValue: (p) => productLabel(p),
     },
-    { id: "unit", header: "Unit", cell: (p) => p.unit, hideBelow: "md" },
+    { id: "unit", header: "Sold by", cell: (p) => <span className="text-sm">{unitLabel(p.unit)}</span>, sortValue: (p) => p.unit, hideBelow: "md" },
     { id: "rate", header: "Today's rate", cell: (p) => <RateCell p={p} canManage={canManage} />, sortValue: (p) => (p.rate === null ? -1 : Number(p.rate)), align: "right" },
     {
       id: "updated",
@@ -104,7 +113,7 @@ export function ItemsView() {
     <>
       <PageHeader
         title="Items & Rates"
-        description="What the shop sells, with today's rate. Pick these when writing a bill; anything not on the list can still be typed in."
+        description="What the shop sells, with today's rate. Most items are sold by weight (rate per kg); set an item to “By piece” if it's sold as it is. Pick these when writing a bill; anything else can still be typed in."
         actions={canManage && <ItemDialog />}
       />
       <Loaded state={state}>
@@ -202,7 +211,14 @@ function ItemDialog({ product }: { product?: Product }) {
           <Field label="Name" htmlFor="item-name" required><Input id="item-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Angle Iron" /></Field>
           <Field label="Name in Urdu" htmlFor="item-ur"><Input id="item-ur" dir="rtl" value={nameUr} onChange={(e) => setNameUr(e.target.value)} /></Field>
           <Field label="Size / thickness" htmlFor="item-size"><Input id="item-size" value={size} onChange={(e) => setSize(e.target.value)} placeholder="e.g. 2 inch, 5mm" /></Field>
-          <Field label="Sold per" htmlFor="item-unit"><Input id="item-unit" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="kg, foot, piece…" /></Field>
+          <Field label="Sold by" htmlFor="item-unit" className="sm:col-span-2" hint="By weight: the bill quantity is the weight. By piece: the number of pieces.">
+            <div className="flex flex-wrap gap-1.5">
+              {SALE_UNITS.map((u) => (
+                <Button key={u.unit} type="button" size="sm" variant={unit === u.unit ? "default" : "outline"} className="h-7" onClick={() => setUnit(u.unit)}>{u.label}</Button>
+              ))}
+            </div>
+            <Input id="item-unit" className="mt-1.5" value={unit} onChange={(e) => setUnit(e.target.value)} aria-label="Unit" placeholder="or type another unit" />
+          </Field>
           <Field label="Today's rate (Rs)" htmlFor="item-rate" hint="Leave empty to type it on each bill"><Input id="item-rate" inputMode="decimal" className="num" value={rate} onChange={(e) => RATE.test(e.target.value) && setRate(e.target.value)} /></Field>
           {product && (
             <label className="flex items-center gap-2 self-end pb-2 text-sm">

@@ -48,7 +48,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useData } from "@/lib/data/store";
-import { useSession } from "@/lib/api/session";
+import { useCan, useSession } from "@/lib/api/session";
 import { useApi } from "@/lib/api/use-api";
 import { rs } from "@/lib/api/money";
 import type { BillListItem, CustomerListItem } from "@/lib/api/types";
@@ -57,7 +57,7 @@ import { formatDate, formatMoney } from "@/lib/domain/format";
 import { NAV_LINKS } from "./nav-config";
 
 const QUICK_ACTIONS = [
-  { label: "Record a bill", href: "/bills/new", icon: Receipt },
+  { label: "New bill", href: "/bills/new", icon: Receipt },
   { label: "Find a bill", href: "/bills", icon: FileText },
   { label: "Who owes us", href: "/customers/outstanding", icon: Users },
   { label: "Payments received", href: "/sales/payments", icon: HandCoins },
@@ -76,6 +76,7 @@ const OTHER_ACTIONS = [
 export function AppHeader() {
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
+  const canBill = useCan("bills.create");
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -115,11 +116,19 @@ export function AppHeader() {
             <CurrentDate />
           </Suspense>
         </div>
+        {canBill && (
+          <Button asChild className="h-10 gap-1.5 rounded-xl px-4" title="Record a new bill">
+            <Link href="/bills/new">
+              <FileText className="size-4" />
+              <span>New bill</span>
+            </Link>
+          </Button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="h-10 gap-1.5 rounded-xl px-4">
+            <Button variant="outline" className="h-10 gap-1.5 rounded-xl border-border/80 bg-card px-3 shadow-xs" aria-label="Quick actions">
               <Plus className="size-4" />
-              <span className="hidden sm:inline">Quick actions</span>
+              <span className="hidden lg:inline">Quick actions</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">

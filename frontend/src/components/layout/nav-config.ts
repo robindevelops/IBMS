@@ -24,6 +24,15 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { title: "Dashboard", group: "Overview", icon: LayoutDashboard, href: "/" },
   {
+    title: "Bills",
+    group: "Records",
+    icon: FileText,
+    children: [
+      { title: "New Bill", href: "/bills/new" },
+      { title: "Records", href: "/bills", matchPrefix: true },
+    ],
+  },
+  {
     title: "Customer Khata",
     group: "Records",
     icon: BookUser,
@@ -31,15 +40,6 @@ export const NAV: NavItem[] = [
       { title: "All Customers", href: "/customers", matchPrefix: true },
       { title: "Who Owes Us", href: "/customers/outstanding" },
       { title: "Add Customer", href: "/customers/new" },
-    ],
-  },
-  {
-    title: "Bills",
-    group: "Records",
-    icon: FileText,
-    children: [
-      { title: "All Bills", href: "/bills", matchPrefix: true },
-      { title: "Record a Bill", href: "/bills/new" },
     ],
   },
   { title: "Payments Received", group: "Records", icon: HandCoins, href: "/sales/payments" },
