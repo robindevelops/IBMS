@@ -306,3 +306,147 @@ export const paymentAllocations = pgTable(
     index("payment_allocations_payment").on(t.paymentId),
   ],
 );
+
+// ── Day book: money taken out of a money account, and end-of-day cash counts ──
+
+/**
+ * Money going out that is not a customer payment: a shop expense (rent, internet bill…),
+ * cash the owner takes for personal use, or cash moved to a bank/wallet. Each one is
+ * posted to the ledger; a mistake is cancelled with a reversing entry, never deleted.
+ */
+export const cashOuts = pgTable(
+  "cash_outs",
+  {
+    id: uuid("id").primaryKey(),
+    number: text("number").notNull().unique(),
+    outDate: date("out_date").notNull(),
+    kind: text("kind").notNull(),
+    /** The cash/bank/wallet account the money left */
+    fromAccountId: uuid("from_account_id").notNull().references(() => accounts.id, { onDelete: "restrict" }),
+    /** Expense account, Owner Drawings, or the money account it was moved to */
+    toAccountId: uuid("to_account_id").notNull().references(() => accounts.id, { onDelete: "restrict" }),
+    amount: money("amount").notNull(),
+    paidTo: text("paid_to"),
+    notes: text("notes"),
+    status: text("status").notNull().default("POSTED"),
+    cancelReason: text("cancel_reason"),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledBy: uuid("cancelled_by").references(() => users.id, { onDelete: "restrict" }),
+    idempotencyKey: uuid("idempotency_key").notNull().unique(),
+    ...createdCols,
+  },
+  (t) => [
+    check("cash_outs_kind_chk", sql`${t.kind} in ('EXPENSE','OWNER_DRAWING','TRANSFER')`),
+    check("cash_outs_status_chk", sql`${t.status} in ('POSTED','CANCELLED')`),
+    check("cash_outs_amount_chk", sql`${t.amount} > 0`),
+    check("cash_outs_accounts_chk", sql`${t.fromAccountId} <> ${t.toAccountId}`),
+    index("cash_outs_date").on(t.outDate),
+  ],
+);
+
+/**
+ * Cash counted in the drawer at the end of a day, next to what the books expected.
+ * Append-only: counting again adds a new row, the latest one is the day's count.
+ * The count is a record only; it does not change the ledger.
+ */
+export const cashCounts = pgTable(
+  "cash_counts",
+  {
+    id: uuid("id").primaryKey(),
+    countDate: date("count_date").notNull(),
+    accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "restrict" }),
+    expected: money("expected").notNull(),
+    counted: money("counted").notNull(),
+    notes: text("notes"),
+    ...createdCols,
+  },
+  (t) => [check("cash_counts_counted_chk", sql`${t.counted} >= 0`), index("cash_counts_date").on(t.countDate, t.accountId)],
+);
+
+// ── Employees: advances, repayments, Eidi / bonuses, with signed proof ──
+
+/** Shop staff. Deactivated, never deleted: their records stay. */
+export const employees = pgTable(
+  "employees",
+  {
+    id: uuid("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    fullName: text("full_name").notNull(),
+    phone: text("phone"),
+    designation: text("designation"),
+    joiningDate: date("joining_date"),
+    status: text("status").notNull().default("ACTIVE"),
+    notes: text("notes"),
+    version: integer("version").notNull().default(1),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    ...createdCols,
+  },
+  (t) => [check("employees_status_chk", sql`${t.status} in ('ACTIVE','INACTIVE')`), index("employees_name").on(t.fullName)],
+);
+
+/**
+ * Money given to or returned by an employee. Recoverable types (advances, loans) add to
+ * what the employee owes; gifts (Eidi, bonus…) are shop expenses and never do; a
+ * repayment reduces what is owed. Frozen once saved: a mistake is reversed, not edited.
+ */
+export const employeeTransactions = pgTable(
+  "employee_transactions",
+  {
+    id: uuid("id").primaryKey(),
+    number: text("number").notNull().unique(),
+    employeeId: uuid("employee_id").notNull().references(() => employees.id, { onDelete: "restrict" }),
+    txDate: date("tx_date").notNull(),
+    type: text("type").notNull(),
+    /** RECOVERABLE, NON_RECOVERABLE or REPAYMENT, fixed by the type */
+    category: text("category").notNull(),
+    amount: money("amount").notNull(),
+    method: text("method").notNull(),
+    /** The cash / bank / wallet account the money left (or came back into) */
+    accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "restrict" }),
+    description: text("description").notNull(),
+    notes: text("notes"),
+    status: text("status").notNull().default("POSTED"),
+    reverseReason: text("reverse_reason"),
+    reversedAt: timestamp("reversed_at", { withTimezone: true }),
+    reversedBy: uuid("reversed_by").references(() => users.id, { onDelete: "restrict" }),
+    idempotencyKey: uuid("idempotency_key").notNull().unique(),
+    ...createdCols,
+  },
+  (t) => [
+    check(
+      "employee_tx_type_chk",
+      sql`${t.type} in ('SALARY_ADVANCE','EMERGENCY_LOAN','OTHER_ADVANCE','EIDI','BONUS','GIFT','OTHER_ASSISTANCE','REPAYMENT')`,
+    ),
+    check(
+      "employee_tx_category_chk",
+      sql`(${t.category} = 'RECOVERABLE' and ${t.type} in ('SALARY_ADVANCE','EMERGENCY_LOAN','OTHER_ADVANCE'))
+       or (${t.category} = 'NON_RECOVERABLE' and ${t.type} in ('EIDI','BONUS','GIFT','OTHER_ASSISTANCE'))
+       or (${t.category} = 'REPAYMENT' and ${t.type} = 'REPAYMENT')`,
+    ),
+    check("employee_tx_method_chk", sql`${t.method} in ('CASH','BANK_TRANSFER','CHEQUE','RAAST','JAZZCASH','EASYPAISA','CARD')`),
+    check("employee_tx_status_chk", sql`${t.status} in ('POSTED','REVERSED')`),
+    check("employee_tx_amount_chk", sql`${t.amount} > 0`),
+    index("employee_tx_employee_date").on(t.employeeId, t.txDate),
+    index("employee_tx_date").on(t.txDate),
+  ],
+);
+
+/**
+ * The employee's handwritten signature for a transaction, drawn on screen (PNG).
+ * Append-only: a correction adds a new row with a reason; the newest row is the one shown,
+ * and every earlier one stays for the audit trail.
+ */
+export const employeeSignatures = pgTable(
+  "employee_signatures",
+  {
+    id: uuid("id").primaryKey(),
+    transactionId: uuid("transaction_id").notNull().references(() => employeeTransactions.id, { onDelete: "restrict" }),
+    /** data:image/png;base64,… */
+    image: text("image").notNull(),
+    sha256: text("sha256").notNull(),
+    /** Why an earlier signature was replaced; null for the first one */
+    replaceReason: text("replace_reason"),
+    ...createdCols,
+  },
+  (t) => [check("employee_signatures_png_chk", sql`starts_with(${t.image}, 'data:image/png')`), index("employee_signatures_tx").on(t.transactionId, t.createdAt)],
+);

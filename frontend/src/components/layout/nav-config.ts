@@ -1,4 +1,4 @@
-import { BookUser, Boxes, ChartColumn, Cog, FileText, HandCoins, IdCard, Landmark, LayoutDashboard, PackagePlus, Receipt, Settings, Tags, Truck, Wallet, type LucideIcon } from "lucide-react";
+import { BookUser, Boxes, ChartColumn, Cog, FileText, HandCoins, HandHeart, IdCard, Landmark, LayoutDashboard, NotebookPen, PackagePlus, Receipt, Settings, Tags, Truck, Wallet, type LucideIcon } from "lucide-react";
 
 export interface NavLeaf {
   title: string;
@@ -40,6 +40,16 @@ export const NAV: NavItem[] = [
       { title: "All Customers", href: "/customers", matchPrefix: true },
       { title: "Who Owes Us", href: "/customers/outstanding" },
       { title: "Add Customer", href: "/customers/new" },
+    ],
+  },
+  { title: "Day Book", group: "Records", icon: NotebookPen, href: "/daybook" },
+  {
+    title: "Staff Advances & Eidi",
+    group: "Records",
+    icon: HandHeart,
+    children: [
+      { title: "Staff & Balances", href: "/staff" },
+      { title: "Transactions & Report", href: "/staff/transactions", matchPrefix: true },
     ],
   },
   { title: "Payments Received", group: "Records", icon: HandCoins, href: "/sales/payments" },

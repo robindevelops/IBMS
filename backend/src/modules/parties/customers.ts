@@ -74,7 +74,7 @@ const listSchema = z.object({
 /** Receivable balance per party, straight from the journal (design §1.2). */
 const balanceSql = sql<string>`coalesce((
   select sum(jl.debit - jl.credit) from journal_lines jl
-  where jl.party_id = ${parties.id} and jl.account_id = (select id from ${accounts} where code = ${ACCOUNT.RECEIVABLE})
+  where jl.party_id = "parties"."id" and jl.account_id = (select id from ${accounts} where code = ${ACCOUNT.RECEIVABLE})
 ), 0)::numeric(18,2)`;
 
 @Injectable()
@@ -204,7 +204,7 @@ export class CustomersService {
         version: parties.version,
         creditLimit: customerProfiles.creditLimit,
         paymentTermsDays: customerProfiles.paymentTermsDays,
-        phone: sql<string | null>`(select phone from party_contacts pc where pc.party_id = ${parties.id} order by pc.id limit 1)`,
+        phone: sql<string | null>`(select phone from party_contacts pc where pc.party_id = "parties"."id" order by pc.id limit 1)`,
         balance: balanceSql,
         createdAt: parties.createdAt,
       })
@@ -228,7 +228,7 @@ export class CustomersService {
           ilike(parties.businessName, like),
           ilike(parties.code, like),
           ilike(parties.city, like),
-          sql`exists (select 1 from party_contacts pc where pc.party_id = ${parties.id} and pc.phone like ${phone ? `%${phone.slice(3)}%` : like})`,
+          sql`exists (select 1 from party_contacts pc where pc.party_id = "parties"."id" and pc.phone like ${phone ? `%${phone.slice(3)}%` : like})`,
         )!,
       );
     }
@@ -243,13 +243,13 @@ export class CustomersService {
         businessName: parties.businessName,
         city: parties.city,
         isActive: parties.isActive,
-        phone: sql<string | null>`(select phone from party_contacts pc where pc.party_id = ${parties.id} order by pc.id limit 1)`,
+        phone: sql<string | null>`(select phone from party_contacts pc where pc.party_id = "parties"."id" order by pc.id limit 1)`,
         balance: balanceSql,
         billed: sql<string>`coalesce((select sum(jl.debit - jl.credit) from journal_lines jl join journal_entries je on je.id = jl.entry_id
-          where jl.party_id = ${parties.id} and je.source_type = 'SALES_INVOICE' and jl.account_id = (select id from ${accounts} where code = ${ACCOUNT.RECEIVABLE})), 0)::numeric(18,2)`,
+          where jl.party_id = "parties"."id" and je.source_type = 'SALES_INVOICE' and jl.account_id = (select id from ${accounts} where code = ${ACCOUNT.RECEIVABLE})), 0)::numeric(18,2)`,
         received: sql<string>`coalesce((select sum(jl.credit - jl.debit) from journal_lines jl join journal_entries je on je.id = jl.entry_id
-          where jl.party_id = ${parties.id} and je.source_type = 'PAYMENT' and jl.account_id = (select id from ${accounts} where code = ${ACCOUNT.RECEIVABLE})), 0)::numeric(18,2)`,
-        lastActivity: sql<string | null>`(select max(je.entry_date)::text from journal_lines jl join journal_entries je on je.id = jl.entry_id where jl.party_id = ${parties.id})`,
+          where jl.party_id = "parties"."id" and je.source_type = 'PAYMENT' and jl.account_id = (select id from ${accounts} where code = ${ACCOUNT.RECEIVABLE})), 0)::numeric(18,2)`,
+        lastActivity: sql<string | null>`(select max(je.entry_date)::text from journal_lines jl join journal_entries je on je.id = jl.entry_id where jl.party_id = "parties"."id")`,
         creditLimit: customerProfiles.creditLimit,
         partyType: parties.partyType,
         total: sql<number>`count(*) over ()`.mapWith(Number),

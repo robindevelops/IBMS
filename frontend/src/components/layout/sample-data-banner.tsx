@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { FlaskConical } from "lucide-react";
 
 /** Screens that read and write the real record book through the API. Everything else still runs on sample data. */
-export const LIVE_PREFIXES = ["/customers", "/bills", "/sales/payments", "/money-accounts", "/items"];
+export const LIVE_PREFIXES = ["/customers", "/bills", "/sales/payments", "/money-accounts", "/items", "/daybook", "/staff"];
 export const isLivePath = (p: string) => p === "/" || LIVE_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`));
 
 export function SampleDataBanner() {

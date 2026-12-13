@@ -409,7 +409,7 @@ export class BillsService {
         pending: sql<string>`b.outstanding`,
         paymentState: sql<string>`b.payment_state`,
         status: salesInvoices.status,
-        isWalkIn: sql<boolean>`(select p.is_walk_in from parties p where p.id = ${salesInvoices.customerId})`,
+        isWalkIn: sql<boolean>`(select p.is_walk_in from parties p where p.id = "sales_invoices"."customer_id")`,
         totalRows: sql<number>`count(*) over ()`.mapWith(Number),
       })
       .from(salesInvoices)

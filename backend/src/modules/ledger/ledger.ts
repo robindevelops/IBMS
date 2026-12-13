@@ -15,10 +15,15 @@ export const ACCOUNT = {
   BANKS_GROUP: "1200",
   WALLETS_GROUP: "1250",
   RECEIVABLE: "1300",
+  EMPLOYEE_ADVANCES: "1400",
+  OWNER_DRAWINGS: "3200",
   OPENING_EQUITY: "3900",
   SALES: "4100",
   SALES_DISCOUNTS: "4190",
   OTHER_INCOME: "4300",
+  STAFF_EIDI: "5700",
+  STAFF_BONUSES: "5710",
+  STAFF_GIFTS: "5720",
 } as const;
 
 export interface PostingLine {
@@ -33,7 +38,7 @@ export interface PostingLine {
 
 export interface Posting {
   entryDate: string;
-  sourceType: "SALES_INVOICE" | "PAYMENT" | "OPENING";
+  sourceType: "SALES_INVOICE" | "PAYMENT" | "OPENING" | "CASH_OUT" | "EMPLOYEE_TX";
   sourceId: string;
   /** MAIN, REVERSAL, or for an edited bill EDIT<n> (new amounts) and EDIT<n>_REVERSAL (old amounts taken out) */
   purpose?: string;
@@ -128,7 +133,7 @@ export async function moneyAccounts(db: DbOrTx) {
       name: accounts.name,
       kind: accounts.moneyKind,
       isActive: accounts.isActive,
-      balance: sql<string>`coalesce((select sum(jl.debit - jl.credit) from journal_lines jl where jl.account_id = ${accounts.id}), 0)::numeric(18,2)`,
+      balance: sql<string>`coalesce((select sum(jl.debit - jl.credit) from journal_lines jl where jl.account_id = "accounts"."id"), 0)::numeric(18,2)`,
     })
     .from(accounts)
     .where(isNotNull(accounts.moneyKind))

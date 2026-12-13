@@ -12,10 +12,10 @@ import { ACCOUNT, LedgerService } from "../ledger/ledger.js";
 import { isoDateSchema, moneyInputSchema, uuidSchema } from "../parties/customers.js";
 
 export const METHODS = ["CASH", "BANK_TRANSFER", "CHEQUE", "RAAST", "JAZZCASH", "EASYPAISA", "CARD"] as const;
-type Method = (typeof METHODS)[number];
+export type Method = (typeof METHODS)[number];
 
 /** Which kind of money account each method may land in, so cash figures never include bank money. */
-const METHOD_ACCOUNT_KINDS: Record<Method, Array<"CASH" | "BANK" | "WALLET">> = {
+export const METHOD_ACCOUNT_KINDS: Record<Method, Array<"CASH" | "BANK" | "WALLET">> = {
   CASH: ["CASH"],
   BANK_TRANSFER: ["BANK"],
   CHEQUE: ["BANK"],
@@ -274,7 +274,7 @@ export class PaymentsService {
     if (q.customerId) f.push(eq(payments.partyId, q.customerId));
     if (q.from) f.push(gte(payments.paymentDate, q.from));
     if (q.to) f.push(lte(payments.paymentDate, q.to));
-    if (q.method) f.push(sql`exists (select 1 from payment_lines pl where pl.payment_id = ${payments.id} and pl.method = ${q.method})`);
+    if (q.method) f.push(sql`exists (select 1 from payment_lines pl where pl.payment_id = "payments"."id" and pl.method = ${q.method})`);
     const rows = await this.db
       .select({
         id: payments.id,
@@ -284,11 +284,11 @@ export class PaymentsService {
         customerName: sql<string>`coalesce(${parties.businessName}, ${parties.name})`,
         total: payments.totalAmount,
         status: payments.status,
-        methods: sql<string[]>`(select array_agg(distinct pl.method) from payment_lines pl where pl.payment_id = ${payments.id})`,
+        methods: sql<string[]>`(select array_agg(distinct pl.method) from payment_lines pl where pl.payment_id = "payments"."id")`,
         reference: payments.reference,
         bills: sql<Array<{ id: string; number: string; amount: string }>>`coalesce((select json_agg(json_build_object('id', si.id, 'number', si.number, 'amount', pa.amount) order by si.invoice_date)
-          from payment_allocations pa join sales_invoices si on si.id = pa.document_id where pa.payment_id = ${payments.id}), '[]'::json)`,
-        unallocated: sql<string>`(${payments.totalAmount} - coalesce((select sum(pa.amount) from payment_allocations pa where pa.payment_id = ${payments.id}), 0))::numeric(18,2)`,
+          from payment_allocations pa join sales_invoices si on si.id = pa.document_id where pa.payment_id = "payments"."id"), '[]'::json)`,
+        unallocated: sql<string>`(${payments.totalAmount} - coalesce((select sum(pa.amount) from payment_allocations pa where pa.payment_id = "payments"."id"), 0))::numeric(18,2)`,
         totalRows: sql<number>`count(*) over ()`.mapWith(Number),
       })
       .from(payments)

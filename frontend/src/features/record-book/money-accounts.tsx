@@ -29,20 +29,20 @@ export function MoneyAccountsView() {
   const columns: Column<MoneyAccount>[] = [
     { id: "name", header: "Account", cell: (a) => <div><div className="font-medium">{a.name}</div><div className="num text-xs text-muted-foreground">{a.code}</div></div>, sortValue: (a) => a.code },
     { id: "kind", header: "Type", cell: (a) => KIND_LABELS[a.kind], sortValue: (a) => a.kind },
-    { id: "balance", header: "Received into it", cell: (a) => <Money value={rs(a.balance)} />, sortValue: (a) => rs(a.balance), align: "right" },
+    { id: "balance", header: "Balance", cell: (a) => <Money value={rs(a.balance)} />, sortValue: (a) => rs(a.balance), align: "right" },
   ];
   return (
     <>
-      <PageHeader title="Cash & Bank Accounts" description="The places customer payments are received into. Cash and bank are always kept separate." actions={canManage && <AddAccountDialog />} />
+      <PageHeader title="Cash & Bank Accounts" description="Where the shop's money is: cash in the shop, banks and wallets. Cash and bank are always kept separate." actions={canManage && <AddAccountDialog />} />
       <Loaded state={state}>
         {({ accounts }) => (
           <>
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
-              <StatCard label="Cash" value={<Money value={sumRs(accounts.filter((a) => a.kind === "CASH"), (a) => a.balance)} decimals={0} />} hint="Received in cash" />
+              <StatCard label="Cash" value={<Money value={sumRs(accounts.filter((a) => a.kind === "CASH"), (a) => a.balance)} decimals={0} />} hint="In the books" />
               <StatCard label="Banks" value={<Money value={sumRs(accounts.filter((a) => a.kind === "BANK"), (a) => a.balance)} decimals={0} />} hint={`${accounts.filter((a) => a.kind === "BANK").length} accounts`} />
               <StatCard label="Wallets" value={<Money value={sumRs(accounts.filter((a) => a.kind === "WALLET"), (a) => a.balance)} decimals={0} />} hint="JazzCash, EasyPaisa" />
             </div>
-            <InfoNote className="mb-3">These totals are customer payments recorded so far. Expenses, withdrawals and the daily cash closing are not recorded yet, so they are not the cash in the drawer or the bank balance.</InfoNote>
+            <InfoNote className="mb-3">Balances in the books: payments received, minus money out recorded in the Day Book (expenses, cash the owner took, cash moved to the bank). Count the drawer each evening in the Day Book to compare.</InfoNote>
             <DataTable data={accounts} columns={columns} getRowId={(a) => a.id} defaultSort={{ id: "name" }} emptyTitle="No accounts" />
           </>
         )}

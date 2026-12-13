@@ -66,33 +66,78 @@ const mm = (n: number) => `${n}mm`;
 function PaperDesign() {
   return (
     <div aria-hidden className={nastaliq.className}>
-      {/* Header */}
-      <svg className="absolute inset-x-0 top-0" width={mm(L.widthMm)} height={mm(L.headerBottomMm)} viewBox={`0 0 ${L.widthMm} ${L.headerBottomMm}`} preserveAspectRatio="none">
+      {/* Header, drawn after the owner's photo of a real bill page (13 Dec 2026) */}
+      <svg className="absolute inset-x-0 top-0" width={mm(L.widthMm)} height={mm(L.headerBottomMm)} viewBox={`0 0 ${L.widthMm} ${L.headerBottomMm}`}>
+        <defs>
+          <linearGradient id="beam-face" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#6d6d72" />
+            <stop offset="1" stopColor="#3c3c41" />
+          </linearGradient>
+          <linearGradient id="beam-top" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#9a9aa0" />
+            <stop offset="1" stopColor="#5a5a60" />
+          </linearGradient>
+        </defs>
         <rect width={L.widthMm} height={L.headerBottomMm} fill="#ffffff" />
-        <path d={`M0 0 H${L.widthMm} V9 C110 8 60 13 0 22 Z`} fill="#2b2b33" />
-        <path d={`M0 22 C60 13 110 8 ${L.widthMm} 9 V14 C110 13 60 19 0 28 Z`} fill="#1f8fd6" />
-        {/* I-beam */}
-        <g transform="translate(120 20)" fill="#4b4b55">
-          <rect x="0" y="0" width="20" height="2.4" />
-          <rect x="8.6" y="2.4" width="2.8" height="12" />
-          <rect x="0" y="14.4" width="20" height="2.4" />
+        {/* Dark top, then a blue band that is wide at the left and thin at the top right */}
+        <path d={`M0 0 H${L.widthMm} V6 C100 9 45 20 0 31 Z`} fill="#232326" />
+        <path d={`M0 31 C45 20 100 9 ${L.widthMm} 6 V8.6 C100 13 45 28 0 40 Z`} fill="#1d8fd2" />
+        {/* Steel sections on the right: an I-beam and an angle, seen at an angle */}
+        <g transform="translate(103 9)">
+          <path d="M3 9 L20 2 L26 3 L9 10 Z" fill="url(#beam-top)" />
+          <path d="M3 9 L9 10 L9 11.6 L3 10.6 Z" fill="#46464b" />
+          <path d="M9 10 L26 3 L26 4.6 L9 11.6 Z" fill="url(#beam-face)" />
+          <path d="M5.4 10.9 L6.8 11.1 L6.8 17 L5.4 16.8 Z" fill="#3a3a3f" />
+          <path d="M6.8 11.1 L23.6 4.2 L23.6 10.2 L6.8 17 Z" fill="url(#beam-face)" opacity="0.9" />
+          <path d="M3 16.6 L9 17.4 L26 10.4 L20 9.6 Z" fill="url(#beam-top)" />
+          <path d="M3 16.6 L9 17.4 L9 19 L3 18.2 Z" fill="#46464b" />
+          <path d="M9 17.4 L26 10.4 L26 12 L9 19 Z" fill="url(#beam-face)" />
+          {/* angle iron */}
+          <path d="M6 22 L20 16.5 L20 27 L6 32.5 Z" fill="url(#beam-face)" />
+          <path d="M6 32.5 L20 27 L25 28.5 L11 34 Z" fill="url(#beam-top)" />
+          <path d="M6 22 L7.6 22.4 L7.6 32.4 L6 32.5 Z" fill="#2f2f33" />
         </g>
+        {/* Emblem: scroll ornaments above and below "ITTEHAD" between two rules */}
+        <g transform="translate(26 0)" fill="none" stroke="#d8cfb4" strokeWidth="0.45" strokeLinecap="round">
+          {[8.2, 20.2].map((y, i) => (
+            <g key={y} transform={`translate(0 ${y}) scale(1 ${i ? -1 : 1})`}>
+              <path d="M0 1.6 C-0.9 0.2 -2.4 0.2 -2.6 1.1 C-2.8 2 -1.7 2.4 -1.2 1.8" />
+              <path d="M0 1.6 C0.9 0.2 2.4 0.2 2.6 1.1 C2.8 2 1.7 2.4 1.2 1.8" />
+              <path d="M0 2.4 L0 -0.4" />
+              <circle cx="0" cy="-0.9" r="0.45" fill="#d8cfb4" stroke="none" />
+            </g>
+          ))}
+          <path d="M-12.5 11.2 H12.5 M-12.5 17.2 H12.5" strokeWidth="0.35" />
+          <path d="M-13.5 11.2 l-0.8 0 M13.5 11.2 l0.8 0 M-13.5 17.2 l-0.8 0 M13.5 17.2 l0.8 0" strokeWidth="0.35" />
+        </g>
+        <text x="26" y="16.15" textAnchor="middle" fontFamily="'Rockwell', 'Georgia', serif" fontWeight="900" fontSize="4.6" letterSpacing="0.35" fill="#efe6cc" stroke="#efe6cc" strokeWidth="0.12">
+          {SHOP.nameEn}
+        </text>
       </svg>
-      <div className="absolute flex flex-col items-center text-[#d9d9de]" style={{ left: mm(9), top: mm(4) }}>
-        <span className="text-[7pt] leading-none">❦</span>
-        <span className="border-y border-current px-1 font-sans text-[10pt] font-extrabold tracking-[0.12em]">{SHOP.nameEn}</span>
-        <span className="text-[7pt] leading-none">❦</span>
+      {/* Big shop name: blue letters with a dark outline */}
+      <div
+        dir="rtl"
+        className="absolute text-[50pt] font-bold leading-none text-[#1d8fd2]"
+        style={{ right: mm(45), top: mm(6.5), WebkitTextStroke: "2.4pt #141418", paintOrder: "stroke fill", filter: "drop-shadow(0 0 0.6pt #ffffff)" }}
+      >
+        {SHOP.nameUrduMain}
       </div>
-      <div dir="rtl" className="absolute flex items-center gap-2" style={{ right: mm(32), top: mm(15) }}>
-        <span className="text-[28pt] font-bold leading-[1.5] text-[#1f8fd6]">{SHOP.nameUrduMain}</span>
-        <span className="w-[32mm] text-center text-[10pt] font-bold leading-[1.9] text-[#1b1b22]">{SHOP.nameUrduSub}</span>
+      {/* "Iron and hardware store" on two lines, black with a white edge over the band */}
+      <div
+        dir="rtl"
+        className="absolute flex flex-col items-center text-[15pt] font-bold leading-[1.3] text-[#141418]"
+        style={{ right: mm(80), top: mm(10.5), WebkitTextStroke: "1.4pt #ffffff", paintOrder: "stroke fill" }}
+      >
+        {SHOP.nameUrduSubLines.map((t) => (
+          <span key={t}>{t}</span>
+        ))}
       </div>
       {/* Phones */}
       <div dir="rtl" className="absolute inset-x-0 flex justify-center gap-[6mm] text-[#1b1b22]" style={{ top: mm(L.phonesYMm - 4) }}>
         {SHOP.phones.map((p) => (
           <span key={p.number} className="flex items-baseline gap-1">
-            <span className="text-[8pt]">{p.name}</span>
-            <span dir="ltr" className="font-sans text-[10pt] font-bold">{p.number}</span>
+            <span className="text-[8.5pt] font-bold">{p.name}</span>
+            <span dir="ltr" className="font-sans text-[11pt] font-extrabold tracking-tight">{p.number}</span>
           </span>
         ))}
       </div>

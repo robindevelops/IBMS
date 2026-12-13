@@ -25,6 +25,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
+  Command,
   CommandDialog,
   CommandEmpty,
   CommandGroup,
@@ -183,6 +184,17 @@ function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const q = debounced.length >= 2 ? encodeURIComponent(debounced) : null;
   const customers = useApi<{ customers: CustomerListItem[] }>(open && q ? `/customers?q=${q}&limit=8` : null);
   const bills = useApi<{ bills: BillListItem[] }>(open && q ? `/bills?q=${q}&limit=8` : null);
+  // Results arrive after typing, so highlight the first one ourselves: Enter then opens it.
+  const firstCustomer = customers.data?.customers[0];
+  const firstBill = bills.data?.bills[0];
+  const firstValue = firstCustomer ? `customer ${firstCustomer.id} ${query}` : firstBill ? `bill ${firstBill.id} ${query}` : "";
+  const [picked, setPicked] = useState("");
+  const resultValues = [
+    ...(customers.data?.customers ?? []).map((c) => `customer ${c.id} ${query}`),
+    ...(bills.data?.bills ?? []).map((b) => `bill ${b.id} ${query}`),
+  ];
+  // Keep what the user moved to with the arrow keys; otherwise the first result.
+  const selected = picked && (resultValues.includes(picked) || picked.startsWith("page ")) ? picked : firstValue || picked;
   const go = (href: string) => {
     onOpenChange(false);
     setQuery("");
@@ -190,6 +202,8 @@ function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   };
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange} title="Search" description="Search customers, bills and pages">
+      {/* The dialog only provides the frame; cmdk's parts must sit inside <Command> or the page crashes on open. */}
+      <Command value={selected} onValueChange={setPicked}>
       <CommandInput placeholder="Type a customer name, phone, bill or book number…" value={query} onValueChange={setQuery} />
       <CommandList className="max-h-[420px]">
         <CommandEmpty>{q && (customers.loading || bills.loading) ? "Searching…" : "No results. Try a name, phone number or bill number."}</CommandEmpty>
@@ -227,6 +241,7 @@ function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
           ))}
         </CommandGroup>
       </CommandList>
+      </Command>
     </CommandDialog>
   );
 }

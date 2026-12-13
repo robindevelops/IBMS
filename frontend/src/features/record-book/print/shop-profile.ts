@@ -6,6 +6,8 @@ export const SHOP_PROFILE = {
   nameEn: "ITTEHAD",
   nameUrduMain: "اتحاد",
   nameUrduSub: "آئرن اینڈ ہارڈ ویئر سٹور",
+  /** As printed on the paper: two lines beside the big name */
+  nameUrduSubLines: ["آئرن اینڈ", "ہارڈ ویئر سٹور"],
   phones: [
     { name: "شاہد محمود", number: "0300-2659170" },
     { name: "حافظ عمیر", number: "0304-9527083" },
