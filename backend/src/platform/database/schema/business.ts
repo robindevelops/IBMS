@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, index, integer, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { users } from "./platform.js";
 
 /**
@@ -151,6 +151,10 @@ export const salesInvoices = pgTable(
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     cancelledBy: uuid("cancelled_by").references(() => users.id, { onDelete: "restrict" }),
     cancelReason: text("cancel_reason"),
+    /** 1 when first saved; goes up by one with each edit (history in sales_invoice_revisions) */
+    revision: integer("revision").notNull().default(1),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    editedBy: uuid("edited_by").references(() => users.id, { onDelete: "restrict" }),
     ...createdCols,
   },
   (t) => [
@@ -181,11 +185,65 @@ export const salesInvoiceLines = pgTable(
     unit: text("unit"),
     rate: numeric("rate", { precision: 18, scale: 6 }),
     lineTotal: money("line_total").notNull(),
+    /** Which version of the bill this line belongs to. Lines of earlier versions are kept, never changed. */
+    revision: integer("revision").notNull().default(1),
   },
   (t) => [
-    unique("sales_invoice_lines_no").on(t.invoiceId, t.lineNo),
+    unique("sales_invoice_lines_no").on(t.invoiceId, t.revision, t.lineNo),
     check("sales_invoice_lines_amounts_chk", sql`${t.lineTotal} >= 0 and (${t.qty} is null or ${t.qty} > 0) and (${t.rate} is null or ${t.rate} >= 0)`),
     check("sales_invoice_lines_desc_chk", sql`length(trim(${t.description})) > 0`),
+  ],
+);
+
+/** One row per edit of a bill: what it was before, what it became, who changed it and why. Append-only. */
+export const salesInvoiceRevisions = pgTable(
+  "sales_invoice_revisions",
+  {
+    id: uuid("id").primaryKey(),
+    invoiceId: uuid("invoice_id").notNull().references(() => salesInvoices.id, { onDelete: "restrict" }),
+    /** The revision number the bill moved to with this edit (2 for the first edit) */
+    revision: integer("revision").notNull(),
+    reason: text("reason").notNull(),
+    before: jsonb("before").notNull(),
+    after: jsonb("after").notNull(),
+    editedAt: timestamp("edited_at", { withTimezone: true }).notNull().defaultNow(),
+    editedBy: uuid("edited_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    unique("sales_invoice_revisions_once").on(t.invoiceId, t.revision),
+    check("sales_invoice_revisions_reason_chk", sql`length(trim(${t.reason})) > 0`),
+    check("sales_invoice_revisions_no_chk", sql`${t.revision} >= 2`),
+  ],
+);
+
+// ── Products (the items the shop sells) ──────────────────────────────────
+
+/**
+ * The shop's item list, picked from when writing a bill. Only names, sizes and the
+ * current selling rate; stock is not tracked here. A bill line keeps its own copy of
+ * the description and rate, so changing a rate never changes an old bill.
+ */
+export const products = pgTable(
+  "products",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    nameUr: text("name_ur"),
+    size: text("size"),
+    unit: text("unit").notNull().default("kg"),
+    /** Current rate per unit. Null until the owner sets it. */
+    rate: numeric("rate", { precision: 18, scale: 6 }),
+    rateUpdatedAt: timestamp("rate_updated_at", { withTimezone: true }),
+    isActive: boolean("is_active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("products_name_size_once").on(sql`lower(${t.name})`, sql`lower(coalesce(${t.size}, ''))`),
+    check("products_rate_chk", sql`${t.rate} is null or ${t.rate} >= 0`),
+    check("products_name_chk", sql`length(trim(${t.name})) > 0`),
   ],
 );
 

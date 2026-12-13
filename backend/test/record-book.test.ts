@@ -300,6 +300,129 @@ describe("corrections never delete history", () => {
   });
 });
 
+describe("editing a saved bill keeps its history", () => {
+  const line = (amount: number) => [{ description: "Angle 2x2", amount }];
+  const edit = (id: string, body: Record<string, unknown>) => owner.post(`/api/bills/${id}/edit`).send({ date: "2026-12-10", reason: "Wrong amount written", ...body });
+
+  it("corrects the amount and date; the khata and history follow", async () => {
+    const c = await newCustomer("Edit Test One");
+    const b = (await bill(c.id, line(10000))).body.bill;
+    const res = await edit(b.id, { revision: 1, date: "2026-12-09", bookRef: "E-1", lines: [{ description: "Angle 2x2", qty: "3", rate: "4000" }] });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.bill.total).toBe("12000.00");
+    expect(res.body.bill.date).toBe("2026-12-09");
+    expect(res.body.bill.revision).toBe(2);
+    expect(res.body.bill.lines).toHaveLength(1);
+    expect(res.body.bill.lines[0].qty).toBe("3.0000");
+    expect(res.body.bill.history).toHaveLength(1);
+    expect(res.body.bill.history[0].before.total).toBe("10000.00");
+    expect(res.body.bill.history[0].after.total).toBe("12000.00");
+    expect(res.body.bill.history[0].reason).toBe("Wrong amount written");
+    const k = (await owner.get(`/api/customers/${c.id}/khata`)).body;
+    expect(k.summary.billed).toBe("12000.00");
+    expect(k.customer.balance).toBe("12000.00");
+    expect(k.entries.map((e: { type: string }) => e.type)).toEqual(["SALES_INVOICE_EDIT", "SALES_INVOICE", "SALES_INVOICE_EDIT_OUT"]);
+  });
+
+  it("can be edited again and then cancelled; everything nets to zero", async () => {
+    const c = await newCustomer("Edit Test Two");
+    const b = (await bill(c.id, line(5000))).body.bill;
+    expect((await edit(b.id, { revision: 1, lines: line(6000) })).status).toBe(200);
+    expect((await edit(b.id, { revision: 2, lines: line(7000) })).status).toBe(200);
+    const cancel = await owner.post(`/api/bills/${b.id}/cancel`).send({ reason: "Customer returned all" });
+    expect(cancel.status, JSON.stringify(cancel.body)).toBe(201);
+    const k = (await owner.get(`/api/customers/${c.id}/khata`)).body;
+    expect(k.customer.balance).toBe("0.00");
+    expect(k.summary.billed).toBe("0.00");
+    expect((await owner.get(`/api/bills/${b.id}`)).body.bill.history).toHaveLength(2);
+  });
+
+  it("can't go below what is already paid on it", async () => {
+    const c = await newCustomer("Edit Test Three");
+    const b = (await bill(c.id, line(10000), { paidNow: [cash(6000)] })).body.bill;
+    const low = await edit(b.id, { revision: 1, lines: line(5000) });
+    expect(low.status).toBe(422);
+    expect(low.body.code).toBe("BILL_TOTAL_BELOW_PAID");
+    const ok = await edit(b.id, { revision: 1, lines: line(8000) });
+    expect(ok.status).toBe(200);
+    expect(ok.body.bill.paid).toBe("6000.00");
+    expect(ok.body.bill.pending).toBe("2000.00");
+    expect(ok.body.bill.paymentState).toBe("PARTIAL");
+  });
+
+  it("refuses an out-of-date copy, an edit with no change, and an edit without a reason", async () => {
+    const c = await newCustomer("Edit Test Four");
+    const b = (await bill(c.id, line(3000))).body.bill;
+    expect((await edit(b.id, { revision: 1, lines: line(3500) })).status).toBe(200);
+    const stale = await edit(b.id, { revision: 1, lines: line(4000) });
+    expect(stale.status).toBe(409);
+    expect(stale.body.code).toBe("EDIT_CONFLICT");
+    const same = await edit(b.id, { revision: 2, lines: line(3500) });
+    expect(same.status).toBe(422);
+    expect(same.body.code).toBe("NO_CHANGES");
+    expect((await edit(b.id, { revision: 2, lines: line(4000), reason: "" })).status).toBe(400);
+  });
+
+  it("counter staff can't edit; a walk-in bill must stay fully paid", async () => {
+    const c = await newCustomer("Edit Test Five");
+    const b = (await bill(c.id, line(2000))).body.bill;
+    expect((await sales.post(`/api/bills/${b.id}/edit`).send({ revision: 1, date: "2026-12-10", lines: line(2500), reason: "Try" })).status).toBe(403);
+    const w = (await bill(undefined, line(1500), { paidNow: [cash(1500)] })).body.bill;
+    const res = await edit(w.id, { revision: 1, lines: line(1800) });
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe("WALK_IN_MUST_PAY");
+    expect((await edit(w.id, { revision: 1, lines: [{ description: "Patti 1 inch", amount: 1500 }] })).status).toBe(200);
+  });
+
+  it("the database refuses a direct edit without a history row", async () => {
+    const c = await newCustomer("Edit Test Six");
+    const b = (await bill(c.id, line(900))).body.bill;
+    await expect(db.query("update sales_invoices set revision = revision + 1, edited_at = now(), edited_by = created_by, notes = 'x' where id = $1", [b.id])).rejects.toThrow(/cannot be changed/);
+    await expect(db.query("update sales_invoice_revisions set reason = 'x'")).rejects.toThrow(/append-only/);
+  });
+});
+
+describe("item list", () => {
+  it("has the shop's website items, without prices", async () => {
+    const res = await sales.get("/api/products");
+    expect(res.status).toBe(200);
+    expect(res.body.products.length).toBeGreaterThanOrEqual(44);
+    const angle = res.body.products.find((p: { name: string; size: string }) => p.name === "Angle Iron" && p.size === "2 inch");
+    expect(angle.unit).toBe("kg");
+    expect(angle.rate).toBeNull();
+    expect((await sales.get("/api/products?q=angle")).body.products.length).toBe(5);
+  });
+
+  it("counter staff can't change rates; the owner can, and an old bill keeps its rate", async () => {
+    const p = (await owner.get("/api/products?q=flat bar 2")).body.products[0];
+    expect((await sales.patch(`/api/products/${p.id}`).send({ version: p.version, rate: "250" })).status).toBe(403);
+    const set = await owner.patch(`/api/products/${p.id}`).send({ version: p.version, rate: "250" });
+    expect(set.status, JSON.stringify(set.body)).toBe(200);
+    expect(set.body.product.rate).toBe("250.000000");
+    const c = await newCustomer("Item Test");
+    const b = (await bill(c.id, [{ productId: p.id, description: "Flat Bar 2 inch", qty: "10", unit: "kg", rate: "250" }, { description: "Cutting", amount: 100 }])).body.bill;
+    expect(b.total).toBe("2600.00");
+    expect(b.lines[0].productId).toBe(p.id);
+    expect((await owner.patch(`/api/products/${p.id}`).send({ version: set.body.product.version, rate: "260" })).status).toBe(200);
+    expect((await owner.get(`/api/bills/${b.id}`)).body.bill.lines[0].rate).toBe("250.000000");
+    expect((await owner.patch(`/api/products/${p.id}`).send({ version: p.version, rate: "270" })).body.code).toBe("EDIT_CONFLICT");
+  });
+
+  it("adds a new item and refuses a duplicate", async () => {
+    const r = await owner.post("/api/products").send({ name: "Square Pipe", size: "1 inch", rate: "300" });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const dup = await owner.post("/api/products").send({ name: "square pipe", size: "1 INCH" });
+    expect(dup.status).toBe(409);
+  });
+
+  it("refuses a bill line pointing at an unknown item", async () => {
+    const c = await newCustomer("Item Test Two");
+    const res = await bill(c.id, [{ productId: "01a26e00-0000-7000-8000-000000000000", description: "Ghost", amount: 100 }]);
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe("UNKNOWN_ITEM");
+  });
+});
+
 describe("the database itself refuses bad writes", () => {
   it("an unbalanced journal entry", async () => {
     const client = await db.connect();

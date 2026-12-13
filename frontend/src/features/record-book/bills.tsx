@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { BookUser, Ban, FileText, HandCoins, Plus, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { BookUser, Ban, FileText, HandCoins, History, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,7 @@ import { api, errorMessage } from "@/lib/api/client";
 import { fromPaisa, lineAmountPaisa, rs, sumRs, toAmount } from "@/lib/api/money";
 import { useCan } from "@/lib/api/session";
 import { refreshAll, useApi } from "@/lib/api/use-api";
-import { METHOD_ACCOUNT_KINDS, METHOD_LABELS, PAYMENT_METHODS, type Bill, type BillListItem, type MoneyAccount, type PaymentMethod, type PaymentState } from "@/lib/api/types";
+import { METHOD_ACCOUNT_KINDS, METHOD_LABELS, PAYMENT_METHODS, productLabel, type Product, type Bill, type BillListItem, type BillRevision, type MoneyAccount, type PaymentMethod, type PaymentState } from "@/lib/api/types";
 import { formatDate } from "@/lib/domain/format";
 import { BILL_STATE_LABELS, BillStateBadge, Loaded, NotFound, displayPhone, isRecordId, todayPK, useIdempotencyKey } from "./common";
 import { CustomerPicker, RecordPaymentDialog } from "./payments";
@@ -137,6 +138,7 @@ export function BillDetailView({ id }: { id: string }) {
   const valid = isRecordId(id);
   const state = useApi<{ bill: Bill }>(valid ? `/bills/${id}` : null);
   const canCancel = useCan("bills.cancel");
+  const canEdit = useCan("bills.edit");
   const canPay = useCan("payments.create");
   if (!valid) return <NotFound entity="Bill" backHref="/bills" />;
   return (
@@ -158,10 +160,12 @@ export function BillDetailView({ id }: { id: string }) {
               title={`Bill ${b.number}`}
               breadcrumbs={[{ label: "Bills", href: "/bills" }, { label: b.number }]}
               description={<>{formatDate(b.date)} · {b.isWalkIn ? b.customerName : <Link className="font-medium text-foreground hover:underline" href={`/customers/${b.customerId}`}>{b.customerName}</Link>}{b.bookRef && <> · bill book no. <span className="num">{b.bookRef}</span></>}</>}
-              meta={<BillStateBadge state={b.paymentState} />}
+              meta={<><BillStateBadge state={b.paymentState} />{b.history.length > 0 && <Badge variant="outline" className="ms-1.5">Edited {b.history.length}×</Badge>}</>}
               actions={
                 b.status === "POSTED" && (
                   <>
+                    <Button asChild variant="outline" size="sm" className="h-8"><Link href={`/bills/${b.id}/print`}><Printer /> Print bill</Link></Button>
+                    {canEdit && <Button asChild variant="outline" size="sm" className="h-8"><Link href={`/bills/${b.id}/edit`}><Pencil /> Edit bill</Link></Button>}
                     {!b.isWalkIn && (
                       <Button asChild variant="outline" size="sm" className="h-8"><Link href={`/customers/${b.customerId}`}><BookUser /> Open khata</Link></Button>
                     )}
@@ -236,6 +240,7 @@ export function BillDetailView({ id }: { id: string }) {
                     </ul>
                   )}
                 </SectionCard>
+                {b.history.length > 0 && <BillHistoryCard history={b.history} />}
                 <SectionCard title="Record">
                   <DetailList columns={1} items={[{ label: "Customer phone", value: displayPhone(b.customerPhone) }, { label: "Notes", value: b.notes ?? "—" }, { label: "Entered", value: new Date(b.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" }) }]} />
                 </SectionCard>
@@ -261,6 +266,8 @@ function SumRow({ label, value, strong }: { label: string; value: number; strong
 /* ------------------------------------------------------------------ record a bill */
 
 interface LineDraft {
+  /** Set when the line was picked from the item list; typing a different description clears it */
+  productId?: string;
   description: string;
   qty: string;
   unit: string;
@@ -279,6 +286,160 @@ function linePaisa(l: LineDraft): number | null {
   if (q && r) return lineAmountPaisa(q, r);
   if (!q && !r) return Math.round(l.lump * 100);
   return null;
+}
+
+/** The bill's item lines: description, quantity × rate or a lump amount. Shared by "record" and "edit". */
+function BillItemsCard({ lines, setLines }: { lines: LineDraft[]; setLines: React.Dispatch<React.SetStateAction<LineDraft[]>> }) {
+  const setLine = (i: number, patch: Partial<LineDraft>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const products = useApi<{ products: Product[] }>("/products").data?.products ?? [];
+  return (
+    <SectionCard title="Items" description="Start typing to pick an item from your list (its rate fills in), or type anything else. Enter quantity and rate, or leave them empty and type the amount. Urdu is fine." contentClassName="p-0">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-8">#</TableHead>
+            <TableHead>Description</TableHead>
+            <TableHead className="w-24 text-end">Qty</TableHead>
+            <TableHead className="hidden w-20 sm:table-cell">Unit</TableHead>
+            <TableHead className="w-28 text-end">Rate</TableHead>
+            <TableHead className="w-36 text-end">Amount</TableHead>
+            <TableHead className="w-10" />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {lines.map((l, i) => {
+            const a = linePaisa(l);
+            const computed = !!(l.qty && l.rate);
+            return (
+              <TableRow key={i} className="hover:bg-transparent">
+                <TableCell className="num text-muted-foreground">{i + 1}</TableCell>
+                <TableCell><ItemInput index={i} line={l} products={products} onChange={(patch) => setLine(i, patch)} /></TableCell>
+                <TableCell><Input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" className="num h-8 text-end" value={l.qty} onChange={(e) => QTY.test(e.target.value) && setLine(i, { qty: e.target.value })} /></TableCell>
+                <TableCell className="hidden sm:table-cell"><Input aria-label={`Line ${i + 1} unit`} className="h-8" placeholder="pcs" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} /></TableCell>
+                <TableCell><Input aria-label={`Line ${i + 1} rate`} inputMode="decimal" className="num h-8 text-end" value={l.rate} onChange={(e) => RATE.test(e.target.value) && setLine(i, { rate: e.target.value })} /></TableCell>
+                <TableCell className="text-end">
+                  {computed ? (
+                    a === null ? <span className="text-xs text-destructive">Check qty/rate</span> : <Money value={fromPaisa(a)} />
+                  ) : (
+                    <NumberInput aria-label={`Line ${i + 1} amount`} className="h-8 text-end" value={l.lump} onValueChange={(n) => setLine(i, { lump: n })} disabled={!!(l.qty || l.rate)} />
+                  )}
+                </TableCell>
+                <TableCell>{lines.length > 1 && <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove line ${i + 1}`} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}><Trash2 /></Button>}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      <div className="border-t px-4 py-2">
+        <Button type="button" variant="ghost" size="sm" onClick={() => setLines((ls) => [...ls, emptyLine()])} disabled={lines.length >= 100}><Plus /> Add line</Button>
+      </div>
+    </SectionCard>
+  );
+}
+
+/** Description box that suggests items from the shop's list. Picking one fills the unit and today's rate. */
+function ItemInput({ index, line, products, onChange }: { index: number; line: LineDraft; products: Product[]; onChange: (patch: Partial<LineDraft>) => void }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const q = line.description.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const matches = open
+    ? products
+        .filter((p) => {
+          const hay = `${productLabel(p)} ${p.nameUr ?? ""}`.toLowerCase();
+          return words.every((w) => hay.includes(w));
+        })
+        .slice(0, 8)
+    : [];
+  const pick = (p: Product) => {
+    onChange({ productId: p.id, description: productLabel(p), unit: p.unit, rate: p.rate === null ? line.rate : String(Number(p.rate)), lump: 0 });
+    setOpen(false);
+  };
+  const listId = `line-${index}-items`;
+  return (
+    <div className="relative">
+      <Input
+        aria-label={`Line ${index + 1} description`}
+        role="combobox"
+        aria-expanded={matches.length > 0}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        dir="auto"
+        value={line.description}
+        className="h-8"
+        placeholder={index === 0 ? "Type item, e.g. angle 2" : undefined}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onChange={(e) => {
+          onChange({ description: e.target.value, productId: undefined });
+          setOpen(true);
+          setActive(0);
+        }}
+        onKeyDown={(e) => {
+          if (!matches.length) return;
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActive((a) => (a + 1) % matches.length);
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((a) => (a - 1 + matches.length) % matches.length);
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            pick(matches[Math.min(active, matches.length - 1)]!);
+          } else if (e.key === "Escape") {
+            setOpen(false);
+          }
+        }}
+      />
+      {line.productId && <span className="absolute end-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">from list</span>}
+      {matches.length > 0 && (
+        <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 min-w-64 overflow-auto rounded-lg border bg-popover p-1 text-sm shadow-lg">
+          {matches.map((p, j) => (
+            <li
+              key={p.id}
+              role="option"
+              aria-selected={j === active}
+              className={`flex cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-1.5 ${j === active ? "bg-accent" : ""}`}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pick(p);
+              }}
+              onMouseEnter={() => setActive(j)}
+            >
+              <span>
+                {productLabel(p)}
+                {p.nameUr && <span dir="rtl" className="ms-2 text-xs text-muted-foreground">{p.nameUr}</span>}
+              </span>
+              <span className="num shrink-0 text-xs text-muted-foreground">{p.rate === null ? "no rate set" : `Rs ${Number(p.rate).toLocaleString("en-US")}/${p.unit}`}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Validation and request lines shared by the record and edit forms. */
+function checkLines(lines: LineDraft[], discount: number) {
+  const filled = lines.filter((l) => l.description.trim() || l.qty || l.rate || l.lump);
+  const amounts = filled.map(linePaisa);
+  const subtotal = amounts.reduce<number>((s, a) => s + (a ?? 0), 0);
+  const problems: string[] = [];
+  if (filled.length === 0) problems.push("Add at least one line");
+  filled.forEach((l, i) => {
+    if (!l.description.trim()) problems.push(`Line ${i + 1}: describe the item`);
+    if (amounts[i] === null) problems.push(`Line ${i + 1}: enter both quantity and rate, or only an amount`);
+    else if ((amounts[i] ?? 0) <= 0) problems.push(`Line ${i + 1}: the amount must be more than zero`);
+  });
+  if (Math.round(discount * 100) > subtotal) problems.push("The discount is more than the bill");
+  return { filled, subtotal, problems };
+}
+
+function lineBody(l: LineDraft) {
+  const q = l.qty.replace(/\.$/, "");
+  const r = l.rate.replace(/\.$/, "");
+  const base = { productId: l.productId, description: l.description.trim(), unit: l.unit.trim() || undefined };
+  return q && r ? { ...base, qty: q, rate: r } : { ...base, amount: toAmount(l.lump) };
 }
 
 /** Enter a bill written in the shop's bill book, line by line, with any money taken at the counter. */
@@ -308,27 +469,17 @@ export function NewBillView() {
   const accounts = useApi<{ accounts: MoneyAccount[] }>("/accounts/money");
   const accountOptions = (accounts.data?.accounts ?? []).filter((a) => a.isActive && METHOD_ACCOUNT_KINDS[payMethod].includes(a.kind));
 
-  const filled = lines.filter((l) => l.description.trim() || l.qty || l.rate || l.lump);
-  const amounts = filled.map(linePaisa);
-  const subtotal = amounts.reduce<number>((s, a) => s + (a ?? 0), 0);
+  const checked = checkLines(lines, discount);
+  const { filled, subtotal } = checked;
   const total = subtotal - Math.round(discount * 100) + Math.round(charges * 100);
   const walkIn = !customerId;
   const paying = walkIn || paidNow;
   const payPaisa = walkIn ? total : Math.round((payAmount ?? fromPaisa(total)) * 100);
 
-  const problems: string[] = [];
-  if (filled.length === 0) problems.push("Add at least one line");
-  filled.forEach((l, i) => {
-    if (!l.description.trim()) problems.push(`Line ${i + 1}: describe the item`);
-    if (amounts[i] === null) problems.push(`Line ${i + 1}: enter both quantity and rate, or only an amount`);
-    else if ((amounts[i] ?? 0) <= 0) problems.push(`Line ${i + 1}: the amount must be more than zero`);
-  });
-  if (Math.round(discount * 100) > subtotal) problems.push("The discount is more than the bill");
+  const problems = [...checked.problems];
   if (total <= 0 && filled.length) problems.push("The bill total must be more than zero");
   if (paying && accountOptions.length === 0) problems.push(`No account is set up for ${METHOD_LABELS[payMethod]}. Add one under Cash & Bank Accounts.`);
   if (paying && payPaisa > total) problems.push("The amount paid is more than the bill");
-
-  const setLine = (i: number, patch: Partial<LineDraft>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   const save = async () => {
     if (problems.length) return;
@@ -339,11 +490,7 @@ export function NewBillView() {
       walkInName: walkIn ? walkInName.trim() || undefined : undefined,
       date,
       bookRef: bookRef.trim() || undefined,
-      lines: filled.map((l) => {
-        const q = l.qty.replace(/\.$/, "");
-        const r = l.rate.replace(/\.$/, "");
-        return q && r ? { description: l.description.trim(), qty: q, rate: r, unit: l.unit.trim() || undefined } : { description: l.description.trim(), amount: toAmount(l.lump), unit: l.unit.trim() || undefined };
-      }),
+      lines: filled.map(lineBody),
       discount: discount ? toAmount(discount) : undefined,
       charges: charges ? toAmount(charges) : undefined,
       notes: notes.trim() || undefined,
@@ -362,7 +509,7 @@ export function NewBillView() {
 
   return (
     <>
-      <PageHeader title="Record a Bill" breadcrumbs={[{ label: "Bills", href: "/bills" }, { label: "Record a bill" }]} description="Copy a bill from the bill book into the record. Once saved, its amount can't be changed; a wrong bill is cancelled with a reason and entered again." />
+      <PageHeader title="Record a Bill" breadcrumbs={[{ label: "Bills", href: "/bills" }, { label: "Record a bill" }]} description="Copy a bill from the bill book into the record. A saved bill can be corrected later; every change is kept in its history." />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -391,47 +538,7 @@ export function NewBillView() {
             </div>
           </SectionCard>
 
-          <SectionCard title="Items" description="Enter quantity and rate, or leave them empty and type the amount directly. Urdu descriptions are fine." contentClassName="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-8">#</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="w-24 text-end">Qty</TableHead>
-                  <TableHead className="hidden w-20 sm:table-cell">Unit</TableHead>
-                  <TableHead className="w-28 text-end">Rate</TableHead>
-                  <TableHead className="w-36 text-end">Amount</TableHead>
-                  <TableHead className="w-10" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {lines.map((l, i) => {
-                  const a = linePaisa(l);
-                  const computed = !!(l.qty && l.rate);
-                  return (
-                    <TableRow key={i} className="hover:bg-transparent">
-                      <TableCell className="num text-muted-foreground">{i + 1}</TableCell>
-                      <TableCell><Input aria-label={`Line ${i + 1} description`} dir="auto" value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} className="h-8" /></TableCell>
-                      <TableCell><Input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" className="num h-8 text-end" value={l.qty} onChange={(e) => QTY.test(e.target.value) && setLine(i, { qty: e.target.value })} /></TableCell>
-                      <TableCell className="hidden sm:table-cell"><Input aria-label={`Line ${i + 1} unit`} className="h-8" placeholder="pcs" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} /></TableCell>
-                      <TableCell><Input aria-label={`Line ${i + 1} rate`} inputMode="decimal" className="num h-8 text-end" value={l.rate} onChange={(e) => RATE.test(e.target.value) && setLine(i, { rate: e.target.value })} /></TableCell>
-                      <TableCell className="text-end">
-                        {computed ? (
-                          a === null ? <span className="text-xs text-destructive">Check qty/rate</span> : <Money value={fromPaisa(a)} />
-                        ) : (
-                          <NumberInput aria-label={`Line ${i + 1} amount`} className="h-8 text-end" value={l.lump} onValueChange={(n) => setLine(i, { lump: n })} disabled={!!(l.qty || l.rate)} />
-                        )}
-                      </TableCell>
-                      <TableCell>{lines.length > 1 && <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove line ${i + 1}`} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}><Trash2 /></Button>}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-            <div className="border-t px-4 py-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setLines((ls) => [...ls, emptyLine()])} disabled={lines.length >= 100}><Plus /> Add line</Button>
-            </div>
-          </SectionCard>
+          <BillItemsCard lines={lines} setLines={setLines} />
           <SectionCard title="Notes">
             <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} aria-label="Notes" placeholder="Optional, e.g. vehicle number or delivery address" />
           </SectionCard>
@@ -492,6 +599,185 @@ export function NewBillView() {
           <div className="flex gap-2">
             <Button type="submit" className="flex-1" disabled={busy || problems.length > 0}><FileText /> Save bill</Button>
             <Button type="button" variant="outline" asChild><Link href="/bills">Cancel</Link></Button>
+          </div>
+        </div>
+      </form>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ bill history and editing */
+
+function versionSummary(v: BillRevision["before"]) {
+  return `Rs ${rs(v.total).toLocaleString("en-US")} · ${formatDate(v.date)} · ${v.lines.length} line${v.lines.length === 1 ? "" : "s"}${v.bookRef ? ` · book no. ${v.bookRef}` : ""}`;
+}
+
+/** Every change made to a bill: who, when, why, and what it was before and after. */
+function BillHistoryCard({ history }: { history: BillRevision[] }) {
+  return (
+    <SectionCard title="Change history" description="Every edit is kept. The khata shows the old amount taken out and the corrected amount added.">
+      <ol className="space-y-3 text-sm">
+        {history.map((h) => (
+          <li key={h.revision} className="rounded-lg border p-3">
+            <div className="mb-1 flex items-center gap-1.5 font-medium"><History className="size-3.5 text-muted-foreground" /> Edit {h.revision - 1}</div>
+            <div className="text-xs text-muted-foreground">{new Date(h.editedAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" })} · {h.editedBy}</div>
+            <div className="mt-1">Reason: {h.reason}</div>
+            <div className="mt-2 grid gap-1 text-xs">
+              <div><span className="text-muted-foreground">Before: </span>{versionSummary(h.before)}</div>
+              <div><span className="text-muted-foreground">After: </span>{versionSummary(h.after)}</div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </SectionCard>
+  );
+}
+
+function draftFromBill(b: Bill): LineDraft[] {
+  return b.lines.map((l) => ({
+    productId: l.productId ?? undefined,
+    description: l.description,
+    qty: l.qty === null ? "" : String(Number(l.qty)),
+    unit: l.unit ?? "",
+    rate: l.rate === null ? "" : String(Number(l.rate)),
+    lump: l.qty === null ? rs(l.amount) : 0,
+  }));
+}
+
+/** Correct a saved bill. The customer stays the same; the old version is kept in the bill's history. */
+export function EditBillView({ id }: { id: string }) {
+  const valid = isRecordId(id);
+  const state = useApi<{ bill: Bill }>(valid ? `/bills/${id}` : null);
+  const canEdit = useCan("bills.edit");
+  if (!valid) return <NotFound entity="Bill" backHref="/bills" />;
+  return (
+    <Loaded state={state} entity="Bill" backHref="/bills">
+      {({ bill }) =>
+        !canEdit ? (
+          <InfoNote tone="warning">Your account can&apos;t edit bills. Ask the owner.</InfoNote>
+        ) : bill.status !== "POSTED" ? (
+          <InfoNote tone="warning">Bill {bill.number} is cancelled and can&apos;t be edited.</InfoNote>
+        ) : (
+          <EditBillForm key={`${bill.id}-${bill.revision}`} bill={bill} />
+        )
+      }
+    </Loaded>
+  );
+}
+
+function EditBillForm({ bill: b }: { bill: Bill }) {
+  const router = useRouter();
+  const [date, setDate] = useState(b.date);
+  const [bookRef, setBookRef] = useState(b.bookRef ?? "");
+  const [walkInName, setWalkInName] = useState(b.isWalkIn ? b.customerName : "");
+  const [lines, setLines] = useState<LineDraft[]>(() => draftFromBill(b));
+  const [discount, setDiscount] = useState(rs(b.discount));
+  const [charges, setCharges] = useState(rs(b.charges));
+  const [notes, setNotes] = useState(b.notes ?? "");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const checked = checkLines(lines, discount);
+  const total = checked.subtotal - Math.round(discount * 100) + Math.round(charges * 100);
+  const paid = Math.round(rs(b.paid) * 100);
+  const problems = [...checked.problems];
+  if (total <= 0 && checked.filled.length) problems.push("The bill total must be more than zero");
+  if (total < paid) problems.push(`Rs ${fromPaisa(paid).toLocaleString("en-US")} is already paid on this bill, so the total can't be less than that`);
+  if (b.isWalkIn && total !== paid) problems.push(`A walk-in bill must stay fully paid: the total must be Rs ${fromPaisa(paid).toLocaleString("en-US")}`);
+  if (reason.trim().length < 3) problems.push("Say why the bill is being changed");
+
+  const save = async () => {
+    if (problems.length) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api<{ bill: Bill }>(`/bills/${b.id}/edit`, {
+        method: "POST",
+        body: {
+          revision: b.revision,
+          date,
+          bookRef: bookRef.trim() || null,
+          walkInName: b.isWalkIn ? walkInName.trim() || undefined : undefined,
+          lines: checked.filled.map(lineBody),
+          discount: discount ? toAmount(discount) : undefined,
+          charges: charges ? toAmount(charges) : undefined,
+          notes: notes.trim() || null,
+          reason: reason.trim(),
+        },
+      });
+      refreshAll();
+      toast.success(`Bill ${b.number} updated`, { description: `Now Rs ${fromPaisa(total).toLocaleString("en-US")}. The old version is kept in the bill's history.` });
+      router.push(`/bills/${b.id}`);
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
+    }
+  };
+
+  const diff = total - Math.round(rs(b.total) * 100);
+  return (
+    <>
+      <PageHeader
+        title={`Edit bill ${b.number}`}
+        breadcrumbs={[{ label: "Bills", href: "/bills" }, { label: b.number, href: `/bills/${b.id}` }, { label: "Edit" }]}
+        description={<>Customer: <span className="font-medium text-foreground">{b.customerName}</span>. The customer can&apos;t be changed here; to move a bill to another customer, cancel it and record it again.</>}
+      />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+        noValidate
+        className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]"
+      >
+        <div className="space-y-4">
+          <SectionCard title="Bill">
+            <div className="grid gap-3 md:grid-cols-2">
+              <Field label="Bill date" htmlFor="edit-date" required>
+                <Input id="edit-date" type="date" max={todayPK()} value={date} onChange={(e) => setDate(e.target.value)} />
+              </Field>
+              <Field label="Bill book no." htmlFor="edit-book">
+                <Input id="edit-book" value={bookRef} onChange={(e) => setBookRef(e.target.value)} />
+              </Field>
+              {b.isWalkIn && (
+                <Field label="Name on the bill" htmlFor="edit-walkin" className="md:col-span-2">
+                  <Input id="edit-walkin" value={walkInName} onChange={(e) => setWalkInName(e.target.value)} />
+                </Field>
+              )}
+            </div>
+          </SectionCard>
+          <BillItemsCard lines={lines} setLines={setLines} />
+          <SectionCard title="Notes">
+            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} aria-label="Notes" />
+          </SectionCard>
+        </div>
+
+        <div className="space-y-4 xl:sticky xl:top-20">
+          <SectionCard title="Total">
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between"><span className="text-muted-foreground">Items</span><Money value={fromPaisa(checked.subtotal)} /></div>
+              <Field label="Discount (Rs)" htmlFor="edit-disc"><NumberInput id="edit-disc" value={discount} onValueChange={setDiscount} /></Field>
+              <Field label="Delivery / cutting / other charges (Rs)" htmlFor="edit-chg"><NumberInput id="edit-chg" value={charges} onValueChange={setCharges} /></Field>
+              <div className="flex justify-between border-t pt-3 text-base font-semibold"><span>New bill total</span><Money value={fromPaisa(total)} /></div>
+              <div className="flex justify-between text-muted-foreground"><span>Was</span><Money value={rs(b.total)} /></div>
+              {diff !== 0 && (
+                <p className="text-sm">
+                  The customer&apos;s khata goes {diff > 0 ? "up" : "down"} by <Money value={fromPaisa(Math.abs(diff))} className="font-semibold" />.
+                </p>
+              )}
+              {paid > 0 && <p className="text-xs text-muted-foreground">Already paid on this bill: <Money value={fromPaisa(paid)} />. Those payments stay on it.</p>}
+            </div>
+          </SectionCard>
+          <SectionCard title="Why are you changing it?">
+            <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason for the change" placeholder="e.g. rate written wrong, item missed" />
+            <p className="mt-2 text-xs text-muted-foreground">Saved with the change, along with your name and the time.</p>
+          </SectionCard>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {problems.length > 0 && <p className="text-xs text-muted-foreground">{problems[0]}</p>}
+          <div className="flex gap-2">
+            <Button type="submit" className="flex-1" disabled={busy || problems.length > 0}><FileText /> Save changes</Button>
+            <Button type="button" variant="outline" asChild><Link href={`/bills/${b.id}`}>Cancel</Link></Button>
           </div>
         </div>
       </form>

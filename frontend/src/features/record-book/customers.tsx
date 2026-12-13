@@ -401,6 +401,8 @@ const ENTRY_LABELS: Record<KhataEntry["type"], string> = {
   OPENING_REVERSAL: "Opening balance reversed",
   SALES_INVOICE: "Bill",
   SALES_INVOICE_REVERSAL: "Bill cancelled",
+  SALES_INVOICE_EDIT_OUT: "Bill edited: old amount taken out",
+  SALES_INVOICE_EDIT: "Bill edited: corrected amount",
   PAYMENT: "Payment received",
   PAYMENT_REVERSAL: "Payment reversed",
 };

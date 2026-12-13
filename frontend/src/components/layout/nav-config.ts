@@ -1,20 +1,4 @@
-import {
-  BookUser,
-  Boxes,
-  ChartColumn,
-  Cog,
-  FileText,
-  HandCoins,
-  IdCard,
-  Landmark,
-  LayoutDashboard,
-  PackagePlus,
-  Receipt,
-  Settings,
-  Truck,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { BookUser, Boxes, ChartColumn, Cog, FileText, HandCoins, IdCard, Landmark, LayoutDashboard, PackagePlus, Receipt, Settings, Tags, Truck, Wallet, type LucideIcon } from "lucide-react";
 
 export interface NavLeaf {
   title: string;
@@ -59,6 +43,7 @@ export const NAV: NavItem[] = [
     ],
   },
   { title: "Payments Received", group: "Records", icon: HandCoins, href: "/sales/payments" },
+  { title: "Items & Rates", group: "Records", icon: Tags, href: "/items" },
   { title: "Cash & Bank Accounts", group: "Records", icon: Landmark, href: "/money-accounts" },
   {
     title: "Accounts",

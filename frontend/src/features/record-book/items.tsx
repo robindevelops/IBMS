@@ -1,0 +1,220 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Pencil, Plus, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { DataTable, type Column } from "@/components/shared/data-table";
+import { Field } from "@/components/shared/form-field";
+import { InfoNote } from "@/components/shared/misc";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatCard } from "@/components/shared/stat-card";
+import { api, errorMessage } from "@/lib/api/client";
+import { useCan } from "@/lib/api/session";
+import { refreshAll, useApi } from "@/lib/api/use-api";
+import { productLabel, type Product } from "@/lib/api/types";
+import { Loaded } from "./common";
+
+const RATE = /^\d*\.?\d{0,6}$/;
+
+function rateText(p: Product) {
+  return p.rate === null ? null : Number(p.rate).toLocaleString("en-US", { maximumFractionDigits: 6 });
+}
+
+/** Today's rate for one item, changed in place. */
+function RateCell({ p, canManage }: { p: Product; canManage: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    const v = value.replace(/\.$/, "");
+    setBusy(true);
+    try {
+      await api(`/products/${p.id}`, { method: "PATCH", body: { version: p.version, rate: v === "" ? null : v } });
+      refreshAll();
+      toast.success(`${productLabel(p)}: rate ${v === "" ? "cleared" : `Rs ${Number(v).toLocaleString("en-US")} per ${p.unit}`}`, { description: "Old bills keep the rate they were written with." });
+      setEditing(false);
+    } catch (e) {
+      toast.error("Rate not saved", { description: errorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (editing) {
+    return (
+      <form
+        className="flex items-center justify-end gap-1"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <Input autoFocus aria-label={`Rate for ${productLabel(p)}`} inputMode="decimal" className="num h-8 w-24 text-end" value={value} onChange={(e) => RATE.test(e.target.value) && setValue(e.target.value)} />
+        <Button type="submit" size="icon-sm" disabled={busy} aria-label="Save rate"><Check /></Button>
+        <Button type="button" size="icon-sm" variant="ghost" onClick={() => setEditing(false)} aria-label="Cancel"><X /></Button>
+      </form>
+    );
+  }
+  const text = rateText(p);
+  return (
+    <div className="flex items-center justify-end gap-1">
+      {text === null ? <span className="text-xs text-muted-foreground">Not set</span> : <span className="num">Rs {text}<span className="text-xs text-muted-foreground"> / {p.unit}</span></span>}
+      {canManage && (
+        <Button type="button" size="icon-sm" variant="ghost" aria-label={`Change rate for ${productLabel(p)}`} onClick={() => { setValue(p.rate === null ? "" : String(Number(p.rate))); setEditing(true); }}>
+          <Pencil />
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** The shop's item list with today's rates. Picked from when writing a bill. */
+export function ItemsView() {
+  const [showHidden, setShowHidden] = useState(false);
+  const state = useApi<{ products: Product[] }>(`/products${showHidden ? "?all=true" : ""}`);
+  const canManage = useCan("products.manage");
+
+  const columns: Column<Product>[] = [
+    {
+      id: "item",
+      header: "Item",
+      cell: (p) => (
+        <div>
+          <div className="font-medium">{p.name}{p.size && <span className="text-muted-foreground"> · {p.size}</span>}</div>
+          {p.nameUr && <div dir="rtl" className="text-start text-xs text-muted-foreground">{p.nameUr}</div>}
+        </div>
+      ),
+      sortValue: (p) => productLabel(p),
+    },
+    { id: "unit", header: "Unit", cell: (p) => p.unit, hideBelow: "md" },
+    { id: "rate", header: "Today's rate", cell: (p) => <RateCell p={p} canManage={canManage} />, sortValue: (p) => (p.rate === null ? -1 : Number(p.rate)), align: "right" },
+    {
+      id: "updated",
+      header: "Rate changed",
+      cell: (p) => <span className="text-xs text-muted-foreground">{p.rateUpdatedAt ? new Date(p.rateUpdatedAt).toLocaleDateString("en-GB", { timeZone: "Asia/Karachi", day: "2-digit", month: "short", year: "numeric" }) : "—"}</span>,
+      hideBelow: "lg",
+    },
+    ...(canManage ? [{ id: "actions", header: "", cell: (p: Product) => <ItemDialog product={p} />, align: "right" as const }] : []),
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title="Items & Rates"
+        description="What the shop sells, with today's rate. Pick these when writing a bill; anything not on the list can still be typed in."
+        actions={canManage && <ItemDialog />}
+      />
+      <Loaded state={state}>
+        {({ products }) => {
+          const unset = products.filter((p) => p.isActive && p.rate === null).length;
+          return (
+            <>
+              <div className="mb-4 grid gap-3 sm:grid-cols-2">
+                <StatCard label="Items" value={products.filter((p) => p.isActive).length} hint="On the list for bills" />
+                <StatCard label="Rate not set" value={unset} emphasis={unset ? "danger" : undefined} hint="Set today's rate, or type it on each bill" />
+              </div>
+              {unset > 0 && (
+                <InfoNote className="mb-4">
+                  These items came from your website&apos;s product list (names and sizes only). The website&apos;s prices were from July 2026, so no rates were copied: set today&apos;s rate with the pencil button.
+                </InfoNote>
+              )}
+              <DataTable
+                data={products}
+                columns={columns}
+                getRowId={(p) => p.id}
+                pageSize={50}
+                searchPlaceholder="Search item or size…"
+                searchText={(p) => `${productLabel(p)} ${p.nameUr ?? ""}`}
+                toolbar={
+                  <label className="flex items-center gap-2 text-sm">
+                    <Switch checked={showHidden} onCheckedChange={setShowHidden} /> Show hidden items
+                  </label>
+                }
+              />
+            </>
+          );
+        }}
+      </Loaded>
+    </>
+  );
+}
+
+/** Add an item, or change one (name, size, unit, hide from bills). */
+function ItemDialog({ product }: { product?: Product }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(product?.name ?? "");
+  const [nameUr, setNameUr] = useState(product?.nameUr ?? "");
+  const [size, setSize] = useState(product?.size ?? "");
+  const [unit, setUnit] = useState(product?.unit ?? "kg");
+  const [rate, setRate] = useState(product?.rate ? String(Number(product.rate)) : "");
+  const [active, setActive] = useState(product?.isActive ?? true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    const body = { name: name.trim(), nameUr: nameUr.trim() || null, size: size.trim() || null, unit: unit.trim() || "kg", rate: rate.replace(/\.$/, "") || null, isActive: active };
+    try {
+      if (product) await api(`/products/${product.id}`, { method: "PATCH", body: { version: product.version, ...body } });
+      else await api("/products", { method: "POST", body });
+      refreshAll();
+      toast.success(product ? "Item updated" : `${productLabel(body)} added`);
+      setOpen(false);
+      if (!product) {
+        setName("");
+        setNameUr("");
+        setSize("");
+        setRate("");
+      }
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {product ? (
+          <Button variant="ghost" size="sm" className="h-8">Edit</Button>
+        ) : (
+          <Button size="sm" className="h-8"><Plus /> Add item</Button>
+        )}
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{product ? `Edit ${productLabel(product)}` : "Add an item"}</DialogTitle>
+          <DialogDescription>Changing an item never changes bills already written.</DialogDescription>
+        </DialogHeader>
+        <form
+          id="item-form"
+          className="grid gap-3 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <Field label="Name" htmlFor="item-name" required><Input id="item-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Angle Iron" /></Field>
+          <Field label="Name in Urdu" htmlFor="item-ur"><Input id="item-ur" dir="rtl" value={nameUr} onChange={(e) => setNameUr(e.target.value)} /></Field>
+          <Field label="Size / thickness" htmlFor="item-size"><Input id="item-size" value={size} onChange={(e) => setSize(e.target.value)} placeholder="e.g. 2 inch, 5mm" /></Field>
+          <Field label="Sold per" htmlFor="item-unit"><Input id="item-unit" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="kg, foot, piece…" /></Field>
+          <Field label="Today's rate (Rs)" htmlFor="item-rate" hint="Leave empty to type it on each bill"><Input id="item-rate" inputMode="decimal" className="num" value={rate} onChange={(e) => RATE.test(e.target.value) && setRate(e.target.value)} /></Field>
+          {product && (
+            <label className="flex items-center gap-2 self-end pb-2 text-sm">
+              <Switch checked={active} onCheckedChange={setActive} /> Show on bills
+            </label>
+          )}
+        </form>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <DialogFooter>
+          <Button type="submit" form="item-form" disabled={busy || !name.trim()}>{product ? "Save" : "Add item"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

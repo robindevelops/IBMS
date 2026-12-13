@@ -1,3 +1,4 @@
+import { ProductsController, ProductsService } from "./modules/catalog/products.js";
 import { Controller, Get, Module } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { sql } from "drizzle-orm";
@@ -29,8 +30,9 @@ class HealthController {
  */
 @Module({
   imports: [DatabaseModule],
-  controllers: [HealthController, AuthController, AccountsController, CustomersController, BillsController, PaymentsController, ReportsController],
+  controllers: [HealthController, AuthController, AccountsController, CustomersController, BillsController, PaymentsController, ReportsController, ProductsController],
   providers: [
+    ProductsService,
     AuthService,
     AuditService,
     NumberingService,

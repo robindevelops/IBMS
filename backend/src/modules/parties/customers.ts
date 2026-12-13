@@ -318,7 +318,7 @@ export class CustomersService {
       },
       entries: entries.rows.map((e) => ({
         date: e.entry_date,
-        type: e.purpose === "REVERSAL" ? `${e.source_type}_REVERSAL` : e.source_type,
+        type: e.purpose === "REVERSAL" ? `${e.source_type}_REVERSAL` : /^EDIT\d+_REVERSAL$/.test(e.purpose) ? "SALES_INVOICE_EDIT_OUT" : /^EDIT\d+$/.test(e.purpose) ? "SALES_INVOICE_EDIT" : e.source_type,
         sourceId: e.source_id,
         documentNumber: e.document_number,
         description: e.memo,

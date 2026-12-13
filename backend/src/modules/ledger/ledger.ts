@@ -35,7 +35,8 @@ export interface Posting {
   entryDate: string;
   sourceType: "SALES_INVOICE" | "PAYMENT" | "OPENING";
   sourceId: string;
-  purpose?: "MAIN" | "REVERSAL";
+  /** MAIN, REVERSAL, or for an edited bill EDIT<n> (new amounts) and EDIT<n>_REVERSAL (old amounts taken out) */
+  purpose?: string;
   memo: string;
   lines: PostingLine[];
 }
@@ -83,11 +84,23 @@ export class LedgerService {
   }
 
   /** Posts the mirror image of the MAIN entry of a document, dated `entryDate`. */
-  async reverse(tx: Tx, actor: Actor, sourceType: Posting["sourceType"], sourceId: string, entryDate: string, memo: string): Promise<string> {
+  /**
+   * Posts the mirror image of one entry of a document. By default it reverses the MAIN
+   * entry with a REVERSAL; an edited bill reverses its current entry under another purpose.
+   */
+  async reverse(
+    tx: Tx,
+    actor: Actor,
+    sourceType: Posting["sourceType"],
+    sourceId: string,
+    entryDate: string,
+    memo: string,
+    opts: { of?: string; as?: string } = {},
+  ): Promise<string> {
     const [entry] = await tx
       .select()
       .from(journalEntries)
-      .where(and(eq(journalEntries.sourceType, sourceType), eq(journalEntries.sourceId, sourceId), eq(journalEntries.purpose, "MAIN")));
+      .where(and(eq(journalEntries.sourceType, sourceType), eq(journalEntries.sourceId, sourceId), eq(journalEntries.purpose, opts.of ?? "MAIN")));
     if (!entry) throw new Error(`No ledger entry for ${sourceType} ${sourceId}`);
     const lines = await tx.select().from(journalLines).where(eq(journalLines.entryId, entry.id)).orderBy(asc(journalLines.lineNo));
     return this.post(
@@ -97,7 +110,7 @@ export class LedgerService {
         entryDate,
         sourceType,
         sourceId,
-        purpose: "REVERSAL",
+        purpose: opts.as ?? "REVERSAL",
         memo,
         lines: lines.map((l) => ({ accountId: l.accountId, debit: toPaisa(l.credit), credit: toPaisa(l.debit), partyId: l.partyId })),
       },

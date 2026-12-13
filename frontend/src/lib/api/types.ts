@@ -50,7 +50,7 @@ export interface Customer {
 
 export interface KhataEntry {
   date: string;
-  type: "OPENING" | "SALES_INVOICE" | "PAYMENT" | "SALES_INVOICE_REVERSAL" | "PAYMENT_REVERSAL" | "OPENING_REVERSAL";
+  type: "OPENING" | "SALES_INVOICE" | "PAYMENT" | "SALES_INVOICE_REVERSAL" | "PAYMENT_REVERSAL" | "OPENING_REVERSAL" | "SALES_INVOICE_EDIT" | "SALES_INVOICE_EDIT_OUT";
   sourceId: string;
   documentNumber: string | null;
   description: string | null;
@@ -103,8 +103,33 @@ export interface Bill {
   paid: Money;
   pending: Money;
   paymentState: PaymentState;
-  lines: Array<{ lineNo: number; description: string; qty: string | null; unit: string | null; rate: string | null; amount: Money }>;
+  lines: Array<{ lineNo: number; productId?: string | null; description: string; qty: string | null; unit: string | null; rate: string | null; amount: Money }>;
   payments: Array<{ paymentId: string; number: string; date: string; status: "POSTED" | "REVERSED"; amount: Money }>;
+  /** 1 = never edited */
+  revision: number;
+  editedAt: string | null;
+  history: BillRevision[];
+}
+
+export interface BillVersion {
+  date: string;
+  bookRef: string | null;
+  customerName: string;
+  notes: string | null;
+  subtotal: Money;
+  discount: Money;
+  charges: Money;
+  total: Money;
+  lines: Array<{ lineNo: number; description: string; qty: string | null; unit: string | null; rate: string | null; amount: Money }>;
+}
+
+export interface BillRevision {
+  revision: number;
+  reason: string;
+  editedAt: string;
+  editedBy: string;
+  before: BillVersion;
+  after: BillVersion;
 }
 
 export const PAYMENT_METHODS = ["CASH", "BANK_TRANSFER", "CHEQUE", "RAAST", "JAZZCASH", "EASYPAISA", "CARD"] as const;
@@ -183,3 +208,19 @@ export interface Dashboard {
   topOwing: Array<{ id: string; code: string; name: string; balance: Money }>;
   latestBills: Array<{ id: string; number: string; bookRef: string | null; date: string; customerName: string; total: Money; pending: Money; paymentState: PaymentState }>;
 }
+
+/** An item from the shop's item list. Stock is not tracked; the rate is today's selling rate. */
+export interface Product {
+  id: string;
+  name: string;
+  nameUr: string | null;
+  size: string | null;
+  unit: string;
+  /** null until the owner sets it */
+  rate: string | null;
+  rateUpdatedAt: string | null;
+  isActive: boolean;
+  version: number;
+}
+
+export const productLabel = (p: Pick<Product, "name" | "size">) => (p.size ? `${p.name} ${p.size}` : p.name);
