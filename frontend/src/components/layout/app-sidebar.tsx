@@ -9,7 +9,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
@@ -50,18 +49,6 @@ export function AppSidebar() {
           <NavMenuWithPathname />
         </Suspense>
       </SidebarContent>
-      <SidebarFooter className="p-3 group-data-[collapsible=icon]:hidden">
-        <div className="rounded-xl border bg-muted/50 px-3.5 py-3 text-[11.5px] leading-snug text-muted-foreground">
-          <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-accent/60 [animation-duration:2.5s]" />
-              <span className="relative inline-flex size-2 rounded-full bg-brand-accent" />
-            </span>
-            Record book is live
-          </div>
-          Dashboard, Bills, Customer Khata, Payments and Items & Rates are saved to the database. Other modules still show sample data.
-        </div>
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

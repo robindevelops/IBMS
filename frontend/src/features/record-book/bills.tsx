@@ -319,7 +319,7 @@ function BillItemsCard({ lines, setLines }: { lines: LineDraft[]; setLines: Reac
                 <TableCell className="num text-muted-foreground">{i + 1}</TableCell>
                 <TableCell><ItemInput index={i} line={l} products={products} onChange={(patch) => setLine(i, patch)} /></TableCell>
                 <TableCell><Input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" className="num h-8 text-end" value={l.qty} onChange={(e) => QTY.test(e.target.value) && setLine(i, { qty: e.target.value })} /></TableCell>
-                <TableCell className="hidden sm:table-cell"><Input aria-label={`Line ${i + 1} unit`} className="h-8" placeholder="pcs" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} /></TableCell>
+                <TableCell className="hidden sm:table-cell"><UnitInput index={i} line={l} products={products} onChange={(unit) => setLine(i, { unit })} /></TableCell>
                 <TableCell><Input aria-label={`Line ${i + 1} rate`} inputMode="decimal" className="num h-8 text-end" value={l.rate} onChange={(e) => RATE.test(e.target.value) && setLine(i, { rate: e.target.value })} /></TableCell>
                 <TableCell className="text-end">
                   {computed ? (
@@ -497,9 +497,15 @@ function lineBody(l: LineDraft) {
 
 /** Enter a bill written in the shop's bill book, line by line, with any money taken at the counter. */
 export function NewBillView() {
-  const router = useRouter();
   const params = useSearchParams();
-  const initialCustomer = params.get("customer");
+  // Each save starts a fresh, empty form (new state and a new idempotency key) by remounting it.
+  const [round, setRound] = useState(0);
+  return <NewBillForm key={round} presetCustomer={round === 0 ? params.get("customer") : null} onSaved={() => { setRound((r) => r + 1); window.scrollTo({ top: 0 }); }} />;
+}
+
+function NewBillForm({ presetCustomer, onSaved }: { presetCustomer: string | null; onSaved: () => void }) {
+  const router = useRouter();
+  const initialCustomer = presetCustomer;
   const [customerId, setCustomerId] = useState<string | null>(initialCustomer && isRecordId(initialCustomer) ? initialCustomer : null);
   const [customerLabel, setCustomerLabel] = useState<string | null>(null);
   const [walkInName, setWalkInName] = useState("");
@@ -552,8 +558,12 @@ export function NewBillView() {
     try {
       const r = await api<{ bill: Bill }>("/bills", { method: "POST", body, idempotencyKey: key });
       refreshAll();
-      toast.success(`Bill ${r.bill.number} recorded`, { description: `${r.bill.customerName}: Rs ${rs(r.bill.total).toLocaleString("en-US")} · ${BILL_STATE_LABELS[r.bill.paymentState]}` });
-      router.push(`/bills/${r.bill.id}`);
+      toast.success(`Bill ${r.bill.number} recorded`, {
+        description: `${r.bill.customerName}: Rs ${rs(r.bill.total).toLocaleString("en-US")} · ${BILL_STATE_LABELS[r.bill.paymentState]}. The form is cleared for the next bill.`,
+        action: { label: "View bill", onClick: () => router.push(`/bills/${r.bill.id}`) },
+        duration: 8000,
+      });
+      onSaved();
     } catch (e) {
       setError(errorMessage(e));
       setBusy(false);
@@ -858,5 +868,27 @@ function BillPreviewDialog({ bill }: { bill: Bill }) {
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Unit box. Clicking in selects the current unit, so typing replaces it instead of mixing
+ * with it ("kg" + typing "2" no longer gives "k2g"). Left empty on a line picked from the
+ * item list, it goes back to that item's unit.
+ */
+function UnitInput({ index, line, products, onChange }: { index: number; line: LineDraft; products: Product[] | undefined; onChange: (unit: string) => void }) {
+  const itemUnit = line.productId ? products?.find((p) => p.id === line.productId)?.unit : undefined;
+  return (
+    <Input
+      aria-label={`Line ${index + 1} unit`}
+      className="h-8"
+      placeholder={itemUnit ?? "pcs"}
+      value={line.unit}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={(e) => {
+        if (!e.target.value.trim() && itemUnit) onChange(itemUnit);
+      }}
+    />
   );
 }
