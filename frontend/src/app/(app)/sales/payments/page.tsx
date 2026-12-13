@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { SalesPaymentsView } from "@/features/sales/payments-view";
+import { PaymentsListView } from "@/features/record-book/payments";
 
-export const metadata: Metadata = { title: "Payment History" };
+export const metadata: Metadata = { title: "Payments Received" };
 
 export default function Page() {
-  return <SalesPaymentsView />;
+  return <PaymentsListView />;
 }

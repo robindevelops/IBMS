@@ -4,13 +4,39 @@
     {
       "name": "ibms-frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "run", "dev", "--", "--port", "3100"],
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3100"
+      ],
       "port": 3100
     },
     {
       "name": "ibms-frontend-existing",
       "url": "http://localhost:3000",
       "port": 3000
+    },
+    {
+      "name": "ibms-api-testdb",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd backend && set -a && . ./.env && set +a && DATABASE_URL=\"$TEST_DATABASE_URL\" exec node dist/main.js"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "ibms-api",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd backend && exec node --env-file=.env dist/main.js"
+      ],
+      "port": 4000
     }
   ]
 }

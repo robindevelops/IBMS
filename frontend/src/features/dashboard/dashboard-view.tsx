@@ -2,311 +2,325 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { ArrowRight, Boxes, ChevronRight, Cog, Landmark, Receipt, Scale, Truck, Users, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookUser, CalendarDays, FileText, HandCoins, TrendingUp, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TrendChart } from "@/components/charts/charts";
-import { DateRangePicker, useDateFilter } from "@/components/shared/date-range-picker";
 import { SectionCard } from "@/components/shared/misc";
-import { Money, Qty } from "@/components/shared/money";
+import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard, percentChange } from "@/components/shared/stat-card";
-import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/states";
 import { useData } from "@/lib/data/store";
-import { cashAndBank, compareMetrics, invoiceRow, lowStockProducts, monthlySeries, topProducts } from "@/lib/data/selectors";
-import { DATE_PRESET_LABELS } from "@/lib/domain/dates";
-import { UNIT_LABELS, formatCompactMoney, formatDate } from "@/lib/domain/format";
-import { jobCharge } from "@/lib/domain/machines";
-import { cn } from "@/lib/utils";
+import { DEMO_TODAY, addMonths, endOfMonth, resolvePreset } from "@/lib/domain/dates";
+import { customerAccountSummary, monthlyFinance, periodFinance, receivablesTotals, type PeriodFinance } from "@/lib/domain/finance";
+import { formatDate } from "@/lib/domain/format";
+import { round2 } from "@/lib/domain/money";
+import { BillStatusBadge, billRow } from "@/features/bills/bill-rows";
 
 /**
- * Owner's dashboard: only the figures checked every day. Everything else lives on
- * its module's overview (Sales, Purchases, Expenses, Machines, Accounts…).
+ * The owner's financial overview. Three questions, in order:
+ *  1. Who owes us, and how much?              (customer khata)
+ *  2. What bills are recorded, are they paid?  (bills)
+ *  3. How is the business doing?              (billed vs revenue vs received)
+ * Billed, revenue and received are deliberately shown as separate figures (see lib/domain/finance.ts).
  */
 export function DashboardView() {
   const { state, derived } = useData();
-  const [filter, setFilter] = useDateFilter("this_month");
-  const range = filter.range;
+  const today = DEMO_TODAY;
+  const year = today.slice(0, 4);
 
-  const { current, previous } = useMemo(() => compareMetrics(state, derived, range), [state, derived, range]);
-  const money = useMemo(() => cashAndBank(state, derived, range.to), [state, derived, range.to]);
-  const low = useMemo(() => lowStockProducts(state, derived), [state, derived]);
-  const monthly = useMemo(() => monthlySeries(state, derived, range.to, 6), [state, derived, range.to]);
-  const top = useMemo(() => topProducts(state, derived, range, 5), [state, derived, range]);
-  const recentInvoices = useMemo(
+  const periods = useMemo(() => {
+    const lastYearToDate = { from: `${Number(year) - 1}-01-01`, to: `${Number(year) - 1}${today.slice(4)}` };
+    return {
+      today: periodFinance(state, derived.journal, resolvePreset("today")),
+      month: periodFinance(state, derived.journal, resolvePreset("this_month")),
+      year: periodFinance(state, derived.journal, resolvePreset("this_year")),
+      all: periodFinance(state, derived.journal, resolvePreset("all")),
+      lastYearToDate: periodFinance(state, derived.journal, lastYearToDate),
+      prevMonth: periodFinance(state, derived.journal, sameDaysLastMonth(today)),
+    };
+  }, [state, derived.journal, today, year]);
+  const dues = useMemo(() => receivablesTotals(derived.receivables), [derived.receivables]);
+  const monthly = useMemo(() => monthlyFinance(state, derived.journal, today, 12), [state, derived.journal, today]);
+
+  const topOwing = useMemo(
     () =>
-      [...state.salesInvoices]
-        .sort((a, b) => (a.date === b.date ? b.number.localeCompare(a.number) : b.date.localeCompare(a.date)))
-        .slice(0, 6)
-        .map((i) => invoiceRow(i, derived)),
-    [state.salesInvoices, derived],
+      state.customers
+        .filter((c) => !c.isWalkIn)
+        .map((c) => ({ customer: c, pos: derived.receivables.byCustomer.get(c.id) }))
+        .filter((r) => (r.pos?.balance ?? 0) > 0.5)
+        .sort((a, b) => (b.pos?.balance ?? 0) - (a.pos?.balance ?? 0))
+        .slice(0, 7)
+        .map((r) => ({ ...r, account: customerAccountSummary(state, r.customer.id) })),
+    [state, derived.receivables],
   );
-  const overdue = useMemo(() => {
-    let amount = 0;
-    let customers = 0;
-    for (const p of derived.receivables.byCustomer.values()) {
-      if (p.aging.over90 > 0) {
-        amount += p.aging.over90;
-        customers += 1;
-      }
-    }
-    return { amount, customers };
-  }, [derived.receivables]);
-  const unbilled = useMemo(() => {
-    const jobs = state.machineJobs.filter((j) => j.status === "COMPLETED");
-    return { count: jobs.length, amount: jobs.reduce((s, j) => s + jobCharge(j), 0) };
-  }, [state.machineJobs]);
+  const recentBills = useMemo(
+    () =>
+      state.salesInvoices
+        .filter((i) => i.status !== "DRAFT")
+        .sort((a, b) => (a.date === b.date ? b.number.localeCompare(a.number) : b.date.localeCompare(a.date)))
+        .slice(0, 7)
+        .map((i) => billRow(state, derived, i)),
+    [state, derived],
+  );
 
-  const periodName = filter.preset === "custom" ? "the selected period" : DATE_PRESET_LABELS[filter.preset].toLowerCase();
-  const margin = current.netRevenue ? (current.grossProfit / current.netRevenue) * 100 : 0;
-  const outOfStock = low.filter((l) => l.qty <= 0).length;
+  const yearDelta = periods.lastYearToDate.revenue > 0 ? percentChange(periods.year.revenue, periods.lastYearToDate.revenue) : null;
+  const receivedDelta = periods.lastYearToDate.netReceived > 0 ? percentChange(periods.year.netReceived, periods.lastYearToDate.netReceived) : null;
 
   return (
     <>
       <PageHeader
         title="Dashboard"
-        description={`Your business at a glance for ${periodName}.`}
+        description={`Your shop's financial record book. Figures up to ${formatDate(today)}.`}
         actions={
           <>
-            <DateRangePicker value={filter} onChange={setFilter} />
+            <Button asChild variant="outline">
+              <Link href="/customers/outstanding">
+                <Users /> Who owes us
+              </Link>
+            </Button>
             <Button asChild>
-              <Link href="/sales/new">
-                <Receipt />
-                New sale
+              <Link href="/bills">
+                <FileText /> Find a bill
               </Link>
             </Button>
           </>
         }
       />
 
-      {/* The four figures that matter most */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           featured
-          label="Sales revenue"
-          icon={Receipt}
-          value={<Money value={current.netRevenue} decimals={0} />}
-          delta={percentChange(current.netRevenue, previous.netRevenue)}
-          hint={`${current.invoiceCount} invoices`}
-          href="/sales/invoices"
+          label="Customers owe us"
+          icon={BookUser}
+          value={<Money value={dues.owed} decimals={0} />}
+          hint={`${dues.owingCustomers} customers${dues.over90 > 0 ? ` · Rs ${Math.round(dues.over90).toLocaleString("en-US")} over 90 days` : ""}`}
+          href="/customers/outstanding"
         />
         <StatCard
-          label="Net profit"
-          icon={Scale}
-          emphasis={current.netProfit >= 0 ? "success" : "danger"}
-          value={<Money value={current.netProfit} decimals={0} colorize />}
-          delta={percentChange(current.netProfit, previous.netProfit)}
-          hint={`Gross ${formatCompactMoney(current.grossProfit)} · ${margin.toFixed(1)}% margin`}
+          label={`Revenue ${year}`}
+          icon={TrendingUp}
+          emphasis="primary"
+          value={<Money value={periods.year.revenue} decimals={0} />}
+          delta={yearDelta}
+          hint={yearDelta != null ? "vs same dates last year" : "Net sales, excl. tax and returns"}
           href="/accounts/financial-reports"
         />
         <StatCard
-          label="Cash & bank"
-          icon={Wallet}
-          emphasis="primary"
-          value={<Money value={money.cash + money.bank} decimals={0} />}
-          hint={`Cash ${formatCompactMoney(money.cash)} · Bank ${formatCompactMoney(money.bank)}`}
-          href="/accounts/cash"
+          label={`Received ${year}`}
+          icon={HandCoins}
+          emphasis="success"
+          value={<Money value={periods.year.netReceived} decimals={0} />}
+          delta={receivedDelta}
+          hint={receivedDelta != null ? "vs same dates last year" : "Money actually collected"}
+          href="/sales/payments"
         />
         <StatCard
-          label="Customers owe us"
-          icon={Users}
+          label="Revenue this month"
+          icon={CalendarDays}
           emphasis="warning"
-          value={<Money value={derived.receivables.total} decimals={0} />}
-          hint="Outstanding khata, all customers"
-          href="/customers/outstanding"
+          value={<Money value={periods.month.revenue} decimals={0} />}
+          delta={periods.prevMonth.revenue > 0 ? percentChange(periods.month.revenue, periods.prevMonth.revenue) : null}
+          hint={`${periods.month.billCount} bills · vs same days last month`}
+          href="/bills"
         />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <SectionCard title="Sales and gross profit" description="Last 6 months · the current month is highlighted" className="xl:col-span-2">
-          <TrendChart
-            data={monthly}
-            xKey="month"
-            highlightLast
-            height={290}
-            series={[
-              { key: "revenue", label: "Revenue" },
-              { key: "grossProfit", label: "Gross profit", color: "var(--chart-2)", type: "line" },
-            ]}
-          />
+      <div className="mt-4 grid gap-4 xl:grid-cols-5">
+        <SectionCard title="Billed, revenue and received" description="Three separate figures. They are not expected to match." className="xl:col-span-3" contentClassName="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Period</TableHead>
+                <TableHead className="text-end">Billed</TableHead>
+                <TableHead className="text-end">Revenue</TableHead>
+                <TableHead className="text-end">Received</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <PeriodRow label="Today" sub={formatDate(today)} f={periods.today} />
+              <PeriodRow label="This month" sub={`From ${formatDate(`${today.slice(0, 7)}-01`)}`} f={periods.month} />
+              <PeriodRow label="This year" sub={`From 1 Jan ${year}`} f={periods.year} />
+              <PeriodRow label="All records" sub="Everything recorded" f={periods.all} strong />
+            </TableBody>
+          </Table>
+          <dl className="grid gap-x-6 gap-y-3 border-t border-border/70 px-5 py-4 text-xs text-muted-foreground sm:grid-cols-3">
+            <Definition term="Billed">Full value of bills recorded, including tax and charges. Cancelled bills are left out.</Definition>
+            <Definition term="Revenue">Sales income in the accounts: bill value without sales tax, minus returns and discounts.</Definition>
+            <Definition term="Received">Money that actually came in from customers, by payment date, less refunds.</Definition>
+          </dl>
         </SectionCard>
 
-        <SectionCard title="Needs attention" description="Items to follow up today" contentClassName="px-2 pt-0 pb-2">
-          <ul className="space-y-0.5">
-            <AttentionItem
-              icon={Users}
-              tone="danger"
-              label="Overdue khata"
-              detail={overdue.customers ? `90+ days · ${overdue.customers} customers` : "Nobody is 90+ days overdue"}
-              value={<Money value={overdue.amount} decimals={0} />}
-              href="/accounts/receivables"
-            />
-            <AttentionItem
-              icon={Truck}
-              tone="neutral"
-              label="We owe suppliers"
-              detail="Supplier balances due"
-              value={<Money value={derived.payables.total} decimals={0} />}
-              href="/suppliers/outstanding"
-            />
-            <AttentionItem
-              icon={Boxes}
-              tone="warning"
-              label="Low or out of stock"
-              detail={outOfStock ? `${outOfStock} out of stock` : "At or below minimum"}
-              value={<span className="num">{low.length} items</span>}
-              href="/inventory/low-stock"
-            />
-            <AttentionItem
-              icon={Cog}
-              tone="primary"
-              label="Jobs to invoice"
-              detail={`${unbilled.count} press jobs not billed`}
-              value={<Money value={unbilled.amount} decimals={0} />}
-              href="/machines/jobs/completed"
-            />
-            <AttentionItem
-              icon={Landmark}
-              tone="success"
-              label="Cash received"
-              detail={`Collected ${periodName === "the selected period" ? "in the period" : periodName}`}
-              value={<Money value={current.receipts} decimals={0} />}
-              href="/sales/payments"
-            />
+        <SectionCard title="Money still to come in" description="From customer khata, as of today" className="xl:col-span-2" contentClassName="px-5 pt-0 pb-5">
+          <ul className="divide-y divide-border/70 text-sm">
+            <Figure label="Customers owe us" detail={`${dues.owingCustomers} customers with a balance due`} value={<Money value={dues.owed} decimals={0} className="text-destructive" />} href="/customers/outstanding" />
+            <Figure label="Pending on bills" detail={`${dues.pendingBills} bills partly paid or unpaid`} value={<Money value={dues.pendingOnBills} decimals={0} />} href="/bills" />
+            <Figure label="Older than 90 days" detail="Follow these up first" value={<Money value={dues.over90} decimals={0} className={dues.over90 > 0 ? "text-destructive" : ""} />} href="/accounts/receivables" />
+            <Figure label="Advances we hold" detail="Customers who paid ahead" value={<Money value={dues.advances} decimals={0} />} href="/customers" />
           </ul>
+          {round2(dues.owed - dues.pendingOnBills) > 0.5 && (
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              Customers owe Rs {Math.round(dues.owed - dues.pendingOnBills).toLocaleString("en-US")} more than is pending on bills: opening balances brought forward from before these records.
+            </p>
+          )}
         </SectionCard>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <SectionCard title="Monthly revenue and money received" description="Last 12 months. The current month is highlighted and runs to today." className="mt-4">
+        <TrendChart
+          data={monthly}
+          xKey="month"
+          highlightLast
+          height={290}
+          series={[
+            { key: "revenue", label: "Revenue" },
+            { key: "received", label: "Received", color: "var(--chart-3)", type: "line" },
+          ]}
+        />
+      </SectionCard>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-5">
         <SectionCard
-          title="Recent invoices"
-          className="xl:col-span-2"
+          title="Who owes us most"
+          description="Customer-wise summary, all records"
+          className="xl:col-span-3"
           action={
             <Button asChild variant="ghost" size="sm">
-              <Link href="/sales/invoices">
-                View all <ArrowRight className="rtl:rotate-180" />
+              <Link href="/customers/outstanding">
+                All balances <ArrowRight className="rtl:rotate-180" />
               </Link>
             </Button>
           }
           contentClassName="p-0"
         >
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Invoice</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead className="hidden md:table-cell">Date</TableHead>
-                <TableHead className="text-end">Total</TableHead>
-                <TableHead className="text-end">Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recentInvoices.map((r) => (
-                <TableRow key={r.invoice.id}>
-                  <TableCell>
-                    <Link href={`/sales/invoices/${r.invoice.id}`} className="num font-medium text-primary hover:underline">
-                      {r.invoice.number}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="max-w-[220px] truncate">{r.invoice.customerName}</TableCell>
-                  <TableCell className="hidden text-muted-foreground md:table-cell">{formatDate(r.invoice.date)}</TableCell>
-                  <TableCell className="text-end font-medium">
-                    <Money value={r.total} decimals={0} />
-                  </TableCell>
-                  <TableCell className="text-end">
-                    <StatusBadge status={r.paymentState} />
-                  </TableCell>
+          {topOwing.length === 0 ? (
+            <EmptyState title="No customer owes anything" className="py-8" />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Customer</TableHead>
+                  <TableHead className="hidden text-end md:table-cell">Billed</TableHead>
+                  <TableHead className="hidden text-end md:table-cell">Received</TableHead>
+                  <TableHead className="text-end">Balance due</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {topOwing.map(({ customer, pos, account }) => (
+                  <TableRow key={customer.id}>
+                    <TableCell className="max-w-[240px]">
+                      <Link href={`/customers/${customer.id}`} className="block truncate font-medium hover:text-primary hover:underline">
+                        {customer.businessName}
+                      </Link>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {pos?.aging.over90 ? `Rs ${Math.round(pos.aging.over90).toLocaleString("en-US")} over 90 days` : account.lastPaymentDate ? `Last paid ${formatDate(account.lastPaymentDate)}` : "No payment yet"}
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden text-end text-muted-foreground md:table-cell">
+                      <Money value={account.billed} decimals={0} />
+                    </TableCell>
+                    <TableCell className="hidden text-end text-muted-foreground md:table-cell">
+                      <Money value={account.received - account.refunds} decimals={0} />
+                    </TableCell>
+                    <TableCell className="text-end font-semibold text-destructive">
+                      <Money value={pos?.balance ?? 0} decimals={0} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </SectionCard>
 
         <SectionCard
-          title="Top products"
-          description={`By revenue, ${periodName}`}
+          title="Latest bills"
+          className="xl:col-span-2"
           action={
             <Button asChild variant="ghost" size="sm">
-              <Link href="/reports/sales">
-                Report <ArrowRight className="rtl:rotate-180" />
+              <Link href="/bills">
+                All bills <ArrowRight className="rtl:rotate-180" />
               </Link>
             </Button>
           }
-          contentClassName="px-5 pt-1 pb-4"
+          contentClassName="px-2 pt-0 pb-2"
         >
-          {top.length === 0 ? (
-            <EmptyState title="No sales in this period" className="py-8" />
-          ) : (
-            <ol className="space-y-3.5">
-              {top.map((t, i) => {
-                const share = top[0].revenue ? (t.revenue / top[0].revenue) * 100 : 0;
-                return (
-                  <li key={t.product.id}>
-                    <div className="flex items-baseline gap-3">
-                      <span className="num w-4 shrink-0 text-xs font-semibold text-muted-foreground">{i + 1}</span>
-                      <Link href={`/inventory/products/${t.product.id}`} className="min-w-0 flex-1 truncate text-sm font-medium hover:text-primary">
-                        {t.product.name}
-                      </Link>
-                      <Money value={t.revenue} decimals={0} className="text-sm font-semibold" />
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-3 ps-7">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full rounded-full bg-chart-1" style={{ width: `${share}%` }} />
-                      </div>
-                      <Qty value={t.qty} unit={UNIT_LABELS[t.product.stockUnit]} className="w-20 text-end text-xs text-muted-foreground" />
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+          <ul className="space-y-0.5">
+            {recentBills.map((r) => (
+              <li key={r.invoice.id}>
+                <Link href={`/bills/${r.invoice.id}`} className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-muted/70">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{r.invoice.customerName}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      <span className="num">{r.invoice.number}</span> · {formatDate(r.invoice.date)}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <Money value={r.total} decimals={0} className="text-sm font-semibold" />
+                    <BillStatusBadge state={r.state} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </SectionCard>
       </div>
 
       <p className="mt-5 text-center text-xs text-muted-foreground">
-        Fictional demo data up to {formatDate(range.to)}. Profit uses the moving-average cost at the time of each sale; cash received is shown apart from revenue because credit sales bring in no
-        cash on the day.
+        Fictional sample data for demonstration. None of these figures are real business records, and nothing is saved to a server yet.
       </p>
     </>
   );
 }
 
-const ATTENTION_TONE = {
-  danger: "bg-[oklch(0.95_0.03_25)] text-destructive",
-  warning: "bg-[oklch(0.96_0.04_65)] text-[oklch(0.62_0.16_55)]",
-  primary: "bg-[oklch(0.95_0.035_290)] text-primary",
-  success: "bg-[oklch(0.95_0.045_150)] text-[oklch(0.5_0.13_150)]",
-  neutral: "bg-[oklch(0.95_0.04_205)] text-[oklch(0.52_0.1_210)]",
-} as const;
+/** 1st of last month up to the same day-of-month as `today` (clamped to that month's end). */
+function sameDaysLastMonth(today: string) {
+  const from = addMonths(today, -1);
+  const sameDay = `${from.slice(0, 7)}-${today.slice(8)}`;
+  const last = endOfMonth(from);
+  return { from, to: sameDay < last ? sameDay : last };
+}
 
-function AttentionItem({
-  icon: Icon,
-  tone,
-  label,
-  detail,
-  value,
-  href,
-}: {
-  icon: LucideIcon;
-  tone: keyof typeof ATTENTION_TONE;
-  label: string;
-  detail: string;
-  value: React.ReactNode;
-  href: string;
-}) {
+function PeriodRow({ label, sub, f, strong }: { label: string; sub: string; f: PeriodFinance; strong?: boolean }) {
+  return (
+    <TableRow className={strong ? "bg-muted/40 font-semibold" : undefined}>
+      <TableCell>
+        <span className="block font-medium">{label}</span>
+        <span className="block text-xs font-normal text-muted-foreground">
+          {sub} · {f.billCount.toLocaleString("en-US")} bill{f.billCount === 1 ? "" : "s"}
+        </span>
+      </TableCell>
+      <TableCell className="text-end">
+        <Money value={f.billed} decimals={0} />
+      </TableCell>
+      <TableCell className="text-end">
+        <Money value={f.revenue} decimals={0} className="text-primary" />
+      </TableCell>
+      <TableCell className="text-end">
+        <Money value={f.netReceived} decimals={0} className="text-success" />
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function Definition({ term, children }: { term: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="font-medium text-foreground">{term}</dt>
+      <dd className="mt-0.5 leading-relaxed">{children}</dd>
+    </div>
+  );
+}
+
+function Figure({ label, detail, value, href }: { label: string; detail: string; value: React.ReactNode; href: string }) {
   return (
     <li>
-      <Link href={href} className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-muted/70">
-        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", ATTENTION_TONE[tone])}>
-          <Icon className="size-4" />
-        </span>
+      <Link href={href} className="group flex items-center gap-3 py-3">
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{label}</span>
+          <span className="block font-medium group-hover:text-primary">{label}</span>
           <span className="block truncate text-xs text-muted-foreground">{detail}</span>
         </span>
-        <span className="shrink-0 text-end text-sm font-semibold">{value}</span>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-muted-foreground rtl:rotate-180" />
+        <span className="shrink-0 font-semibold">{value}</span>
       </Link>
     </li>
   );

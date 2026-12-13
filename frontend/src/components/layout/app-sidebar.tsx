@@ -57,9 +57,9 @@ export function AppSidebar() {
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-accent/60 [animation-duration:2.5s]" />
               <span className="relative inline-flex size-2 rounded-full bg-brand-accent" />
             </span>
-            Demo mode
+            Record book is live
           </div>
-          Fictional sample data. Nothing is saved to a server.
+          Dashboard, Customer Khata, Bills and Payments are saved to the database. Other modules still show sample data.
         </div>
       </SidebarFooter>
       <SidebarRail />

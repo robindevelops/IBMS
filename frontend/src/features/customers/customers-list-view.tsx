@@ -12,7 +12,8 @@ import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useData } from "@/lib/data/store";
 import { formatDate } from "@/lib/domain/format";
-import { sum } from "@/lib/domain/money";
+import { customerAccountSummary } from "@/lib/domain/finance";
+import { round2, sum } from "@/lib/domain/money";
 import { PARTY_TYPE_LABELS } from "@/lib/domain/parties";
 import type { Customer, PartyType } from "@/types/domain";
 
@@ -21,6 +22,8 @@ interface Row {
   balance: number;
   over90: number;
   lastActivity: string | null;
+  billed: number;
+  received: number;
 }
 
 export function CustomersListView() {
@@ -31,9 +34,10 @@ export function CustomersListView() {
         .filter((c) => !c.isWalkIn)
         .map((c) => {
           const pos = derived.receivables.byCustomer.get(c.id);
-          return { customer: c, balance: pos?.balance ?? 0, over90: pos?.aging.over90 ?? 0, lastActivity: pos?.lastActivity ?? null };
+          const acc = customerAccountSummary(state, c.id);
+          return { customer: c, balance: pos?.balance ?? 0, over90: pos?.aging.over90 ?? 0, lastActivity: pos?.lastActivity ?? null, billed: acc.billed, received: round2(acc.received - acc.refunds) };
         }),
-    [state.customers, derived.receivables],
+    [state, derived.receivables],
   );
   const owing = rows.filter((r) => r.balance > 0);
   const overLimit = rows.filter((r) => r.customer.creditLimit > 0 && r.balance > r.customer.creditLimit);
@@ -53,10 +57,12 @@ export function CustomersListView() {
     { id: "phone", header: "Phone", cell: (r) => <span className="num text-xs">{r.customer.phone}</span>, sortValue: (r) => r.customer.phone, hideBelow: "md" },
     { id: "city", header: "City", cell: (r) => r.customer.city, sortValue: (r) => r.customer.city, hideBelow: "lg" },
     { id: "type", header: "Type", cell: (r) => <span className="text-xs">{PARTY_TYPE_LABELS[r.customer.type]}</span>, sortValue: (r) => r.customer.type, hideBelow: "lg" },
-    { id: "limit", header: "Credit limit", cell: (r) => <Money value={r.customer.creditLimit} decimals={0} hideZero />, sortValue: (r) => r.customer.creditLimit, align: "right", hideBelow: "md" },
+    { id: "billed", header: "Total billed", cell: (r) => <Money value={r.billed} decimals={0} hideZero />, sortValue: (r) => r.billed, align: "right", hideBelow: "md" },
+    { id: "received", header: "Received", cell: (r) => <Money value={r.received} decimals={0} hideZero className="text-success" />, sortValue: (r) => r.received, align: "right", hideBelow: "md" },
+    { id: "limit", header: "Credit limit", cell: (r) => <Money value={r.customer.creditLimit} decimals={0} hideZero />, sortValue: (r) => r.customer.creditLimit, align: "right", hideBelow: "lg" },
     {
       id: "balance",
-      header: "Balance",
+      header: "Balance due",
       cell: (r) => (
         <div>
           <Money value={r.balance} className={r.balance > 0 ? "font-semibold text-destructive" : r.balance < 0 ? "font-medium text-success" : "text-muted-foreground"} />
@@ -80,8 +86,8 @@ export function CustomersListView() {
   return (
     <>
       <PageHeader
-        title="Customers"
-        description="Khata (credit) customers. Walk-in counter sales are recorded under a single Walk-in account."
+        title="Customer Khata"
+        description="Every customer's account: what we billed, what they paid and what they still owe. Open a customer to see their full khata."
         actions={
           <>
             <FutureFeatureButton feature="Importing customers and opening balances from Excel">
@@ -109,7 +115,7 @@ export function CustomersListView() {
         defaultSort={{ id: "balance", desc: true }}
         rowHref={(r) => `/customers/${r.customer.id}`}
         exportFileName="customers"
-        footer={(visible) => ({ name: <span className="text-xs">{visible.length} customers</span>, balance: <Money value={sum(visible, (r) => r.balance)} className="font-semibold" /> })}
+        footer={(visible) => ({ name: <span className="text-xs">{visible.length} customers</span>, billed: <Money value={sum(visible, (r) => r.billed)} decimals={0} />, received: <Money value={sum(visible, (r) => r.received)} decimals={0} />, balance: <Money value={sum(visible, (r) => r.balance)} className="font-semibold" /> })}
       />
     </>
   );

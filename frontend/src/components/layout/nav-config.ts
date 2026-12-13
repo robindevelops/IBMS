@@ -1,7 +1,10 @@
 import {
+  BookUser,
   Boxes,
   ChartColumn,
   Cog,
+  FileText,
+  HandCoins,
   IdCard,
   Landmark,
   LayoutDashboard,
@@ -9,7 +12,6 @@ import {
   Receipt,
   Settings,
   Truck,
-  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -30,23 +32,74 @@ export interface NavItem {
   children?: NavLeaf[];
 }
 
+/**
+ * Order follows the current phase: the record book (customer khata, bills, money
+ * received) and the financial overview come first. Trading modules (sales entry,
+ * purchases, stock) are kept, with their data and routes, under "Other modules".
+ */
 export const NAV: NavItem[] = [
   { title: "Dashboard", group: "Overview", icon: LayoutDashboard, href: "/" },
   {
+    title: "Customer Khata",
+    group: "Records",
+    icon: BookUser,
+    children: [
+      { title: "All Customers", href: "/customers", matchPrefix: true },
+      { title: "Who Owes Us", href: "/customers/outstanding" },
+      { title: "Add Customer", href: "/customers/new" },
+    ],
+  },
+  {
+    title: "Bills",
+    group: "Records",
+    icon: FileText,
+    children: [
+      { title: "All Bills", href: "/bills", matchPrefix: true },
+      { title: "Record a Bill", href: "/bills/new" },
+    ],
+  },
+  { title: "Payments Received", group: "Records", icon: HandCoins, href: "/sales/payments" },
+  { title: "Cash & Bank Accounts", group: "Records", icon: Landmark, href: "/money-accounts" },
+  {
+    title: "Accounts",
+    group: "Finance · sample data",
+    icon: Landmark,
+    children: [
+      { title: "Overview", href: "/accounts" },
+      { title: "Financial Reports", href: "/accounts/financial-reports" },
+      { title: "Receivables", href: "/accounts/receivables" },
+      { title: "Cash Accounts", href: "/accounts/cash" },
+      { title: "Bank Accounts", href: "/accounts/bank" },
+      { title: "Payables", href: "/accounts/payables" },
+      { title: "Journal Entries", href: "/accounts/journal", matchPrefix: true },
+    ],
+  },
+  {
+    title: "Expenses",
+    group: "Finance · sample data",
+    icon: Wallet,
+    children: [
+      { title: "Overview", href: "/expenses" },
+      { title: "All Expenses", href: "/expenses/all", matchPrefix: true },
+      { title: "Add Expense", href: "/expenses/new" },
+      { title: "Categories", href: "/expenses/categories" },
+    ],
+  },
+  { title: "Reports", group: "Finance · sample data", icon: ChartColumn, href: "/reports" },
+  {
     title: "Sales",
-    group: "Trading",
+    group: "Other modules · sample data",
     icon: Receipt,
     children: [
       { title: "Overview", href: "/sales" },
       { title: "New Sale", href: "/sales/new" },
       { title: "All Invoices", href: "/sales/invoices", matchPrefix: true },
       { title: "Sales Returns", href: "/sales/returns", matchPrefix: true },
-      { title: "Payment History", href: "/sales/payments" },
     ],
   },
   {
     title: "Purchases",
-    group: "Trading",
+    group: "Other modules · sample data",
     icon: PackagePlus,
     children: [
       { title: "Overview", href: "/purchases" },
@@ -58,7 +111,7 @@ export const NAV: NavItem[] = [
   },
   {
     title: "Inventory",
-    group: "Trading",
+    group: "Other modules · sample data",
     icon: Boxes,
     children: [
       { title: "Overview", href: "/inventory" },
@@ -72,18 +125,8 @@ export const NAV: NavItem[] = [
     ],
   },
   {
-    title: "Customers",
-    group: "Parties",
-    icon: Users,
-    children: [
-      { title: "All Customers", href: "/customers", matchPrefix: true },
-      { title: "Add Customer", href: "/customers/new" },
-      { title: "Outstanding Balances", href: "/customers/outstanding" },
-    ],
-  },
-  {
     title: "Suppliers",
-    group: "Parties",
+    group: "Other modules · sample data",
     icon: Truck,
     children: [
       { title: "All Suppliers", href: "/suppliers", matchPrefix: true },
@@ -92,33 +135,8 @@ export const NAV: NavItem[] = [
     ],
   },
   {
-    title: "Accounts",
-    group: "Finance",
-    icon: Landmark,
-    children: [
-      { title: "Overview", href: "/accounts" },
-      { title: "Cash Accounts", href: "/accounts/cash" },
-      { title: "Bank Accounts", href: "/accounts/bank" },
-      { title: "Receivables", href: "/accounts/receivables" },
-      { title: "Payables", href: "/accounts/payables" },
-      { title: "Journal Entries", href: "/accounts/journal", matchPrefix: true },
-      { title: "Financial Reports", href: "/accounts/financial-reports" },
-    ],
-  },
-  {
-    title: "Expenses",
-    group: "Finance",
-    icon: Wallet,
-    children: [
-      { title: "Overview", href: "/expenses" },
-      { title: "All Expenses", href: "/expenses/all", matchPrefix: true },
-      { title: "Add Expense", href: "/expenses/new" },
-      { title: "Categories", href: "/expenses/categories" },
-    ],
-  },
-  {
     title: "Press Machines",
-    group: "Operations",
+    group: "Other modules · sample data",
     icon: Cog,
     children: [
       { title: "Overview", href: "/machines" },
@@ -130,10 +148,9 @@ export const NAV: NavItem[] = [
       { title: "Revenue Report", href: "/machines/revenue" },
     ],
   },
-  { title: "Reports", group: "Operations", icon: ChartColumn, href: "/reports" },
   {
     title: "Employees",
-    group: "Administration",
+    group: "Administration · sample data",
     icon: IdCard,
     children: [
       { title: "Employee List", href: "/employees", matchPrefix: true },
@@ -143,7 +160,7 @@ export const NAV: NavItem[] = [
   },
   {
     title: "Settings",
-    group: "Administration",
+    group: "Administration · sample data",
     icon: Settings,
     children: [
       { title: "Business Profile", href: "/settings" },

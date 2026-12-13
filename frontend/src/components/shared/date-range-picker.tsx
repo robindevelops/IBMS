@@ -15,18 +15,19 @@ export interface DateFilterValue {
   range: DateRange;
 }
 
-export function makeDateFilter(preset: Exclude<DatePreset, "custom">): DateFilterValue {
-  return { preset, range: resolvePreset(preset) };
+export function makeDateFilter(preset: Exclude<DatePreset, "custom">, today: string = DEMO_TODAY): DateFilterValue {
+  return { preset, range: resolvePreset(preset, today) };
 }
 
 /** Hook: date filter state initialised from a preset. */
-export function useDateFilter(initial: Exclude<DatePreset, "custom"> = "this_month") {
-  return useState<DateFilterValue>(() => makeDateFilter(initial));
+export function useDateFilter(initial: Exclude<DatePreset, "custom"> = "this_month", today: string = DEMO_TODAY) {
+  return useState<DateFilterValue>(() => makeDateFilter(initial, today));
 }
 
 const PRESETS: Array<Exclude<DatePreset, "custom">> = ["today", "yesterday", "this_week", "this_month", "last_month", "this_year", "fiscal_year", "all"];
 
-export function DateRangePicker({ value, onChange, className, presets = PRESETS }: { value: DateFilterValue; onChange: (v: DateFilterValue) => void; className?: string; presets?: Array<Exclude<DatePreset, "custom">> }) {
+/** `today` defaults to the demo business date; live record screens pass the real date. */
+export function DateRangePicker({ value, onChange, className, presets = PRESETS, today = DEMO_TODAY }: { value: DateFilterValue; onChange: (v: DateFilterValue) => void; className?: string; presets?: Array<Exclude<DatePreset, "custom">>; today?: string }) {
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState(value.range.from);
   const [to, setTo] = useState(value.range.to);
@@ -65,7 +66,7 @@ export function DateRangePicker({ value, onChange, className, presets = PRESETS 
               size="sm"
               className="justify-start"
               onClick={() => {
-                onChange(makeDateFilter(p));
+                onChange(makeDateFilter(p, today));
                 setOpen(false);
               }}
             >
@@ -80,13 +81,13 @@ export function DateRangePicker({ value, onChange, className, presets = PRESETS 
               <Label htmlFor="drp-from" className="text-xs">
                 From
               </Label>
-              <Input id="drp-from" type="date" value={from} max={DEMO_TODAY} onChange={(e) => setFrom(e.target.value)} />
+              <Input id="drp-from" type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="drp-to" className="text-xs">
                 To
               </Label>
-              <Input id="drp-to" type="date" value={to} max={DEMO_TODAY} onChange={(e) => setTo(e.target.value)} />
+              <Input id="drp-to" type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} />
             </div>
           </div>
           {invalid && <p className="text-xs text-destructive">&ldquo;From&rdquo; must be on or before &ldquo;To&rdquo;.</p>}
@@ -101,7 +102,7 @@ export function DateRangePicker({ value, onChange, className, presets = PRESETS 
           >
             Apply range
           </Button>
-          <p className="text-[11px] text-muted-foreground">Demo business date: {formatDate(DEMO_TODAY)}</p>
+          {today === DEMO_TODAY && <p className="text-[11px] text-muted-foreground">Demo business date: {formatDate(DEMO_TODAY)}</p>}
         </div>
       </PopoverContent>
     </Popover>

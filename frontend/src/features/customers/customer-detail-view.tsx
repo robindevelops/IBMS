@@ -16,19 +16,21 @@ import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { RecordNotFound } from "@/components/shared/states";
 import { useData } from "@/lib/data/store";
-import { invoiceRow, type InvoiceRow } from "@/lib/data/selectors";
 import { PAYMENT_METHOD_LABELS, formatDate } from "@/lib/domain/format";
+import { customerAccountSummary } from "@/lib/domain/finance";
 import { customerLedger, returnValue } from "@/lib/domain/ledger";
 import { jobCharge, PRICING_MODEL_LABELS } from "@/lib/domain/machines";
 import { sum } from "@/lib/domain/money";
 import { PARTY_TYPE_LABELS } from "@/lib/domain/parties";
 import type { MachineJob, Payment, SalesReturn } from "@/types/domain";
+import { BillStatusBadge, billRow, type BillRow } from "@/features/bills/bill-rows";
 
 export function CustomerDetailView({ id }: { id: string }) {
   const { state, derived } = useData();
   const customer = derived.customerById.get(id);
   const ledger = useMemo(() => customerLedger(state, id), [state, id]);
-  const invoices = useMemo(() => state.salesInvoices.filter((i) => i.customerId === id).map((i) => invoiceRow(i, derived)), [state.salesInvoices, id, derived]);
+  const bills = state.salesInvoices.filter((i) => i.customerId === id && i.status !== "DRAFT").map((i) => billRow(state, derived, i));
+  const summary = useMemo(() => customerAccountSummary(state, id), [state, id]);
   const payments = state.payments.filter((p) => p.partyType === "CUSTOMER" && p.partyId === id);
   const returns = state.salesReturns.filter((r) => r.customerId === id);
   const jobs = state.machineJobs.filter((j) => j.customerId === id);
@@ -40,15 +42,19 @@ export function CustomerDetailView({ id }: { id: string }) {
   const aging = pos?.aging;
   const limitUsed = customer.creditLimit > 0 ? Math.min((Math.max(balance, 0) / customer.creditLimit) * 100, 100) : null;
   const lastPayment = [...payments].filter((p) => p.direction === "RECEIPT").sort((a, b) => b.date.localeCompare(a.date))[0];
-  const posted = invoices.filter((r) => r.invoice.status === "POSTED");
+  const liveBills = bills.filter((r) => r.state !== "CANCELLED");
+  const openBills = liveBills.filter((r) => r.pending > 0);
+  const partialBills = liveBills.filter((r) => r.state === "PARTIAL");
 
-  const invoiceColumns: Column<InvoiceRow>[] = [
-    { id: "number", header: "Invoice", cell: (r) => <span className="num font-medium text-primary">{r.invoice.number}</span>, sortValue: (r) => r.invoice.number },
+  const billColumns: Column<BillRow>[] = [
+    { id: "number", header: "Bill no.", cell: (r) => <span className="num font-medium text-primary">{r.invoice.number}</span>, sortValue: (r) => r.invoice.number },
     { id: "date", header: "Date", cell: (r) => formatDate(r.invoice.date), sortValue: (r) => r.invoice.date },
-    { id: "kind", header: "Type", cell: (r) => (r.invoice.kind === "MACHINE_SERVICE" ? "Machine service" : "Goods"), sortValue: (r) => r.invoice.kind, hideBelow: "md" },
-    { id: "total", header: "Total", cell: (r) => <Money value={r.total} />, sortValue: (r) => r.total, align: "right" },
-    { id: "outstanding", header: "Outstanding", cell: (r) => <Money value={r.outstanding} hideZero className={r.outstanding > 0 ? "text-destructive" : ""} />, sortValue: (r) => r.outstanding, align: "right" },
-    { id: "status", header: "Status", cell: (r) => <StatusBadge status={r.paymentState} />, sortValue: (r) => r.paymentState },
+    { id: "kind", header: "Type", cell: (r) => (r.invoice.kind === "MACHINE_SERVICE" ? "Machine service" : "Goods"), sortValue: (r) => r.invoice.kind, hideBelow: "xl" },
+    { id: "total", header: "Bill amount", cell: (r) => <Money value={r.total} />, sortValue: (r) => r.total, align: "right" },
+    { id: "paid", header: "Paid", cell: (r) => <Money value={r.paid} hideZero className="text-success" />, sortValue: (r) => r.paid, align: "right", hideBelow: "md" },
+    { id: "returned", header: "Returns", cell: (r) => <Money value={r.returned} hideZero className="text-muted-foreground" />, sortValue: (r) => r.returned, align: "right", hideBelow: "xl" },
+    { id: "pending", header: "Pending", cell: (r) => <Money value={r.pending} hideZero className={r.pending > 0 ? "font-semibold text-destructive" : ""} />, sortValue: (r) => r.pending, align: "right" },
+    { id: "status", header: "Status", cell: (r) => <BillStatusBadge state={r.state} />, sortValue: (r) => r.state, exportValue: (r) => r.state },
   ];
   const paymentColumns: Column<Payment>[] = [
     { id: "number", header: "Voucher", cell: (p) => <span className="num font-medium">{p.number}</span>, sortValue: (p) => p.number },
@@ -99,24 +105,83 @@ export function CustomerDetailView({ id }: { id: string }) {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label={balance < 0 ? "Advance held (we owe)" : "Balance (customer owes)"}
+          featured={balance > 0}
+          label={balance < 0 ? "Advance held (we owe them)" : "Outstanding balance"}
           emphasis={balance > 0 ? "danger" : "success"}
           value={<Money value={Math.abs(balance)} />}
-          hint={pos?.lastActivity ? `Last activity ${formatDate(pos.lastActivity)}` : "No activity yet"}
+          hint={
+            balance > 0
+              ? aging && aging.over90 > 0
+                ? `Rs ${Math.round(aging.over90).toLocaleString("en-US")} is over 90 days old`
+                : "Customer owes us"
+              : balance < 0
+                ? "Customer has paid in advance"
+                : "Nothing pending"
+          }
         />
         <StatCard
-          label="Credit limit used"
-          value={limitUsed == null ? "No limit" : `${limitUsed.toFixed(0)}%`}
-          hint={customer.creditLimit > 0 ? <span className="block space-y-1"><Progress value={limitUsed ?? 0} className="h-1.5" /><span>of <Money value={customer.creditLimit} decimals={0} /></span></span> : "Set a limit to get billing warnings"}
+          label="Total billed"
+          emphasis="primary"
+          value={<Money value={summary.billed} decimals={0} />}
+          hint={`${summary.billCount} bill${summary.billCount === 1 ? "" : "s"}${summary.lastBillDate ? ` · last on ${formatDate(summary.lastBillDate)}` : ""}`}
         />
-        <StatCard label="Over 90 days" emphasis={aging && aging.over90 > 0 ? "warning" : undefined} value={<Money value={aging?.over90 ?? 0} decimals={0} />} hint={`31–60: Rs ${Math.round(aging?.d31_60 ?? 0).toLocaleString("en-US")} · 61–90: Rs ${Math.round(aging?.d61_90 ?? 0).toLocaleString("en-US")}`} />
-        <StatCard label="Last payment" value={lastPayment ? <Money value={lastPayment.amount} decimals={0} /> : "—"} hint={lastPayment ? `${formatDate(lastPayment.date)} · ${PAYMENT_METHOD_LABELS[lastPayment.method]}` : "No payments yet"} />
+        <StatCard
+          label="Total received"
+          emphasis="success"
+          value={<Money value={summary.received - summary.refunds} decimals={0} />}
+          hint={lastPayment ? `Last: Rs ${Math.round(lastPayment.amount).toLocaleString("en-US")} on ${formatDate(lastPayment.date)}` : "No payments yet"}
+        />
+        <StatCard
+          label="Bills not fully paid"
+          emphasis={openBills.length ? "warning" : undefined}
+          value={openBills.length}
+          hint={openBills.length ? `${partialBills.length} partly paid · Rs ${Math.round(openBills.reduce((s, r) => s + r.pending, 0)).toLocaleString("en-US")} pending on bills` : "All bills settled"}
+        />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-border/70 bg-card px-5 py-3 text-sm shadow-xs">
+        <span className="me-1 font-medium">How the balance adds up</span>
+        {summary.opening > 0 && (
+          <>
+            <Part label="Opening balance" value={summary.opening} />
+            <Op>+</Op>
+          </>
+        )}
+        <Part label="Billed" value={summary.billed} />
+        {summary.opening < 0 && (
+          <>
+            <Op>−</Op>
+            <Part label="Opening advance" value={summary.opening} />
+          </>
+        )}
+        {summary.returns > 0 && (
+          <>
+            <Op>−</Op>
+            <Part label="Returns" value={summary.returns} />
+          </>
+        )}
+        <Op>−</Op>
+        <Part label="Received" value={summary.received} />
+        {summary.refunds > 0 && (
+          <>
+            <Op>+</Op>
+            <Part label="Refunds" value={summary.refunds} />
+          </>
+        )}
+        <Op>=</Op>
+        <Part label={balance < 0 ? "Advance" : "Balance"} value={balance} strong />
+        {customer.creditLimit > 0 && limitUsed != null && (
+          <span className="ms-auto flex items-center gap-2 text-xs text-muted-foreground">
+            Credit limit <Money value={customer.creditLimit} decimals={0} /> · {limitUsed.toFixed(0)}% used
+            <Progress value={limitUsed} className="h-1.5 w-20" />
+          </span>
+        )}
       </div>
 
       <Tabs defaultValue="khata" className="mt-4">
         <TabsList className="flex-wrap">
-          <TabsTrigger value="khata">Khata / ledger</TabsTrigger>
-          <TabsTrigger value="invoices">Invoices ({posted.length})</TabsTrigger>
+          <TabsTrigger value="khata">Khata statement</TabsTrigger>
+          <TabsTrigger value="invoices">Bills ({liveBills.length})</TabsTrigger>
           <TabsTrigger value="payments">Payments ({payments.length})</TabsTrigger>
           <TabsTrigger value="returns">Returns ({returns.length})</TabsTrigger>
           <TabsTrigger value="jobs">Machine jobs ({jobs.length})</TabsTrigger>
@@ -126,7 +191,27 @@ export function CustomerDetailView({ id }: { id: string }) {
           <LedgerStatement entries={ledger} partyName={customer.businessName} partyCode={customer.code} title="Customer account statement" balanceLabel="Positive balance = customer owes us" debitLabel="Debit (billed)" creditLabel="Credit (received)" />
         </TabsContent>
         <TabsContent value="invoices" className="mt-3">
-          <DataTable data={invoices} columns={invoiceColumns} getRowId={(r) => r.invoice.id} rowHref={(r) => `/sales/invoices/${r.invoice.id}`} defaultSort={{ id: "date", desc: true }} exportFileName={`invoices-${customer.code}`} dense emptyTitle="No invoices yet" footer={(v) => ({ total: <Money value={sum(v.filter((r) => r.invoice.status === "POSTED"), (r) => r.total)} className="font-semibold" />, outstanding: <Money value={sum(v, (r) => r.outstanding)} className="font-semibold text-destructive" /> })} />
+          <DataTable
+            data={bills}
+            columns={billColumns}
+            getRowId={(r) => r.invoice.id}
+            rowHref={(r) => `/bills/${r.invoice.id}`}
+            rowClassName={(r) => (r.state === "CANCELLED" ? "text-muted-foreground line-through decoration-muted-foreground/40" : undefined)}
+            filters={[{ id: "status", label: "Payment", options: [{ value: "PAID", label: "Paid" }, { value: "PARTIAL", label: "Partially paid" }, { value: "PENDING", label: "Pending" }, { value: "CANCELLED", label: "Cancelled" }], predicate: (r, v) => r.state === v }]}
+            defaultSort={{ id: "date", desc: true }}
+            exportFileName={`bills-${customer.code}`}
+            dense
+            emptyTitle="No bills yet"
+            footer={(v) => {
+              const live = v.filter((r) => r.state !== "CANCELLED");
+              return {
+                total: <Money value={sum(live, (r) => r.total)} className="font-semibold" />,
+                paid: <Money value={sum(live, (r) => r.paid)} />,
+                returned: <Money value={sum(live, (r) => r.returned)} hideZero />,
+                pending: <Money value={sum(live, (r) => r.pending)} className="font-semibold text-destructive" />,
+              };
+            }}
+          />
         </TabsContent>
         <TabsContent value="payments" className="mt-3">
           <DataTable data={payments} columns={paymentColumns} getRowId={(p) => p.id} defaultSort={{ id: "date", desc: true }} exportFileName={`payments-${customer.code}`} dense emptyTitle="No payments yet" />
@@ -162,4 +247,17 @@ export function CustomerDetailView({ id }: { id: string }) {
       </Tabs>
     </>
   );
+}
+
+function Part({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+  return (
+    <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <Money value={Math.abs(value)} decimals={0} className={strong ? "font-semibold" : "font-medium"} />
+    </span>
+  );
+}
+
+function Op({ children }: { children: React.ReactNode }) {
+  return <span className="text-muted-foreground">{children}</span>;
 }

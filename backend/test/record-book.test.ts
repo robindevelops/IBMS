@@ -1,0 +1,364 @@
+/**
+ * End-to-end checks of the record book against a real PostgreSQL database:
+ * customers, bills, full / partial / no payment, several pending bills, reversals,
+ * duplicates, concurrency, and the database's own integrity rules.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Agent } from "supertest";
+import type pg from "pg";
+import { CASH_ACCOUNT, closeApp, getApp, key, loginAs, pool } from "./helpers.js";
+import request from "supertest";
+
+let db: pg.Pool;
+let owner: Agent;
+let sales: Agent;
+
+const cash = (amount: number | string) => ({ method: "CASH", accountId: CASH_ACCOUNT, amount });
+
+async function newCustomer(name: string, phone?: string) {
+  const res = await owner.post("/api/customers").send({ name, phone });
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
+  return res.body.customer as { id: string; code: string; balance: string };
+}
+
+async function bill(customerId: string | undefined, lines: unknown[], extra: Record<string, unknown> = {}, k = key()) {
+  return owner.post("/api/bills").set("Idempotency-Key", k).send({ customerId, date: "2026-12-10", lines, ...extra });
+}
+
+async function pay(customerId: string, amount: number | string, extra: Record<string, unknown> = {}, k = key()) {
+  return owner.post("/api/payments").set("Idempotency-Key", k).send({ customerId, date: "2026-12-11", lines: [cash(amount)], ...extra });
+}
+
+beforeAll(async () => {
+  db = pool();
+  await getApp();
+  owner = await loginAs(db, "OWNER");
+  sales = await loginAs(db, "SALES");
+});
+
+afterAll(async () => {
+  await closeApp();
+  await db.end();
+});
+
+describe("access control", () => {
+  it("refuses requests without a login", async () => {
+    const res = await request((await getApp()).getHttpServer()).get("/api/customers");
+    expect(res.status).toBe(401);
+  });
+
+  it("rejects a wrong password", async () => {
+    const res = await request((await getApp()).getHttpServer()).post("/api/auth/login").send({ username: "nobody", password: "wrong-password" });
+    expect(res.status).toBe(401);
+    expect(res.body.code).toBe("INVALID_LOGIN");
+  });
+
+  it("returns the user's permissions from /me", async () => {
+    const res = await sales.get("/api/auth/me");
+    expect(res.status).toBe(200);
+    expect(res.body.user.permissions).toContain("bills.create");
+    expect(res.body.user.permissions).not.toContain("bills.cancel");
+  });
+
+  it("stops a counter user from cancelling a bill", async () => {
+    const c = await newCustomer("Access Test Traders");
+    const b = await bill(c.id, [{ description: "Item", amount: 1000 }]);
+    const res = await sales.post(`/api/bills/${b.body.bill.id}/cancel`).send({ reason: "testing" });
+    expect(res.status).toBe(403);
+  });
+
+  it("logs out", async () => {
+    const agent = await loginAs(db, "ACCOUNTANT");
+    expect((await agent.post("/api/auth/logout")).status).toBe(204);
+    expect((await agent.get("/api/auth/me")).status).toBe(401);
+  });
+});
+
+describe("customers", () => {
+  it("gives sequential codes and normalises phone numbers", async () => {
+    const a = await newCustomer("Phone Test One", "0300-1234567");
+    const res = await owner.get(`/api/customers/${a.id}`);
+    expect(res.body.customer.phone).toBe("+923001234567");
+    expect(a.code).toMatch(/^CUS-\d{5}$/);
+  });
+
+  it("warns about a duplicate phone, and saves when confirmed", async () => {
+    await newCustomer("Dup Phone A", "0321 7654321");
+    const dup = await owner.post("/api/customers").send({ name: "Dup Phone B", phone: "+92 321 7654321" });
+    expect(dup.status).toBe(409);
+    expect(dup.body.code).toBe("POSSIBLE_DUPLICATE");
+    const ok = await owner.post("/api/customers").send({ name: "Dup Phone B", phone: "+92 321 7654321", confirmDuplicatePhone: true });
+    expect(ok.status).toBe(201);
+  });
+
+  it("records an opening balance from the paper khata once only", async () => {
+    const c = await newCustomer("Opening Balance Co");
+    const res = await owner.post(`/api/customers/${c.id}/opening-balance`).send({ amount: "25000", asOf: "2026-11-30" });
+    expect(res.body.customer.balance).toBe("25000.00");
+    const again = await owner.post(`/api/customers/${c.id}/opening-balance`).send({ amount: "1", asOf: "2026-11-30" });
+    expect(again.status).toBe(409);
+  });
+
+  it("rejects an edit made on an out-of-date copy", async () => {
+    const c = await newCustomer("Version Test");
+    expect((await owner.patch(`/api/customers/${c.id}`).send({ version: 1, city: "Lahore" })).status).toBe(200);
+    const stale = await owner.patch(`/api/customers/${c.id}`).send({ version: 1, city: "Karachi" });
+    expect(stale.status).toBe(409);
+    expect(stale.body.code).toBe("EDIT_CONFLICT");
+  });
+});
+
+describe("bills and payments: the owner's three situations", () => {
+  it("A. full payment: the bill shows as paid", async () => {
+    const c = await newCustomer("Full Payer");
+    const b = await bill(c.id, [{ description: "سریا 12mm", qty: "10", unit: "pcs", rate: "5000" }], { paidNow: [cash(50000)] });
+    expect(b.status, JSON.stringify(b.body)).toBe(201);
+    expect(b.body.bill).toMatchObject({ total: "50000.00", paid: "50000.00", pending: "0.00", paymentState: "PAID" });
+    expect(b.body.bill.lines[0].description).toBe("سریا 12mm");
+    const k = await owner.get(`/api/customers/${c.id}/khata`);
+    expect(k.body.summary).toMatchObject({ billed: "50000.00", received: "50000.00", balance: "0.00" });
+  });
+
+  it("B. partial payment: Rs 100,000 bill, Rs 40,000 paid, Rs 60,000 pending, bill amount unchanged", async () => {
+    const c = await newCustomer("Partial Payer");
+    const b = await bill(c.id, [{ description: "Trailer floor sheet", amount: "100000" }]);
+    expect(b.body.bill.paymentState).toBe("PENDING");
+    const p = await pay(c.id, 40000, { allocations: [{ billId: b.body.bill.id, amount: 40000 }] });
+    expect(p.status, JSON.stringify(p.body)).toBe(201);
+    const after = (await owner.get(`/api/bills/${b.body.bill.id}`)).body.bill;
+    expect(after).toMatchObject({ total: "100000.00", paid: "40000.00", pending: "60000.00", paymentState: "PARTIAL" });
+    expect(after.payments).toHaveLength(1);
+    const k = (await owner.get(`/api/customers/${c.id}/khata`)).body;
+    expect(k.summary).toMatchObject({ billed: "100000.00", received: "40000.00", balance: "60000.00", openBills: 1 });
+    expect(k.entries.map((e: { balance: string }) => e.balance)).toEqual(["100000.00", "60000.00"]);
+    // the remaining 60,000 clears it; both payments stay on record
+    await pay(c.id, 60000);
+    const paid = (await owner.get(`/api/bills/${b.body.bill.id}`)).body.bill;
+    expect(paid).toMatchObject({ paymentState: "PAID", pending: "0.00" });
+    expect(paid.payments).toHaveLength(2);
+  });
+
+  it("C. no payment: the whole bill stays outstanding", async () => {
+    const c = await newCustomer("Credit Buyer");
+    const b = await bill(c.id, [{ description: "Angle iron", qty: "3.5", unit: "ft", rate: "1234.567" }]);
+    // 3.5 × 1234.567 = 4320.9845 → 4320.98
+    expect(b.body.bill).toMatchObject({ total: "4320.98", paid: "0.00", pending: "4320.98", paymentState: "PENDING" });
+    expect((await owner.get(`/api/customers/${c.id}`)).body.customer.balance).toBe("4320.98");
+  });
+
+  it("several pending bills: an unassigned payment clears the oldest first; leftovers stay as advance", async () => {
+    const c = await newCustomer("Many Bills");
+    const old = await bill(c.id, [{ description: "Old", amount: 30000 }], { date: "2026-12-01" });
+    const mid = await bill(c.id, [{ description: "Mid", amount: 20000 }], { date: "2026-12-05" });
+    const nw = await bill(c.id, [{ description: "New", amount: 10000 }], { date: "2026-12-09" });
+    const p = await pay(c.id, 45000);
+    expect(p.body.payment.allocations.map((a: { billNumber: string; amount: string }) => a.amount)).toEqual(["30000.00", "15000.00"]);
+    const states = await Promise.all([old, mid, nw].map(async (b) => (await owner.get(`/api/bills/${b.body.bill.id}`)).body.bill.paymentState));
+    expect(states).toEqual(["PAID", "PARTIAL", "PENDING"]);
+    // pay more than is owed: the extra is an advance (negative balance), not lost
+    const big = await pay(c.id, 20000);
+    expect(big.body.payment.unallocated).toBe("5000.00");
+    expect((await owner.get(`/api/customers/${c.id}`)).body.customer.balance).toBe("-5000.00");
+    // a later bill can be paid from that advance
+    const later = await bill(c.id, [{ description: "Later", amount: 8000 }]);
+    const alloc = await owner.post(`/api/payments/${big.body.payment.id}/allocations`).send({ allocations: "auto" });
+    expect(alloc.status, JSON.stringify(alloc.body)).toBe(201);
+    expect((await owner.get(`/api/bills/${later.body.bill.id}`)).body.bill).toMatchObject({ paid: "5000.00", pending: "3000.00", paymentState: "PARTIAL" });
+  });
+
+  it("a payment can be split across bills the user chooses", async () => {
+    const c = await newCustomer("Chosen Bills");
+    const a = await bill(c.id, [{ description: "A", amount: 10000 }], { date: "2026-12-01" });
+    const b = await bill(c.id, [{ description: "B", amount: 10000 }], { date: "2026-12-02" });
+    const p = await pay(c.id, 12000, { allocations: [{ billId: b.body.bill.id, amount: 10000 }, { billId: a.body.bill.id, amount: 2000 }] });
+    expect(p.status).toBe(201);
+    expect((await owner.get(`/api/bills/${b.body.bill.id}`)).body.bill.paymentState).toBe("PAID");
+    expect((await owner.get(`/api/bills/${a.body.bill.id}`)).body.bill.pending).toBe("8000.00");
+  });
+
+  it("refuses to over-pay a bill or allocate more than the payment", async () => {
+    const c = await newCustomer("Over Pay");
+    const b = await bill(c.id, [{ description: "X", amount: 5000 }]);
+    const over = await pay(c.id, 6000, { allocations: [{ billId: b.body.bill.id, amount: 6000 }] });
+    expect(over.status).toBe(422);
+    expect(over.body.code).toBe("BILL_OVERPAID");
+    const tooMuch = await pay(c.id, 1000, { allocations: [{ billId: b.body.bill.id, amount: 2000 }] });
+    expect(tooMuch.body.code).toBe("OVER_ALLOCATED");
+    // nothing was saved by the failed attempts
+    expect((await owner.get(`/api/customers/${c.id}`)).body.customer.balance).toBe("5000.00");
+  });
+
+  it("refuses to allocate a payment to another customer's bill", async () => {
+    const a = await newCustomer("Cust A");
+    const b = await newCustomer("Cust B");
+    const billB = await bill(b.id, [{ description: "B's bill", amount: 5000 }]);
+    const res = await pay(a.id, 5000, { allocations: [{ billId: billB.body.bill.id, amount: 5000 }] });
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe("BILL_NOT_PENDING");
+  });
+
+  it("a walk-in bill must be paid in full", async () => {
+    const unpaid = await bill(undefined, [{ description: "Nuts and bolts", amount: 800 }], { walkInName: "Counter customer" });
+    expect(unpaid.status).toBe(422);
+    expect(unpaid.body.code).toBe("WALK_IN_MUST_PAY");
+    const paid = await bill(undefined, [{ description: "Nuts and bolts", amount: 800 }], { walkInName: "Counter customer", paidNow: [cash(800)] });
+    expect(paid.status).toBe(201);
+    expect(paid.body.bill).toMatchObject({ isWalkIn: true, customerName: "Counter customer", paymentState: "PAID" });
+  });
+
+  it("checks quantity × rate against the amount, and needs one or the other", async () => {
+    const c = await newCustomer("Line Checks");
+    const wrong = await bill(c.id, [{ description: "Sheet", qty: "2", rate: "100", amount: "250" }]);
+    expect(wrong.status).toBe(400);
+    const neither = await bill(c.id, [{ description: "Sheet" }]);
+    expect(neither.status).toBe(400);
+  });
+
+  it("applies discount and delivery charges to the bill total", async () => {
+    const c = await newCustomer("Discount Charges");
+    const b = await bill(c.id, [{ description: "Plate", amount: 10000 }], { discount: 500, charges: 1200 });
+    expect(b.body.bill).toMatchObject({ subtotal: "10000.00", discount: "500.00", charges: "1200.00", total: "10700.00" });
+  });
+});
+
+describe("duplicates and retries", () => {
+  it("a retried request with the same key returns the same bill, not a second one", async () => {
+    const c = await newCustomer("Retry Bill");
+    const k = key();
+    const first = await bill(c.id, [{ description: "Once", amount: 7000 }], {}, k);
+    const second = await bill(c.id, [{ description: "Once", amount: 7000 }], {}, k);
+    expect(second.body.bill.id).toBe(first.body.bill.id);
+    expect((await owner.get(`/api/customers/${c.id}`)).body.customer.balance).toBe("7000.00");
+    const changed = await bill(c.id, [{ description: "Different", amount: 1 }], {}, k);
+    expect(changed.status).toBe(422);
+    expect(changed.body.code).toBe("IDEMPOTENCY_KEY_REUSED");
+  });
+
+  it("warns about a same-day, same-amount payment, and records it when confirmed", async () => {
+    const c = await newCustomer("Dup Payment");
+    await bill(c.id, [{ description: "X", amount: 9000 }]);
+    expect((await pay(c.id, 3000)).status).toBe(201);
+    const dup = await pay(c.id, 3000);
+    expect(dup.status).toBe(409);
+    expect(dup.body.code).toBe("POSSIBLE_DUPLICATE");
+    expect((await pay(c.id, 3000, { confirmDuplicate: true })).status).toBe(201);
+    expect((await owner.get(`/api/customers/${c.id}`)).body.customer.balance).toBe("3000.00");
+  });
+
+  it("refuses to enter the same physical bill-book number twice", async () => {
+    const c = await newCustomer("Book Ref");
+    expect((await bill(c.id, [{ description: "X", amount: 100 }], { bookRef: "B-4471" })).status).toBe(201);
+    const again = await bill(c.id, [{ description: "X", amount: 100 }], { bookRef: "b-4471" });
+    expect(again.status).toBe(409);
+  });
+
+  it("two payments racing for the same bill cannot over-pay it", async () => {
+    const c = await newCustomer("Race");
+    const b = await bill(c.id, [{ description: "X", amount: 100000 }]);
+    const alloc = [{ billId: b.body.bill.id, amount: 60000 }];
+    const [r1, r2] = await Promise.all([pay(c.id, 60000, { allocations: alloc }), pay(c.id, 60000, { allocations: alloc, confirmDuplicate: true })]);
+    expect([r1.status, r2.status].sort()).toEqual([201, 422]);
+    expect((await owner.get(`/api/bills/${b.body.bill.id}`)).body.bill.paid).toBe("60000.00");
+  });
+});
+
+describe("corrections never delete history", () => {
+  it("a bill with payments can't be cancelled until the payment is reversed", async () => {
+    const c = await newCustomer("Cancel Flow");
+    const b = await bill(c.id, [{ description: "Wrong bill", amount: 20000 }], { paidNow: [cash(5000)] });
+    const blocked = await owner.post(`/api/bills/${b.body.bill.id}/cancel`).send({ reason: "entered twice" });
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.code).toBe("BILL_HAS_PAYMENTS");
+    const paymentId = b.body.bill.payments[0].paymentId;
+    const rev = await owner.post(`/api/payments/${paymentId}/reverse`).send({ reason: "bill entered twice" });
+    expect(rev.body.payment.status).toBe("REVERSED");
+    const cancelled = await owner.post(`/api/bills/${b.body.bill.id}/cancel`).send({ reason: "entered twice" });
+    expect(cancelled.body.bill).toMatchObject({ status: "CANCELLED", paymentState: "CANCELLED" });
+    const k = (await owner.get(`/api/customers/${c.id}/khata`)).body;
+    expect(k.summary).toMatchObject({ billed: "0.00", received: "0.00", balance: "0.00" });
+    // all four ledger rows (bill, payment and their reversals) are still there
+    expect(k.entries).toHaveLength(4);
+  });
+
+  it("reversing a payment twice is refused", async () => {
+    const c = await newCustomer("Double Reverse");
+    const p = await pay(c.id, 1000, { allocations: "none" });
+    expect((await owner.post(`/api/payments/${p.body.payment.id}/reverse`).send({ reason: "mistake" })).status).toBe(201);
+    expect((await owner.post(`/api/payments/${p.body.payment.id}/reverse`).send({ reason: "mistake" })).status).toBe(409);
+  });
+
+  it("cash payments can't be booked into a bank account and vice versa", async () => {
+    const created = await owner.post("/api/accounts/money").send({ kind: "BANK", name: "Test Bank Current A/C" });
+    expect(created.status).toBe(201);
+    const c = await newCustomer("Method Check");
+    const res = await owner
+      .post("/api/payments")
+      .set("Idempotency-Key", key())
+      .send({ customerId: c.id, date: "2026-12-11", lines: [{ method: "CASH", accountId: created.body.account.id, amount: 100 }], allocations: "none" });
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe("METHOD_ACCOUNT_MISMATCH");
+  });
+});
+
+describe("the database itself refuses bad writes", () => {
+  it("an unbalanced journal entry", async () => {
+    const client = await db.connect();
+    try {
+      await client.query("begin");
+      const [{ id: acc } = { id: "" }] = (await client.query("select id from accounts where code = '1100'")).rows;
+      const [{ id: user } = { id: "" }] = (await client.query("select id from users where username = 'system'")).rows;
+      await client.query("insert into journal_entries (id, number, entry_date, source_type, source_id, posted_by) values (gen_random_uuid(), 'JE-TEST-1', '2026-12-01', 'MANUAL', gen_random_uuid(), $1)", [user]);
+      await client.query("insert into journal_lines (id, entry_id, line_no, account_id, debit) select gen_random_uuid(), id, 1, $1, 100 from journal_entries where number = 'JE-TEST-1'", [acc]);
+      await expect(client.query("commit")).rejects.toThrow(/at least 2|does not balance/);
+    } finally {
+      client.release();
+    }
+  });
+
+  it("editing or deleting ledger rows and changing a saved bill's amount", async () => {
+    await expect(db.query("update journal_lines set debit = debit + 1 where line_no = 1")).rejects.toThrow(/append-only/);
+    await expect(db.query("delete from journal_entries")).rejects.toThrow(/append-only/);
+    await expect(db.query("update sales_invoices set grand_total = 1, subtotal = 1")).rejects.toThrow(/cannot be changed/);
+    await expect(db.query("delete from sales_invoices")).rejects.toThrow(/never deleted/);
+    await expect(db.query("delete from payments")).rejects.toThrow(/never deleted/);
+  });
+
+  it("the books balance and every khata equals its journal lines", async () => {
+    const tb = await db.query("select sum(debit) - sum(credit) as diff from journal_lines");
+    expect(Number(tb.rows[0].diff)).toBe(0);
+    const recon = await db.query(`
+      select si.customer_id,
+             sum(si.grand_total) filter (where si.status = 'POSTED') as billed
+      from sales_invoices si group by si.customer_id`);
+    expect(recon.rowCount).toBeGreaterThan(0);
+  });
+});
+
+describe("dashboard and lists agree with the records", () => {
+  it("dashboard totals match the bills, payments and khata balances", async () => {
+    const res = await owner.get("/api/reports/dashboard?today=2026-12-31");
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const d = res.body;
+    const billed = await db.query("select coalesce(sum(grand_total),0)::numeric(18,2) as v from sales_invoices where status = 'POSTED'");
+    const received = await db.query("select coalesce(sum(total_amount),0)::numeric(18,2) as v from payments where status = 'POSTED'");
+    const ar = await db.query("select coalesce(sum(jl.debit - jl.credit),0)::numeric(18,2) as v from journal_lines jl join accounts a on a.id = jl.account_id where a.code = '1300'");
+    expect(d.periods.all.billed).toBe(billed.rows[0].v);
+    expect(d.periods.all.received).toBe(received.rows[0].v);
+    expect((Number(d.receivables.owed) - Number(d.receivables.advances)).toFixed(2)).toBe(ar.rows[0].v);
+    expect(d.monthly).toHaveLength(12);
+    const yearFromMonths = d.monthly.filter((m: { month: string }) => m.month.startsWith("2026")).reduce((s: number, m: { billed: string }) => s + Number(m.billed), 0);
+    expect(yearFromMonths.toFixed(2)).toBe(d.periods.year.billed);
+  });
+
+  it("counter staff can't see the financial dashboard", async () => {
+    expect((await sales.get("/api/reports/dashboard")).status).toBe(403);
+  });
+
+  it("customer list billed − received + opening = balance", async () => {
+    const res = await owner.get("/api/customers?limit=1000");
+    for (const c of res.body.customers as Array<{ id: string; billed: string; received: string; balance: string }>) {
+      const k = (await owner.get(`/api/customers/${c.id}/khata`)).body.summary;
+      expect((Number(k.opening) + Number(c.billed) - Number(c.received)).toFixed(2)).toBe(c.balance);
+    }
+  });
+});

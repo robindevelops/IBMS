@@ -24,6 +24,8 @@ The blueprint is split into documents that follow the order of the first assignm
 | 13 | [architecture/adr/0001-frontend-phase-1-nextjs-prototype.md](architecture/adr/0001-frontend-phase-1-nextjs-prototype.md) | Frontend Phase 1 | Why the frontend uses Next.js and an in-memory store, and what that changes |
 | 14 | [documentation/07-frontend-phase-1-status.md](documentation/07-frontend-phase-1-status.md) | Frontend Phase 1 | Pages built, demo vs not implemented, test results, known issues, next phase |
 | 15 | [frontend/README.md](frontend/README.md) | Frontend Phase 1 | How to run, check and extend the frontend |
+| 16 | [documentation/08-shop-workflows-assessment-and-plan.md](documentation/08-shop-workflows-assessment-and-plan.md) | Shop workflows | Daily bills on preprinted books, khata payments and photos, daily cash register, large orders: assessment, data plan, printing plan, materials needed |
+| 17 | [backend/README.md](backend/README.md) | Backend | Real API and database (first increment), now used by the record-book screens: how to run, API list, financial rules, defaults taken |
 
 ## Folder layout
 

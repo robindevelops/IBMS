@@ -1,0 +1,2 @@
+ALTER TABLE "parties" DROP CONSTRAINT "parties_party_type_chk";--> statement-breakpoint
+ALTER TABLE "parties" ADD CONSTRAINT "parties_party_type_chk" CHECK ("parties"."party_type" in ('RETAIL','WHOLESALE','TRAILER_MAKER','WORKSHOP','CONTRACTOR','MACHINE_CLIENT','OTHER'));

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { NewCustomerView } from "@/features/customers/customer-pages";
+import { NewCustomerView } from "@/features/record-book/customers";
 
 export const metadata: Metadata = { title: "Add Customer" };
 

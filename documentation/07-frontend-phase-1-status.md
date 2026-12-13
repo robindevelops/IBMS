@@ -1,7 +1,7 @@
 # Frontend Phase 1: Implementation Status and Quality Audit
 
 **Date:** 7 December 2026
-**Scope:** the frontend prototype in [`frontend/`](../frontend). No backend, database, authentication or real data exists yet.
+**Scope:** the frontend in [`frontend/`](../frontend). Since 13 Dec 2026 the record book (section 00) uses the real backend; the other modules are still the sample-data prototype.
 **Read with:** [ADR 0001](../architecture/adr/0001-frontend-phase-1-nextjs-prototype.md), which explains why the frontend uses Next.js and an in-memory store instead of the React + Vite + API design in the architecture document.
 
 > **Everything in the prototype is fictional sample data.**
@@ -13,16 +13,80 @@
 
 ---
 
+## 00. Record book connected to the real backend (13 Dec 2026)
+
+The record-book screens now work on real data through the API in [`backend/`](../backend/README.md). The rest of the app is unchanged and still runs on sample data.
+
+| Screen | Route | Now |
+|---|---|---|
+| Sign in / sign out | any page | Login screen in front of the whole app; server sessions; shows a clear message if the API isn't running |
+| Dashboard | `/` | Billed / revenue / received for today, month, year, all; money to come in; 12-month chart; who owes most; latest bills. Counter staff see shortcuts instead of figures |
+| Customer Khata | `/customers`, `/customers/outstanding`, `/customers/new`, `/customers/[id]`, `/customers/[id]/edit` | Add and edit customers (duplicate-phone warning, edit-conflict protection), opening balance from the paper khata, khata statement with running balance, bills and payments tabs |
+| Bills | `/bills`, `/bills/new`, `/bills/[id]` | Register with date and payment filters; **Record a bill** from the bill book (qty × rate or lump sum, Urdu text, discount, charges, book number, money paid at the counter); bill detail with payments; cancel with a reason |
+| Payments Received | `/sales/payments`, `/sales/payments/[id]` | Record a payment (split across methods; oldest bills first, chosen bills, or not applied); apply later to bills; reverse with a reason |
+| Cash & Bank Accounts | `/money-accounts` | Cash in Shop plus the shop's own bank accounts and wallets (added by name) |
+
+**Kept, not deleted:** the previous sample-data versions of these screens (`src/features/customers`, `src/features/bills`, `src/features/dashboard`, `src/features/sales/payments-view.tsx`) are still in the code but no longer routed. Sample modules that link to a customer or bill by a sample id (e.g. `cus-1`) now show "not found in the record book", by design.
+
+**Checked on 13 Dec 2026** (API pointed at the disposable `ibms_test` database, fictional records only):
+- `npx tsc --noEmit` clean; `eslint` 0 errors (the 7 known warnings); `vitest` 45/45; `next build` succeeded. Backend: 32/32 integration tests.
+- In the browser: signed in; added a test customer with a Rs 25,000 opening balance; recorded a bill of Rs 52,000 (Urdu line, qty × rate line, lump-sum line) with Rs 20,000 paid at the counter → shown as Partially paid, Rs 32,000 pending; recorded Rs 40,000 more from the bill page → bill Paid, khata 25,000 + 52,000 − 60,000 = **Rs 17,000**; dashboard today showed billed 52,000 / received 60,000; sign-out ends the session.
+- No page overflow at 1024 px or 375 px on the record-book pages; sample pages show the banner.
+- Not checked in the browser: cancelling a bill and reversing a payment (covered by the backend tests), and the counter-staff (SALES) view.
+
+---
+
+## 0. Current focus: business record book (updated 13 Dec 2026)
+
+The owner asked for IBMS to work first as a **business record and financial overview system**, not a POS or stock system. It should answer three questions:
+
+1. **Customers:** who owes us, how much, and what is in their khata?
+2. **Bills:** which bills are recorded, and what is their payment status?
+3. **Performance:** how much revenue, and how much money actually received?
+
+**What changed.** Nothing was deleted. Every route, module and data record is still there.
+
+- **Navigation.** The sidebar now leads with Records (Customer Khata, Bills, Payments Received) and Finance (Accounts, Expenses, Reports). Sales, Purchases, Inventory, Suppliers and Press Machines sit under **Other modules**. The header's quick actions and search follow the same order.
+- **Bills (new pages).**
+  - `/bills` is a register of every recorded bill: bill amount, paid, returns and pending, with a Paid / Partially paid / Pending / Cancelled status. You can search by customer name, phone or bill number, filter by date range, payment status, customer type and bill type, and export to CSV.
+  - `/bills/[id]` shows one bill as a record: the items, the payment record (paid with the bill, cleared by later payments, returns, pending) and a link to the customer's khata. The printable invoice is still at `/sales/invoices/[id]`.
+- **Customer khata.**
+  - Each customer page shows the outstanding balance, total billed, total received and the bills not fully paid.
+  - A "How the balance adds up" line shows: opening + billed − returns − received + refunds = balance.
+  - The Bills tab shows paid and pending per bill.
+  - The customer list adds Total billed and Received columns.
+- **Dashboard.** Rebuilt around three separate figures:
+  - headline cards: customers owe us, revenue this year, received this year, revenue this month;
+  - a Billed / Revenue / Received table for today, this month, this year and all records, with written definitions;
+  - money still to come in;
+  - a 12-month revenue and received chart;
+  - a customer-wise "who owes us most" table;
+  - the latest bills.
+  - Profit, stock and machine figures moved off the dashboard. They are still on their own pages.
+- **Definitions** (code: `frontend/src/lib/domain/finance.ts`, tests: `finance.test.ts`):
+  - **Billed:** full bill value including tax and charges, by bill date. Cancelled bills are excluded.
+  - **Revenue:** net sales income from the journal, i.e. bill value without sales tax, minus returns and discounts.
+  - **Received:** customer receipts by payment date, less refunds.
+  - **Pending:** what customers still owe, allocated to bills oldest-first (FIFO). Money taken with a bill counts against that bill first.
+
+**Open decisions**
+
+- **Data.** All figures are still the fictional sample data. Per the owner's instruction, no new fake records were added. Real records need the backend and database, which have not been approved or started.
+- **Recording bills.** The owner's existing invoicing process is different, so bills need a simple "record a bill" form: customer, bill number, date, amount, amount paid. Until that exists, the only way to add a bill is the POS-style New Sale screen. How a recorded bill should relate to stock and profit has to be decided first.
+
+---
+
 ## 1. Completed pages
 
 There are 72 page routes under `frontend/src/app/(app)/`, plus the error, loading and not-found pages. Every route below was opened in the browser on the production build on 7 Dec 2026 and rendered its page heading.
 
 | Module | Pages |
 |---|---|
-| Dashboard | `/`: four headline figures (sales, net profit, cash & bank, customers owe us), 6-month sales and gross-profit chart, a "Needs attention" list (overdue khata, supplier dues, low stock, machine jobs to invoice, cash received), recent invoices, top products. Other figures are on each module's overview. |
+| Dashboard | `/`: financial overview. Customers owe us, revenue and received this year, revenue this month; a billed / revenue / received table for today, month, year and all records; money still to come in; 12-month revenue and received chart; who owes us most; latest bills. See section 0. |
+| Bills | Bill register (`/bills`) and bill record (`/bills/[id]`). See section 0. |
 | Sales | Overview · New Sale (POS-style billing with invoice preview and print) · All Invoices · Invoice detail (print, receive payment, return, cancel) · Sales Returns · Payment History |
 | Inventory | Overview · Products · Product detail (stock card) · Add/Edit Product · Categories · Warehouses · Stock Movements · Stock Adjustments · Low Stock · Stock Valuation |
-| Customers | List · Detail (khata ledger, invoices, payments, statement print) · Add/Edit · Outstanding Balances |
+| Customers | Khata list (billed, received, balance) · Detail (balance breakdown, khata statement, bills with paid and pending, payments, statement print) · Add/Edit · Outstanding Balances |
 | Suppliers | List · Detail (ledger, bills, payments) · Add/Edit · Supplier Outstanding |
 | Purchases | Overview · New Purchase (bill) · All Purchases · Purchase bill detail · Purchase Orders · Purchase Returns |
 | Accounts | Overview (with a "books check") · Cash Accounts · Bank Accounts · Receivables · Payables · Journal Entries · Journal entry detail · Account ledger (`?account=`) · Financial Reports (P&L, Balance Sheet, Trial Balance) |
@@ -190,7 +254,9 @@ There is no backend dependency, database driver, analytics, or third-party netwo
 
 ## 7. Build, type, lint and test results
 
-These were run on 7 Dec 2026 against the final code:
+Re-run on 13 Dec 2026 after the record-book refocus: type check passed; lint 0 errors, 7 warnings (the same RHF warnings); **5 files, 45 tests passed**; production build passed, **88/88** static pages. The dashboard, bills list and bill detail, the customer list and customer khata were checked in the browser at desktop, 1024 px and 375 px, with no page-level overflow and no console errors.
+
+The original results from 7 Dec 2026:
 
 | Check | Command (in `frontend/`) | Result |
 |---|---|---|

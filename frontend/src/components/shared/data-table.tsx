@@ -24,7 +24,7 @@ export interface Column<T> {
   className?: string;
   headerClassName?: string;
   /** Hide on small screens to keep tables readable on phones */
-  hideBelow?: "sm" | "md" | "lg";
+  hideBelow?: "sm" | "md" | "lg" | "xl";
 }
 
 export interface FilterDef<T> {
@@ -38,6 +38,7 @@ const HIDE: Record<NonNullable<Column<unknown>["hideBelow"]>, string> = {
   sm: "hidden sm:table-cell",
   md: "hidden md:table-cell",
   lg: "hidden lg:table-cell",
+  xl: "hidden xl:table-cell",
 };
 
 export function DataTable<T>({

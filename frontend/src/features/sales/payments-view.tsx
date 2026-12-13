@@ -48,7 +48,7 @@ export function SalesPaymentsView() {
       header: "Against",
       cell: (p) => {
         const inv = p.documentId ? invoiceById.get(p.documentId) : undefined;
-        return inv ? <Link href={`/sales/invoices/${inv.id}`} className="num text-primary hover:underline">{inv.number}</Link> : <span className="text-xs text-muted-foreground">On account</span>;
+        return inv ? <Link href={`/bills/${inv.id}`} className="num text-primary hover:underline">{inv.number}</Link> : <span className="text-xs text-muted-foreground">On account</span>;
       },
       exportValue: (p) => (p.documentId ? (invoiceById.get(p.documentId)?.number ?? "") : "On account"),
       hideBelow: "md",
@@ -65,9 +65,9 @@ export function SalesPaymentsView() {
   return (
     <>
       <PageHeader
-        title="Payment History"
-        breadcrumbs={[{ label: "Sales", href: "/sales" }, { label: "Payment History" }]}
-        description="Money received from customers (at the counter and on account) and refunds paid back."
+        title="Payments Received"
+        breadcrumbs={[{ label: "Bills", href: "/bills" }, { label: "Payments Received" }]}
+        description="Money actually received from customers, at the time of the bill or later on account, and refunds paid back."
         actions={<DateRangePicker value={filter} onChange={setFilter} />}
       />
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

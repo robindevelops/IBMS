@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DashboardView } from "@/features/dashboard/dashboard-view";
+import { DashboardView } from "@/features/record-book/dashboard";
 
 export const metadata: Metadata = { title: "Dashboard" };
 

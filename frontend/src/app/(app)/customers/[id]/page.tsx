@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoadingState } from "@/components/shared/states";
-import { CustomerDetailView } from "@/features/customers/customer-detail-view";
+import { CustomerDetailView } from "@/features/record-book/customers";
 
 export const metadata: Metadata = { title: "Customer" };
 
