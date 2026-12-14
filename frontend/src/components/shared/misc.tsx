@@ -38,15 +38,16 @@ export function SectionCard({
   contentClassName?: string;
 }) {
   return (
-    <Card className={cn("gap-0 py-0", className)}>
+    // Title in the light grey frame, content on a white panel inside it.
+    <Card className={cn("gap-0 rounded-2xl border-border/80 bg-muted/70 p-1 py-1 shadow-none", className)}>
       {(title || action) && (
-        <CardHeader className="min-h-[56px] content-center px-5 pt-4 pb-3">
-          {title && <CardTitle className="text-[15px] font-semibold tracking-tight">{title}</CardTitle>}
+        <CardHeader className="min-h-[48px] content-center px-4 pt-2.5 pb-2">
+          {title && <CardTitle className="label-mono">{title}</CardTitle>}
           {description && <CardDescription className="text-xs leading-snug">{description}</CardDescription>}
           {action && <CardAction className="self-center">{action}</CardAction>}
         </CardHeader>
       )}
-      <CardContent className={cn(title || action ? "px-5 pt-1 pb-5" : "p-5", contentClassName)}>{children}</CardContent>
+      <CardContent className={cn("rounded-xl border border-border/70 bg-card shadow-xs", title || action ? "p-5" : "p-5", contentClassName)}>{children}</CardContent>
     </Card>
   );
 }

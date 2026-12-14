@@ -306,7 +306,7 @@ function BillItemsCard({ lines, setLines }: { lines: LineDraft[]; setLines: Reac
     <SectionCard title={tr("Items")} description={tr("Start typing to pick an item from your list (its rate fills in), or type anything else. Enter quantity and rate, or leave them empty and type the amount. Urdu is fine.")} contentClassName="p-0">
       {/* One set of inputs: a table row when the card is wide enough, a small stacked card otherwise (phones, and laptops where the card shares the row). */}
       <div role="table" aria-label={tr("Bill items")} className="@container text-sm">
-        <div role="row" className={`hidden border-b px-4 py-2.5 text-xs font-medium text-muted-foreground @2xl:grid ${LINE_GRID}`}>
+        <div role="row" className={`hidden gap-x-3 border-b px-4 py-2.5 text-xs font-medium text-muted-foreground @2xl:grid ${LINE_GRID}`}>
           <span role="columnheader">#</span>
           <span role="columnheader">{tr("Description")}</span>
           <span role="columnheader" className="text-end">{tr("Qty")}</span>

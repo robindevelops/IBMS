@@ -174,7 +174,7 @@ function QuickButtons() {
         />
       )}
       {canCashBook && (
-        <Button asChild variant="outline" className={`hidden lg:inline-flex ${cls}`} title={tr("Open today's Daily Cash Book")}>
+        <Button asChild variant="outline" className={`hidden xl:inline-flex ${cls}`} title={tr("Open today's Daily Cash Book")}>
           <Link href="/daybook" aria-label={tr("Daily Cash Book")}>
             <NotebookPen className="size-4" />
             <span className={label}>{tr("Cash book")}</span>
@@ -182,7 +182,7 @@ function QuickButtons() {
         </Button>
       )}
       {canCustomers && (
-        <Button asChild variant="outline" className={`hidden lg:inline-flex ${cls}`} title={tr("Customers who owe money")}>
+        <Button asChild variant="outline" className={`hidden xl:inline-flex ${cls}`} title={tr("Customers who owe money")}>
           <Link href="/customers/outstanding" aria-label={tr("Who owes us")}>
             <Users className="size-4" />
             <span className={label}>{tr("Who owes us")}</span>
@@ -283,7 +283,7 @@ function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="h-11 gap-2.5 rounded-xl px-1.5 hover:bg-card" aria-label={tr("User menu")}>
-          <span className="flex size-9 items-center justify-center rounded-full bg-linear-to-br from-[oklch(0.65_0.15_290)] to-primary text-xs font-semibold text-primary-foreground shadow-xs ring-2 ring-card">{tr(initials)}</span>
+          <span className="flex size-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-xs ring-2 ring-card">{tr(initials)}</span>
           <span className="hidden text-start leading-tight 2xl:block">
             <span className="block text-xs font-medium">{tr(user.fullName)}</span>
             <span className="block text-[11px] text-muted-foreground">{tr(role)}</span>

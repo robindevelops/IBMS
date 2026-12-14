@@ -7,29 +7,20 @@ import { tr } from "@/lib/i18n";
 
 type Emphasis = "primary" | "success" | "warning" | "danger";
 
-/** Icon chip colours: the tone groups related figures without heavy borders. */
-const ICON_TONE: Record<Emphasis | "neutral", string> = {
-  primary: "bg-[oklch(0.95_0.035_290)] text-primary dark:bg-[oklch(0.3_0.06_290)]",
-  success: "bg-[oklch(0.95_0.045_150)] text-[oklch(0.5_0.13_150)] dark:bg-[oklch(0.3_0.06_150)] dark:text-[oklch(0.8_0.13_150)]",
-  warning: "bg-[oklch(0.96_0.04_65)] text-[oklch(0.62_0.16_55)] dark:bg-[oklch(0.31_0.06_65)] dark:text-[oklch(0.84_0.12_65)]",
-  danger: "bg-[oklch(0.95_0.03_25)] text-destructive dark:bg-[oklch(0.3_0.07_25)]",
-  neutral: "bg-[oklch(0.95_0.04_205)] text-[oklch(0.52_0.1_210)] dark:bg-[oklch(0.3_0.05_205)] dark:text-[oklch(0.82_0.09_205)]",
-};
-
-/** Light, tinted look for the one headline figure on a page: colour follows its meaning. */
-const FEATURED_TONE: Record<Emphasis | "neutral", { card: string; icon: string; value: string }> = {
-  primary: { card: "border-[oklch(0.88_0.05_290)] from-[oklch(0.965_0.03_290)] to-card before:bg-primary dark:border-[oklch(0.4_0.07_290)] dark:from-[oklch(0.27_0.07_290)]", icon: "bg-card text-primary ring-1 ring-[oklch(0.88_0.05_290)] dark:bg-[oklch(0.23_0.02_290)] dark:ring-[oklch(0.4_0.07_290)]", value: "text-[oklch(0.4_0.17_285)] dark:text-[oklch(0.82_0.1_285)]" },
-  neutral: { card: "border-[oklch(0.88_0.05_290)] from-[oklch(0.965_0.03_290)] to-card before:bg-primary dark:border-[oklch(0.4_0.07_290)] dark:from-[oklch(0.27_0.07_290)]", icon: "bg-card text-primary ring-1 ring-[oklch(0.88_0.05_290)] dark:bg-[oklch(0.23_0.02_290)] dark:ring-[oklch(0.4_0.07_290)]", value: "text-[oklch(0.4_0.17_285)] dark:text-[oklch(0.82_0.1_285)]" },
-  success: { card: "border-[oklch(0.88_0.06_150)] from-[oklch(0.97_0.035_150)] to-card before:bg-success dark:border-[oklch(0.4_0.06_150)] dark:from-[oklch(0.27_0.06_150)]", icon: "bg-card text-[oklch(0.5_0.13_150)] dark:text-[oklch(0.8_0.13_150)] ring-1 ring-[oklch(0.88_0.06_150)] dark:bg-[oklch(0.23_0.02_150)] dark:ring-[oklch(0.4_0.06_150)]", value: "text-[oklch(0.42_0.12_150)] dark:text-[oklch(0.8_0.13_150)]" },
-  warning: { card: "border-[oklch(0.9_0.07_70)] from-[oklch(0.975_0.035_75)] to-card before:bg-warning dark:border-[oklch(0.4_0.06_70)] dark:from-[oklch(0.27_0.06_70)]", icon: "bg-card text-[oklch(0.6_0.15_55)] dark:text-[oklch(0.84_0.12_65)] ring-1 ring-[oklch(0.9_0.07_70)] dark:bg-[oklch(0.23_0.02_70)] dark:ring-[oklch(0.4_0.06_70)]", value: "text-[oklch(0.5_0.13_55)] dark:text-[oklch(0.84_0.12_65)]" },
-  danger: { card: "border-[oklch(0.88_0.06_25)] from-[oklch(0.97_0.025_25)] to-card before:bg-destructive dark:border-[oklch(0.4_0.07_25)] dark:from-[oklch(0.27_0.07_25)]", icon: "bg-card text-destructive ring-1 ring-[oklch(0.88_0.06_25)] dark:bg-[oklch(0.23_0.02_25)] dark:ring-[oklch(0.4_0.07_25)]", value: "text-[oklch(0.5_0.19_28)] dark:text-[oklch(0.78_0.13_25)]" },
-};
-
+/** Small dot beside the label when a figure carries a meaning (owed, paid, pending). */
 const DOT_TONE: Record<Emphasis, string> = {
-  primary: "bg-primary",
+  primary: "bg-foreground",
   success: "bg-success",
   warning: "bg-warning",
   danger: "bg-destructive",
+};
+
+/** Figure colour: monochrome, except where the colour is the meaning. */
+const VALUE_TONE: Record<Emphasis, string> = {
+  primary: "",
+  success: "text-[oklch(0.45_0.12_150)] dark:text-[oklch(0.8_0.13_150)]",
+  warning: "text-[oklch(0.5_0.12_60)] dark:text-[oklch(0.84_0.12_70)]",
+  danger: "text-destructive",
 };
 
 export function StatCard({
@@ -58,41 +49,51 @@ export function StatCard({
   featured?: boolean;
   className?: string;
 }) {
-  const tone = FEATURED_TONE[emphasis ?? "primary"];
+  const footer = (hint || delta != null) && (
+    <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 px-3 pt-2 pb-1 text-xs text-muted-foreground">
+      {delta != null && Number.isFinite(delta) && <Delta value={delta} goodWhenUp={deltaGoodWhenUp} />}
+      {hint && <span className="min-w-0">{hint}</span>}
+    </div>
+  );
   const body = (
+    // A white panel inside a light grey frame; the note sits in the frame below it.
     <div
       className={cn(
-        "group/stat relative flex h-full flex-col rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-[box-shadow,border-color,transform] duration-200 sm:p-5",
-        featured && cn("overflow-hidden bg-linear-to-br before:absolute before:inset-y-0 before:start-0 before:w-1 before:content-['']", tone.card),
-        href && "group-hover/statlink:-translate-y-0.5 group-hover/statlink:shadow-lg",
-        href && "group-hover/statlink:border-[color-mix(in_oklch,var(--border),var(--primary)_22%)]",
+        "group/stat relative flex h-full flex-col rounded-2xl border border-border/80 bg-muted/70 p-1 transition-[box-shadow,border-color,transform] duration-200",
+        href && "group-hover/statlink:-translate-y-0.5 group-hover/statlink:shadow-md group-hover/statlink:border-foreground/20",
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <span className={cn("flex items-center gap-1.5 pt-0.5 text-[13px] font-medium leading-tight", featured ? "text-foreground/75" : "text-muted-foreground")}>
-          {emphasis && !Icon && <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", DOT_TONE[emphasis])} />}
-          {tr(label)}
-        </span>
-        {Icon && (
-          <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", featured ? tone.icon : ICON_TONE[emphasis ?? "neutral"])}>
-            <Icon className="size-[18px]" />
+      <div className={cn("@container relative rounded-xl border border-border/70 bg-card p-4 shadow-xs", featured && "border-foreground/15 shadow-sm")}>
+        <div className="flex items-start justify-between gap-3">
+          <span className="label-mono flex items-center gap-1.5 pt-0.5 leading-tight">
+            {emphasis && emphasis !== "primary" && <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", DOT_TONE[emphasis])} />}
+            {tr(label)}
           </span>
+          {Icon && (
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-muted/60 text-muted-foreground">
+              <Icon className="size-4" />
+            </span>
+          )}
+        </div>
+        <div
+          className={cn(
+            // The figure shrinks with a narrow card instead of spilling out of it (12% of the card ≈ 13 characters).
+            "num mt-2 break-words font-semibold leading-tight",
+            featured ? "text-[min(28px,12cqi)] md:text-[min(30px,12cqi)]" : "text-[min(24px,12cqi)] md:text-[min(26px,12cqi)]",
+            emphasis && VALUE_TONE[emphasis] && cn(VALUE_TONE[emphasis], "[&_*]:text-inherit"),
+          )}
+        >
+          {value}
+        </div>
+        {href && (
+          <ChevronRight
+            aria-hidden="true"
+            className="absolute end-3 bottom-3 size-4 text-muted-foreground opacity-0 transition-all duration-200 group-hover/statlink:translate-x-0.5 group-hover/statlink:opacity-100 rtl:rotate-180"
+          />
         )}
       </div>
-      <div className={cn("num -mt-1 break-words text-[22px] font-semibold leading-tight tracking-tight sm:text-2xl md:text-[26px]", featured && cn("text-[26px] sm:text-[28px] md:text-[30px]", tone.value, "[&_*]:text-inherit"))}>{value}</div>
-      {(hint || delta != null) && (
-        <div className={cn("mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs", "text-muted-foreground")}>
-          {delta != null && Number.isFinite(delta) && <Delta value={delta} goodWhenUp={deltaGoodWhenUp} />}
-          {hint && <span className="min-w-0">{hint}</span>}
-        </div>
-      )}
-      {href && (
-        <ChevronRight
-          aria-hidden="true"
-          className={cn("absolute end-4 bottom-4 size-4 opacity-0 transition-all duration-200 group-hover/statlink:translate-x-0.5 group-hover/statlink:opacity-100 rtl:rotate-180", "text-muted-foreground")}
-        />
-      )}
+      {footer}
     </div>
   );
   return href ? (

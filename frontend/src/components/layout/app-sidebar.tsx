@@ -27,11 +27,11 @@ import { tr, useLanguage } from "@/lib/i18n";
 
 /** Top-level row: roomy, soft-tinted pill when it's the current page (as in the reference designs). */
 const TOP_ITEM =
-  "h-10 rounded-xl px-3 text-[13.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-muted/80 hover:text-foreground [&>svg]:size-[18px]! [&>svg]:text-muted-foreground hover:[&>svg]:text-foreground data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground data-active:[&>svg]:text-sidebar-accent-foreground";
+  "h-10 rounded-xl px-3 text-[13.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-accent/70 hover:text-foreground [&>svg]:size-[18px]! [&>svg]:text-muted-foreground hover:[&>svg]:text-foreground data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground data-active:shadow-xs data-active:ring-1 data-active:ring-sidebar-border data-active:[&>svg]:text-sidebar-accent-foreground";
 
 /** Sub-page row: indented under its parent, tinted pill when active. */
 const SUB_ITEM =
-  "h-9 rounded-lg px-3 text-[13px] text-sidebar-foreground/85 transition-colors duration-150 hover:bg-muted/80 hover:text-foreground data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground";
+  "h-9 rounded-lg px-3 text-[13px] text-sidebar-foreground/85 transition-colors duration-150 hover:bg-sidebar-accent/70 hover:text-foreground data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground data-active:shadow-xs data-active:ring-1 data-active:ring-sidebar-border";
 
 export function AppSidebar() {
   // Urdu reads right to left, so the menu sits on the right.
@@ -81,7 +81,7 @@ function NavMenu({ pathname }: { pathname: string | null }) {
 
   return groups.map((group) => (
     <SidebarGroup key={group.label} className="px-3 py-1.5">
-      <SidebarGroupLabel className="h-7 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">{tr(group.label)}</SidebarGroupLabel>
+      <SidebarGroupLabel className="h-7 px-3 text-[12px] font-medium text-foreground/70">{tr(group.label)}</SidebarGroupLabel>
       <SidebarMenu className="gap-0.5">
         {group.items.map((item) => {
           const Icon = item.icon;

@@ -95,6 +95,27 @@ function MoneyTooltip({ active, payload, label }: { active?: boolean; payload?: 
 /** Legend text in the body colour; the swatch carries the series colour. */
 const legendText = (value: string) => <span className="text-xs text-foreground/75">{tr(value)}</span>;
 
+const CELL = 6;
+const GAP = 2;
+
+/** One bar drawn as a stack of small squares, filled from the bottom. */
+function PixelBar({ x = 0, y = 0, width = 0, height = 0, fill }: { x?: number; y?: number; width?: number; height?: number; fill?: string }) {
+  if (width <= 0 || height <= 0) return null;
+  const cols = Math.max(1, Math.floor((width + GAP) / (CELL + GAP)));
+  const rows = Math.max(1, Math.round(height / (CELL + GAP)));
+  const left = x + (width - (cols * (CELL + GAP) - GAP)) / 2;
+  const bottom = y + height;
+  const cells = [];
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) cells.push(<rect key={`${r}-${c}`} x={left + c * (CELL + GAP)} y={bottom - (r + 1) * (CELL + GAP) + GAP} width={CELL} height={CELL} rx={1} fill={fill} />);
+  return <g>{cells}</g>;
+}
+
+/** The faint empty squares behind each bar, full height. */
+function PixelTrack(props: { x?: number; y?: number; width?: number; height?: number }) {
+  return <g opacity={0.55}><PixelBar {...props} fill="var(--muted)" /></g>;
+}
+
 /** Bars and/or lines over categories (months, days). Values are PKR. */
 export function TrendChart({
   data,
@@ -103,6 +124,7 @@ export function TrendChart({
   height = 280,
   stacked = false,
   highlightLast = false,
+  pixel = false,
 }: {
   data: Array<Record<string, string | number>>;
   xKey: string;
@@ -111,15 +133,17 @@ export function TrendChart({
   stacked?: boolean;
   /** Draw earlier bars in a soft tint so the latest period stands out */
   highlightLast?: boolean;
+  /** Bars drawn as stacks of small squares over a faint grid */
+  pixel?: boolean;
 }) {
   const last = data.length - 1;
   return (
     <Frame height={height}>
       <ComposedChart data={data} margin={{ top: 8, right: 8, left: 4, bottom: 0 }} barGap={4} barCategoryGap="22%">
-        <CartesianGrid vertical={false} {...gridProps} />
+        {!pixel && <CartesianGrid vertical={false} {...gridProps} />}
         <XAxis dataKey={xKey} {...axisProps} />
         <YAxis {...axisProps} width={60} tickFormatter={axisMoney} />
-        <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.8, radius: 8 } as object} />
+        <Tooltip content={<MoneyTooltip />} cursor={pixel ? { fill: "var(--foreground)", opacity: 0.04 } : ({ fill: "var(--muted)", opacity: 0.8, radius: 8 } as object)} />
         <Legend iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 10 }} formatter={legendText} />
         {series.map((s, i) =>
           s.type === "line" ? (
@@ -139,9 +163,10 @@ export function TrendChart({
               dataKey={s.key}
               name={s.label}
               fill={s.color ?? CHART_COLORS[i % CHART_COLORS.length]}
-              radius={stacked ? 0 : [6, 6, 0, 0]}
-              maxBarSize={38}
+              radius={stacked || pixel ? 0 : [6, 6, 0, 0]}
+              maxBarSize={pixel ? 30 : 38}
               stackId={stacked ? "a" : undefined}
+              {...(pixel ? { shape: <PixelBar />, background: <PixelTrack /> } : {})}
             >
               {highlightLast && data.map((_, idx) => <Cell key={idx} fillOpacity={idx === last ? 1 : 0.32} />)}
             </Bar>

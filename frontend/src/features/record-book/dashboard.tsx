@@ -125,7 +125,7 @@ export function DashboardView() {
             </div>
 
             <SectionCard title={tr("Monthly billed and money received")} description={tr("Last 12 months. The current month runs to today.")} className="mt-4">
-              <TrendChart data={monthly} xKey="month" highlightLast height={290} series={[{ key: "billed", label: "Billed" }, { key: "received", label: "Received", color: "var(--chart-3)", type: "line" }]} />
+              <TrendChart data={monthly} xKey="month" pixel height={300} series={[{ key: "billed", label: "Billed", color: "var(--chart-1)" }, { key: "received", label: "Received", color: "var(--chart-2)" }]} />
             </SectionCard>
 
             <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-5">

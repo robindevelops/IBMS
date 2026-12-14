@@ -16,7 +16,7 @@ export function LanguageToggle({ className }: { className?: string }) {
   return (
     <Button
       variant="outline"
-      className={cn("hidden h-10 shrink-0 gap-1.5 rounded-full px-3 sm:inline-flex", className)}
+      className={cn("hidden h-10 shrink-0 gap-1.5 rounded-full px-3 lg:inline-flex", className)}
       onClick={() => setLanguage(toUrdu ? "ur" : "en")}
       aria-label={toUrdu ? "اردو میں دیکھیں (Switch to Urdu)" : "Switch to English"}
       title={toUrdu ? "اردو میں دیکھیں" : "Switch to English"}
