@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, Loader2, MessageCircle, Send } from "lucide-react";
+import { Download, Loader2, Send } from "lucide-react";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -62,8 +63,8 @@ export function WhatsAppBillButton({ bill, className }: { bill: Bill; className?
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className={cn("h-8 border-[#25D366]/50 text-[#128C7E] hover:bg-[#25D366]/10 hover:text-[#128C7E] dark:text-[#25D366] dark:hover:text-[#25D366]", className)}>
-          <MessageCircle /> {tr("WhatsApp")}
+        <Button size="sm" className={cn("h-8 border border-[#1ebe5b] bg-[#25D366] font-semibold text-white shadow-xs hover:bg-[#1ebe5b] hover:text-white focus-visible:ring-[#25D366]/40", className)}>
+          <WhatsAppIcon /> {tr("WhatsApp")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[560px]">{open && <WhatsAppBody bill={bill} close={() => setOpen(false)} />}</DialogContent>
@@ -220,7 +221,7 @@ function WhatsAppBody({ bill, close }: { bill: Bill; close: () => void }) {
 
         <div className="flex flex-wrap gap-2">
           <Button onClick={sendOnWhatsApp} disabled={!pictures} size="lg" className="h-11 flex-1 bg-[#25D366] text-base text-white hover:bg-[#1ebe5b] sm:flex-none">
-            <MessageCircle className="size-5" /> {tr("Send on WhatsApp")}
+            <WhatsAppIcon className="size-5" /> {tr("Send on WhatsApp")}
           </Button>
           <Button onClick={saveFiles} disabled={!pictures} variant="outline" size="lg" className="h-11">
             <Download /> {tr("Download picture")}

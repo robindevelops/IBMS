@@ -118,9 +118,19 @@ async function checkProducts(tx: Tx, lines: { productId?: string }[]) {
 /** Which journal entry currently carries a bill's amounts. */
 const activePurpose = (revision: number) => (revision === 1 ? "MAIN" : `EDIT${revision}`);
 
+const namesSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+});
+
+/** Same name typed differently ("huzaifa ", "Huzaifa") is one person. */
+const sameName = (col: ReturnType<typeof sql>) => sql`regexp_replace(lower(btrim(${col})), '[[:space:]]+', ' ', 'g')`;
+
 const listSchema = z.object({
   q: z.string().trim().max(100).optional(),
   customerId: uuidSchema.optional(),
+  /** Walk-in bills under this typed name (case and extra spaces ignored), e.g. every bill written to "Huzaifa". */
+  name: z.string().trim().min(1).max(150).optional(),
   from: isoDateSchema.optional(),
   to: isoDateSchema.optional(),
   status: z.enum(["PAID", "PARTIAL", "PENDING", "CANCELLED"]).optional(),
@@ -385,10 +395,41 @@ export class BillsService {
     return { ...bill, lines, payments: paymentRows, history };
   }
 
+  /**
+   * Everyone who has a bill: khata customers (one entry each) and walk-in names typed on bills
+   * (all bills under the same name combined). Read-only; used by the Bills page's customer picker.
+   */
+  async names(query: unknown) {
+    const q = parse(namesSchema, query);
+    const like = q.q ? `%${q.q.replace(/[%_\\]/g, "\\$&")}%` : null;
+    const rows = await this.db.execute<{ customer_id: string | null; is_walk_in: boolean; name: string; bills: string; last_date: string }>(sql`
+      select case when p.is_walk_in then null else si.customer_id end as customer_id,
+             p.is_walk_in,
+             (array_agg(si.customer_name_snapshot order by si.invoice_date desc, si.number desc))[1] as name,
+             count(*) as bills,
+             max(si.invoice_date)::text as last_date
+        from sales_invoices si
+        join parties p on p.id = si.customer_id
+       where si.status <> 'DRAFT'
+         ${like ? sql`and (si.customer_name_snapshot ilike ${like} or si.customer_phone_snapshot ilike ${like})` : sql``}
+       group by p.is_walk_in,
+                case when p.is_walk_in then null else si.customer_id end,
+                case when p.is_walk_in then ${sameName(sql`si.customer_name_snapshot`)} else null end
+       order by max(si.invoice_date) desc, count(*) desc
+       limit ${q.limit}`);
+    return {
+      names: rows.rows.map((r) => ({ customerId: r.customer_id, isWalkIn: r.is_walk_in, name: r.name, bills: Number(r.bills), lastDate: r.last_date })),
+    };
+  }
+
   async list(query: unknown) {
     const q = parse(listSchema, query);
     const f = [];
     if (q.customerId) f.push(eq(salesInvoices.customerId, q.customerId));
+    if (q.name) {
+      f.push(sql`${sameName(sql`${salesInvoices.customerNameSnapshot}`)} = ${sameName(sql`${q.name}`)}`);
+      f.push(sql`(select p.is_walk_in from parties p where p.id = "sales_invoices"."customer_id")`);
+    }
     if (q.from) f.push(gte(salesInvoices.invoiceDate, q.from));
     if (q.to) f.push(lte(salesInvoices.invoiceDate, q.to));
     if (q.status) f.push(sql`b.payment_state = ${q.status}`);
@@ -426,6 +467,12 @@ export class BillsService {
 @Controller("bills")
 export class BillsController {
   constructor(private readonly bills: BillsService, @InjectDb() private readonly db: Db) {}
+
+  @RequirePermission("bills.view")
+  @Get("names")
+  names(@Query() query: unknown) {
+    return this.bills.names(query);
+  }
 
   @RequirePermission("bills.view")
   @Get()

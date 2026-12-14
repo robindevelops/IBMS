@@ -10,6 +10,7 @@ import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import { EmptyState } from "@/components/shared/states";
+import { DashboardLoader, useLoaderGate } from "@/components/shared/page-loader";
 import { rs } from "@/lib/api/money";
 import { useCan, useSession } from "@/lib/api/session";
 import { useApi } from "@/lib/api/use-api";
@@ -32,6 +33,8 @@ export function DashboardView() {
   const state = useApi<Dashboard>(canSeeFigures ? "/reports/dashboard" : null);
   const canBill = useCan("bills.create");
   const canPay = useCan("payments.create");
+  // Show the progress screen for a moment even when the figures come back instantly.
+  const loader = useLoaderGate(state.data !== undefined || !!state.error);
 
   const actions = (
     <>
@@ -56,6 +59,8 @@ export function DashboardView() {
       </>
     );
   }
+
+  if (loader.showing && !state.error) return <DashboardLoader done={loader.finishing} />;
 
   return (
     <Loaded state={state}>
