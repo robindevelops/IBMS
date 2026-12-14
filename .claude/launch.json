@@ -37,24 +37,6 @@
         "cd backend && exec node --env-file=.env dist/main.js"
       ],
       "port": 4000
-    },
-    {
-      "name": "ibms-api-testdb-side",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": [
-        "-c",
-        "cd backend && set -a && . ./.env && set +a && DATABASE_URL=\"$TEST_DATABASE_URL\" PORT=4001 exec node dist/main.js"
-      ],
-      "port": 4001
-    },
-    {
-      "name": "ibms-frontend-testdb-side",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": [
-        "-c",
-        "cd /private/tmp/claude-501/s/501604343654/scratchpad/fe-test && IBMS_API_URL=http://127.0.0.1:4001 exec npx next dev --port 3101"
-      ],
-      "port": 3101
     }
   ]
 }
