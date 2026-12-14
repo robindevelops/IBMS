@@ -97,11 +97,11 @@ function EmployeeForm({ employee }: { employee?: Employee }) {
     };
     if (isEdit && employee) {
       actions.updateEmployee(employee.id, data);
-      toast.success(tr("Employee updated (demo)"), { description: "Saved in this browser session only." });
+      toast.success(tr("Employee updated (demo)"), { description: tr("Saved in this browser session only.") });
       router.push(`/employees/${employee.id}`);
     } else {
       const id = actions.addEmployee(data);
-      toast.success(tr("Employee added (demo)"), { description: "Saved in this browser session only. No login invitation was sent." });
+      toast.success(tr("Employee added (demo)"), { description: tr("Saved in this browser session only. No login invitation was sent.") });
       router.push(`/employees/${id}`);
     }
   });

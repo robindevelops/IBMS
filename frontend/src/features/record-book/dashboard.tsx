@@ -100,7 +100,7 @@ export function DashboardView() {
                     <PeriodRow label={tr("Today")} sub={formatDate(d.today)} f={d.periods.today} />
                     <PeriodRow label={tr("This month")} sub={`From ${formatDate(`${d.today.slice(0, 7)}-01`)}`} f={d.periods.month} />
                     <PeriodRow label={tr("This year")} sub={`From 1 Jan ${year}`} f={d.periods.year} />
-                    <PeriodRow label={tr("All records")} sub="Everything recorded" f={d.periods.all} strong />
+                    <PeriodRow label={tr("All records")} sub={tr("Everything recorded")} f={d.periods.all} strong />
                   </TableBody>
                 </Table>
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border/70 px-5 py-4 text-xs text-muted-foreground sm:grid-cols-3">
@@ -183,7 +183,7 @@ function PeriodRow({ label, sub, f, strong }: { label: string; sub: string; f: P
     <TableRow className={strong ? "bg-muted/40 font-semibold" : undefined}>
       <TableCell>
         <span className="block font-medium">{tr(label)}</span>
-        <span className="block text-xs font-normal text-muted-foreground">{tr(sub)} · {tr(f.billCount.toLocaleString("en-US"))} {tr("bill")}{tr(f.billCount === 1 ? "" : "s")}</span>
+        <span className="block text-xs font-normal text-muted-foreground">{tr(sub)} · {tr(`${f.billCount.toLocaleString("en-US")} ${f.billCount === 1 ? "bill" : "bills"}`)}</span>
       </TableCell>
       <TableCell className="text-end"><Money value={rs(f.billed)} decimals={0} /></TableCell>
       <TableCell className="text-end"><Money value={rs(f.revenue)} decimals={0} className="text-primary" /></TableCell>

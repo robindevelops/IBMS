@@ -141,7 +141,7 @@ export function CustomerOutstandingView() {
             { id: "phone", header: "Phone", cell: (c) => <span className="num text-xs">{tr(displayPhone(c.phone))}</span>, hideBelow: "xl" },
             { id: "last", header: "Last activity", cell: (c) => <span className="text-xs">{tr(formatDate(c.lastActivity))}</span>, sortValue: (c) => c.lastActivity ?? "", hideBelow: "lg" },
             { id: "balance", header: "Balance due", cell: (c) => <Money value={rs(c.balance)} className="font-semibold text-destructive" />, sortValue: (c) => rs(c.balance), align: "right" },
-            { id: "share", header: "Share", cell: (c) => <span className="num text-xs text-muted-foreground">{tr(total ? ((rs(c.balance) / total) * 100).toFixed(1) : "0")}%</span>, align: "right", hideBelow: "md" },
+            { id: "share", header: "Share of total", cell: (c) => <span className="num text-xs text-muted-foreground">{tr(total ? ((rs(c.balance) / total) * 100).toFixed(1) : "0")}%</span>, align: "right", hideBelow: "md" },
             { id: "act", header: "", cell: (c) => <RecordPaymentDialog customerId={c.id} trigger={<Button size="sm" variant="outline" className="h-7"><HandCoins /> {tr("Receive")}</Button>} />, align: "right" },
           ];
           return (

@@ -45,10 +45,10 @@ function RateCell({ p, canManage }: { p: Product; canManage: boolean }) {
     try {
       await api(`/products/${p.id}`, { method: "PATCH", body: { version: p.version, rate: v === "" ? null : v } });
       refreshAll();
-      toast.success(tr(`${productLabel(p)}: rate ${v === "" ? "cleared" : `Rs ${Number(v).toLocaleString("en-US")} per ${p.unit}`}`), { description: "Old bills keep the rate they were written with." });
+      toast.success(tr(`${productLabel(p)}: rate ${v === "" ? "cleared" : `Rs ${Number(v).toLocaleString("en-US")} per ${p.unit}`}`), { description: tr("Old bills keep the rate they were written with.") });
       setEditing(false);
     } catch (e) {
-      toast.error(tr("Rate not saved"), { description: errorMessage(e) });
+      toast.error(tr("Rate not saved"), { description: tr(errorMessage(e)) });
     } finally {
       setBusy(false);
     }

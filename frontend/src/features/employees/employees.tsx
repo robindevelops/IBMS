@@ -214,7 +214,7 @@ export function EmployeeDialog({ employee, trigger }: { employee?: Employee; tri
         toast.success(tr("Employee updated"));
       } else {
         const r = await api<{ employee: Employee }>("/employees", { method: "POST", body });
-        toast.success(tr(`${r.employee.fullName} added`), { description: r.employee.code });
+        toast.success(tr(`${r.employee.fullName} added`), { description: tr(r.employee.code) });
         router.push(`/staff/${r.employee.id}`);
       }
       refreshAll();
@@ -407,7 +407,7 @@ export function EmployeeTxDialog({ employee }: { employee: Employee }) {
         body: { employeeId: employee.id, date, type, amount: toAmount(amount), method, accountId: account, description: description.trim(), notes: notes.trim() || undefined, signature: signature ?? undefined },
       });
       refreshAll();
-      toast.success(tr(`${TX_LABELS[type]} ${r.transaction.number} saved`), { description: r.transaction.signed ? "Signed by the employee." : "Not signed yet: take the signature from the receipt page." });
+      toast.success(tr(`${TX_LABELS[type]} ${r.transaction.number} saved`), { description: tr(r.transaction.signed ? "Signed by the employee." : "Not signed yet: take the signature from the receipt page.") });
       reset();
       setOpen(false);
       router.push(`/staff/transactions/${r.transaction.id}`);

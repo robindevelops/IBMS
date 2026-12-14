@@ -131,9 +131,9 @@ export function PaymentDetailView({ id }: { id: string }) {
           try {
             await api(`/payments/${p.id}/reverse`, { method: "POST", body: { reason } });
             refreshAll();
-            toast.success(tr(`Payment ${p.number} reversed`), { description: "It no longer counts on the bills or the khata. The record stays for history." });
+            toast.success(tr(`Payment ${p.number} reversed`), { description: tr("It no longer counts on the bills or the khata. The record stays for history.") });
           } catch (e) {
-            toast.error(tr("Payment not reversed"), { description: errorMessage(e) });
+            toast.error(tr("Payment not reversed"), { description: tr(errorMessage(e)) });
           }
         };
         return (
@@ -481,7 +481,7 @@ function AllocateAdvanceDialog({ payment }: { payment: Payment }) {
       toast.success(tr("Advance applied to the oldest pending bills"));
       setOpen(false);
     } catch (e) {
-      toast.error(tr("Not applied"), { description: errorMessage(e) });
+      toast.error(tr("Not applied"), { description: tr(errorMessage(e)) });
     } finally {
       setBusy(false);
     }

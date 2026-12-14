@@ -154,9 +154,9 @@ export function BillDetailView({ id }: { id: string }) {
           try {
             await api(`/bills/${b.id}/cancel`, { method: "POST", body: { reason } });
             refreshAll();
-            toast.success(tr(`Bill ${b.number} cancelled`), { description: "It stays on record but no longer counts on the khata." });
+            toast.success(tr(`Bill ${b.number} cancelled`), { description: tr("It stays on record but no longer counts on the khata.") });
           } catch (e) {
-            toast.error(tr("Bill not cancelled"), { description: errorMessage(e) });
+            toast.error(tr("Bill not cancelled"), { description: tr(errorMessage(e)) });
           }
         };
         return (

@@ -28,3 +28,19 @@ describe("tr", () => {
     expect(Object.entries(UR).filter(([, v]) => !v.trim())).toEqual([]);
   });
 });
+
+describe("tr with numbers inside", () => {
+  it("translates counts", () => {
+    setCurrentLanguage("ur");
+    expect(tr("37 customers")).toBe("37 گاہک");
+    expect(tr("1 bill")).toBe("1 بل");
+  });
+  it("keeps a date in one piece inside Urdu text", () => {
+    setCurrentLanguage("ur");
+    expect(tr("From 01 Dec 2026")).toBe("⁨01 Dec 2026⁩ سے");
+  });
+  it("translates the inner word too", () => {
+    setCurrentLanguage("ur");
+    expect(tr("Sort by Date")).toBe(`${UR["Date"]} کے حساب سے ترتیب`);
+  });
+});

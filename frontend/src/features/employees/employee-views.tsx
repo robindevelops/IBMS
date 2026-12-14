@@ -203,7 +203,7 @@ function AddRoleDialog() {
               if (error) return;
               const perms = state.roles.find((r) => r.id === copyFrom)?.permissions ?? [];
               actions.addRole({ code: trimmed.toUpperCase().replace(/[^A-Z0-9]+/g, "_").slice(0, 20), name: trimmed, description: description.trim(), permissions: [...perms], isSystem: false });
-              toast.success(tr("Role added (demo)"), { description: "Saved in this browser session only." });
+              toast.success(tr("Role added (demo)"), { description: tr("Saved in this browser session only.") });
               setOpen(false);
             }}
           >
@@ -272,7 +272,7 @@ export function PermissionMatrix() {
             disabled={!dirty.length}
             onClick={() => {
               for (const id of dirty) actions.updateRole(id, { permissions: draft[id] });
-              toast.success(tr(`Permissions updated for ${dirty.length} role${dirty.length > 1 ? "s" : ""} (demo)`), { description: "Saved in this browser session only. The backend will enforce permissions on every request." });
+              toast.success(tr(`Permissions updated for ${dirty.length} role${dirty.length > 1 ? "s" : ""} (demo)`), { description: tr("Saved in this browser session only. The backend will enforce permissions on every request.") });
               setDraft({});
             }}
           >

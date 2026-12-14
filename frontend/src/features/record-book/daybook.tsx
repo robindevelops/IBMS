@@ -248,7 +248,7 @@ function MoneyOutList({ d }: { d: DayBook }) {
     try {
       await api(`/daybook/cash-outs/${id}/cancel`, { method: "POST", body: { reason } });
       refreshAll();
-      toast.success(tr("Entry cancelled"), { description: "A reversing entry was added; the original stays listed." });
+      toast.success(tr("Entry cancelled"), { description: tr("A reversing entry was added; the original stays listed.") });
     } catch (e) {
       toast.error(tr(errorMessage(e)));
     }

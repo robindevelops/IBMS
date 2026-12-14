@@ -87,7 +87,7 @@ export function FutureFeatureButton({
       variant={variant}
       size={size}
       className={className}
-      onClick={() => toast.info(tr(`${feature} will be available when the backend is connected.`), { description: "This frontend phase uses demo data only." })}
+      onClick={() => toast.info(tr(`${feature} will be available when the backend is connected.`), { description: tr("This frontend phase uses demo data only.") })}
     >
       {children}
     </Button>

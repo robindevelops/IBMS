@@ -36,7 +36,7 @@ export function EmployeeReceiptView({ id }: { id: string }) {
           try {
             await api(`/employee-transactions/${t.id}/reverse`, { method: "POST", body: { reason } });
             refreshAll();
-            toast.success(tr(`${t.number} reversed`), { description: "A reversing entry was added; the original stays on record." });
+            toast.success(tr(`${t.number} reversed`), { description: tr("A reversing entry was added; the original stays on record.") });
           } catch (e) {
             toast.error(tr(errorMessage(e)));
           }
