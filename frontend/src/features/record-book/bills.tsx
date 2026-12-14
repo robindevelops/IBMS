@@ -31,6 +31,7 @@ import { formatDate } from "@/lib/domain/format";
 import { BILL_STATE_LABELS, BillStateBadge, Loaded, NotFound, displayPhone, isRecordId, todayPK, useIdempotencyKey } from "./common";
 import { CustomerPicker, RecordPaymentDialog } from "./payments";
 import { BillPaper } from "./print/bill-print-view";
+import { WhatsAppBillButton } from "./whatsapp-bill";
 
 /* ------------------------------------------------------------------ list */
 
@@ -169,6 +170,7 @@ export function BillDetailView({ id }: { id: string }) {
                   <>
                     <BillPreviewDialog bill={b} />
                     <Button asChild variant="outline" size="sm" className="h-8"><Link href={`/bills/${b.id}/print`}><Printer /> Print bill</Link></Button>
+                    <WhatsAppBillButton bill={b} />
                     {canEdit && <Button asChild variant="outline" size="sm" className="h-8"><Link href={`/bills/${b.id}/edit`}><Pencil /> Edit bill</Link></Button>}
                     {!b.isWalkIn && (
                       <Button asChild variant="outline" size="sm" className="h-8"><Link href={`/customers/${b.customerId}`}><BookUser /> Open khata</Link></Button>
@@ -551,7 +553,7 @@ function NewBillForm({ presetCustomer, onSaved }: { presetCustomer: string | nul
 
   const problems = [...checked.problems];
   if (total <= 0 && filled.length) problems.push("The bill total must be more than zero");
-  if (paying && accountOptions.length === 0) problems.push(`No account is set up for ${METHOD_LABELS[payMethod]}. Add one under Cash & Bank Accounts.`);
+  if (paying && accountOptions.length === 0) problems.push(`No account is set up for ${METHOD_LABELS[payMethod]}. Add one on the Cash & Bank Accounts page (/money-accounts).`);
   if (paying && payPaisa > total) problems.push("The amount paid is more than the bill");
 
   const save = async () => {
@@ -574,8 +576,9 @@ function NewBillForm({ presetCustomer, onSaved }: { presetCustomer: string | nul
       refreshAll();
       toast.success(`Bill ${r.bill.number} recorded`, {
         description: `${r.bill.customerName}: Rs ${rs(r.bill.total).toLocaleString("en-US")} · ${BILL_STATE_LABELS[r.bill.paymentState]}. The form is cleared for the next bill.`,
-        action: { label: "View bill", onClick: () => router.push(`/bills/${r.bill.id}`) },
-        duration: 8000,
+        action: { label: "Print / WhatsApp", onClick: () => router.push(`/bills/${r.bill.id}/print`) },
+        cancel: { label: "View bill", onClick: () => router.push(`/bills/${r.bill.id}`) },
+        duration: 12000,
       });
       onSaved();
     } catch (e) {

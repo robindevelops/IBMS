@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DataProvider } from "@/lib/data/store";
 import { SessionProvider } from "@/lib/api/session";
+import { ThemeProvider } from "@/components/layout/theme-provider";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-sans", subsets: ["latin"] });
@@ -16,14 +17,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" dir="ltr" className={`${inter.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" dir="ltr" suppressHydrationWarning className={`${inter.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <SessionProvider>
-          <DataProvider>
-            <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-          </DataProvider>
-        </SessionProvider>
-        <Toaster theme="light" position="bottom-right" richColors closeButton />
+        <ThemeProvider>
+          <SessionProvider>
+            <DataProvider>
+              <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+            </DataProvider>
+          </SessionProvider>
+          <Toaster position="bottom-right" richColors closeButton />
+        </ThemeProvider>
       </body>
     </html>
   );

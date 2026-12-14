@@ -4,20 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, use, useEffect, useState } from "react";
 import { browser } from "react-dom";
-import {
-  ArrowUpRight,
-  CalendarDays,
-  FileText,
-  HandCoins,
-  HandHeart,
-  LogOut,
-  NotebookPen,
-  Plus,
-  Receipt,
-  Search,
-  UserPlus,
-  Users,
-} from "lucide-react";
+import { ArrowUpRight, CalendarDays, FileText, HandCoins, HandHeart, LogOut, NotebookPen, Plus, Receipt, ReceiptText, Search, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,6 +34,7 @@ import { useApi } from "@/lib/api/use-api";
 import { rs } from "@/lib/api/money";
 import type { BillListItem, CustomerListItem } from "@/lib/api/types";
 import { formatDate, formatMoney } from "@/lib/domain/format";
+import { ThemeMenuItem, ThemeToggle } from "./theme-toggle";
 import { MoneyOutDialog } from "@/features/record-book/daybook";
 import { todayPK } from "@/features/record-book/common";
 import { RecordPaymentDialog } from "@/features/record-book/payments";
@@ -114,6 +102,7 @@ export function AppHeader() {
           </Button>
         )}
         <QuickButtons />
+        <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="h-10 gap-1.5 rounded-xl border-border/80 bg-card px-3 shadow-xs" aria-label="Quick actions" title="More shortcuts">
@@ -147,10 +136,19 @@ function QuickButtons() {
   const canMoneyOut = useCan("daybook.create");
   const canCashBook = useCan("daybook.view");
   const canCustomers = useCan("customers.view");
+  const canBills = useCan("bills.view");
   const cls = "h-10 gap-1.5 rounded-xl border-border/80 bg-card px-3 shadow-xs";
   const label = "hidden min-[1700px]:inline";
   return (
     <>
+      {canBills && (
+        <Button asChild variant="outline" className={`hidden md:inline-flex ${cls}`} title="Check all bills">
+          <Link href="/bills" aria-label="Bills">
+            <ReceiptText className="size-4 text-primary" />
+            <span className="hidden xl:inline">Bills</span>
+          </Link>
+        </Button>
+      )}
       {canPay && (
         <RecordPaymentDialog
           trigger={
@@ -295,6 +293,7 @@ function UserMenu() {
           <div className="text-xs text-muted-foreground">Signed in as {user.username}</div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <ThemeMenuItem />
         <DropdownMenuItem
           onSelect={() => {
             void logout().then(() => toast.success("Signed out"));

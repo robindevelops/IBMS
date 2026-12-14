@@ -103,6 +103,44 @@
   --sidebar-ring: oklch(0.6 0.15 285);
 }
 
+/* Dark theme: same violet and orange brand, on deep blue-grey surfaces. Screen only:
+   printouts always use the light colours so they come out black on white. */
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --background: oklch(0.165 0.01 286);
+    --foreground: oklch(0.95 0.004 286);
+    --card: oklch(0.205 0.012 286);
+    --card-foreground: oklch(0.95 0.004 286);
+    --popover: oklch(0.225 0.013 286);
+    --popover-foreground: oklch(0.95 0.004 286);
+    --primary: oklch(0.68 0.16 285);
+    --primary-foreground: oklch(0.15 0.02 286);
+    --secondary: oklch(0.27 0.015 286);
+    --secondary-foreground: oklch(0.92 0.01 286);
+    --muted: oklch(0.255 0.012 286);
+    --muted-foreground: oklch(0.7 0.015 286);
+    --accent: oklch(0.29 0.045 290);
+    --accent-foreground: oklch(0.86 0.08 285);
+    --destructive: oklch(0.68 0.19 25);
+    --success: oklch(0.72 0.15 150);
+    --warning: oklch(0.8 0.15 70);
+    --info: oklch(0.74 0.11 215);
+    --brand-accent: oklch(0.78 0.15 55);
+    --border: oklch(1 0 0 / 0.1);
+    --input: oklch(1 0 0 / 0.16);
+    --ring: oklch(0.68 0.15 285);
+    --sidebar: oklch(0.19 0.011 286);
+    --sidebar-foreground: oklch(0.8 0.012 286);
+    --sidebar-primary: oklch(0.68 0.16 285);
+    --sidebar-primary-foreground: oklch(0.15 0.02 286);
+    --sidebar-accent: oklch(0.28 0.045 290);
+    --sidebar-accent-foreground: oklch(0.88 0.09 285);
+    --sidebar-border: oklch(1 0 0 / 0.08);
+    --sidebar-ring: oklch(0.68 0.15 285);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

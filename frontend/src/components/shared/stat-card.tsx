@@ -8,20 +8,20 @@ type Emphasis = "primary" | "success" | "warning" | "danger";
 
 /** Icon chip colours: the tone groups related figures without heavy borders. */
 const ICON_TONE: Record<Emphasis | "neutral", string> = {
-  primary: "bg-[oklch(0.95_0.035_290)] text-primary",
-  success: "bg-[oklch(0.95_0.045_150)] text-[oklch(0.5_0.13_150)]",
-  warning: "bg-[oklch(0.96_0.04_65)] text-[oklch(0.62_0.16_55)]",
-  danger: "bg-[oklch(0.95_0.03_25)] text-destructive",
-  neutral: "bg-[oklch(0.95_0.04_205)] text-[oklch(0.52_0.1_210)]",
+  primary: "bg-[oklch(0.95_0.035_290)] text-primary dark:bg-[oklch(0.3_0.06_290)]",
+  success: "bg-[oklch(0.95_0.045_150)] text-[oklch(0.5_0.13_150)] dark:bg-[oklch(0.3_0.06_150)] dark:text-[oklch(0.8_0.13_150)]",
+  warning: "bg-[oklch(0.96_0.04_65)] text-[oklch(0.62_0.16_55)] dark:bg-[oklch(0.31_0.06_65)] dark:text-[oklch(0.84_0.12_65)]",
+  danger: "bg-[oklch(0.95_0.03_25)] text-destructive dark:bg-[oklch(0.3_0.07_25)]",
+  neutral: "bg-[oklch(0.95_0.04_205)] text-[oklch(0.52_0.1_210)] dark:bg-[oklch(0.3_0.05_205)] dark:text-[oklch(0.82_0.09_205)]",
 };
 
 /** Light, tinted look for the one headline figure on a page: colour follows its meaning. */
 const FEATURED_TONE: Record<Emphasis | "neutral", { card: string; icon: string; value: string }> = {
-  primary: { card: "border-[oklch(0.88_0.05_290)] from-[oklch(0.965_0.03_290)] to-card before:bg-primary", icon: "bg-card text-primary ring-1 ring-[oklch(0.88_0.05_290)]", value: "text-[oklch(0.4_0.17_285)]" },
-  neutral: { card: "border-[oklch(0.88_0.05_290)] from-[oklch(0.965_0.03_290)] to-card before:bg-primary", icon: "bg-card text-primary ring-1 ring-[oklch(0.88_0.05_290)]", value: "text-[oklch(0.4_0.17_285)]" },
-  success: { card: "border-[oklch(0.88_0.06_150)] from-[oklch(0.97_0.035_150)] to-card before:bg-success", icon: "bg-card text-[oklch(0.5_0.13_150)] ring-1 ring-[oklch(0.88_0.06_150)]", value: "text-[oklch(0.42_0.12_150)]" },
-  warning: { card: "border-[oklch(0.9_0.07_70)] from-[oklch(0.975_0.035_75)] to-card before:bg-warning", icon: "bg-card text-[oklch(0.6_0.15_55)] ring-1 ring-[oklch(0.9_0.07_70)]", value: "text-[oklch(0.5_0.13_55)]" },
-  danger: { card: "border-[oklch(0.88_0.06_25)] from-[oklch(0.97_0.025_25)] to-card before:bg-destructive", icon: "bg-card text-destructive ring-1 ring-[oklch(0.88_0.06_25)]", value: "text-[oklch(0.5_0.19_28)]" },
+  primary: { card: "border-[oklch(0.88_0.05_290)] from-[oklch(0.965_0.03_290)] to-card before:bg-primary dark:border-[oklch(0.4_0.07_290)] dark:from-[oklch(0.27_0.07_290)]", icon: "bg-card text-primary ring-1 ring-[oklch(0.88_0.05_290)] dark:bg-[oklch(0.23_0.02_290)] dark:ring-[oklch(0.4_0.07_290)]", value: "text-[oklch(0.4_0.17_285)] dark:text-[oklch(0.82_0.1_285)]" },
+  neutral: { card: "border-[oklch(0.88_0.05_290)] from-[oklch(0.965_0.03_290)] to-card before:bg-primary dark:border-[oklch(0.4_0.07_290)] dark:from-[oklch(0.27_0.07_290)]", icon: "bg-card text-primary ring-1 ring-[oklch(0.88_0.05_290)] dark:bg-[oklch(0.23_0.02_290)] dark:ring-[oklch(0.4_0.07_290)]", value: "text-[oklch(0.4_0.17_285)] dark:text-[oklch(0.82_0.1_285)]" },
+  success: { card: "border-[oklch(0.88_0.06_150)] from-[oklch(0.97_0.035_150)] to-card before:bg-success dark:border-[oklch(0.4_0.06_150)] dark:from-[oklch(0.27_0.06_150)]", icon: "bg-card text-[oklch(0.5_0.13_150)] dark:text-[oklch(0.8_0.13_150)] ring-1 ring-[oklch(0.88_0.06_150)] dark:bg-[oklch(0.23_0.02_150)] dark:ring-[oklch(0.4_0.06_150)]", value: "text-[oklch(0.42_0.12_150)] dark:text-[oklch(0.8_0.13_150)]" },
+  warning: { card: "border-[oklch(0.9_0.07_70)] from-[oklch(0.975_0.035_75)] to-card before:bg-warning dark:border-[oklch(0.4_0.06_70)] dark:from-[oklch(0.27_0.06_70)]", icon: "bg-card text-[oklch(0.6_0.15_55)] dark:text-[oklch(0.84_0.12_65)] ring-1 ring-[oklch(0.9_0.07_70)] dark:bg-[oklch(0.23_0.02_70)] dark:ring-[oklch(0.4_0.06_70)]", value: "text-[oklch(0.5_0.13_55)] dark:text-[oklch(0.84_0.12_65)]" },
+  danger: { card: "border-[oklch(0.88_0.06_25)] from-[oklch(0.97_0.025_25)] to-card before:bg-destructive dark:border-[oklch(0.4_0.07_25)] dark:from-[oklch(0.27_0.07_25)]", icon: "bg-card text-destructive ring-1 ring-[oklch(0.88_0.06_25)] dark:bg-[oklch(0.23_0.02_25)] dark:ring-[oklch(0.4_0.07_25)]", value: "text-[oklch(0.5_0.19_28)] dark:text-[oklch(0.78_0.13_25)]" },
 };
 
 const DOT_TONE: Record<Emphasis, string> = {
@@ -61,7 +61,7 @@ export function StatCard({
   const body = (
     <div
       className={cn(
-        "group/stat relative flex h-full flex-col rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition sm:p-5-[box-shadow,border-color,transform] duration-200",
+        "group/stat relative flex h-full flex-col rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-[box-shadow,border-color,transform] duration-200 sm:p-5",
         featured && cn("overflow-hidden bg-linear-to-br before:absolute before:inset-y-0 before:start-0 before:w-1 before:content-['']", tone.card),
         href && "group-hover/statlink:-translate-y-0.5 group-hover/statlink:shadow-lg",
         href && "group-hover/statlink:border-[color-mix(in_oklch,var(--border),var(--primary)_22%)]",

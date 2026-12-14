@@ -287,7 +287,7 @@ function PaymentForm({ fixedCustomer, billId, onDone }: { fixedCustomer?: string
   if (totalPaisa <= 0) problems.push("Enter the amount received");
   lines.forEach((l) => {
     const options = accountsFor(l.method);
-    if (l.amount > 0 && options.length === 0) problems.push(`No ${l.method === "CASH" ? "cash" : "bank or wallet"} account is set up for ${METHOD_LABELS[l.method]}. Add one under Cash & Bank Accounts.`);
+    if (l.amount > 0 && options.length === 0) problems.push(`No ${l.method === "CASH" ? "cash" : "bank or wallet"} account is set up for ${METHOD_LABELS[l.method]}. Add one on the Cash & Bank Accounts page (/money-accounts).`);
   });
   if (mode === "choose" && chosenPaisa > totalPaisa) problems.push("The amounts for the bills add up to more than the payment");
   if (mode === "choose" && chosenPaisa === 0 && totalPaisa > 0) problems.push("Enter how much goes to each bill, or choose another option");
