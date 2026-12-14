@@ -206,6 +206,32 @@ describe("bills and payments: the owner's three situations", () => {
     expect(paid.body.bill).toMatchObject({ isWalkIn: true, customerName: "Counter customer", paymentState: "PAID" });
   });
 
+  it("combines walk-in bills typed under the same name, and lists khata customers once", async () => {
+    const tag = key().slice(0, 8);
+    const typed = [`Walkin ${tag}`, `walkin ${tag} `, `WALKIN  ${tag}`];
+    for (const walkInName of typed) {
+      const r = await bill(undefined, [{ description: "Nails", amount: 100 }], { walkInName, paidNow: [cash(100)] });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+    }
+    const c = await newCustomer(`Khata ${tag}`);
+    expect((await bill(c.id, [{ description: "Sheet", amount: 500 }])).status).toBe(201);
+    expect((await bill(c.id, [{ description: "Sheet", amount: 700 }])).status).toBe(201);
+
+    const names = await owner.get(`/api/bills/names?q=${tag}`);
+    expect(names.status).toBe(200);
+    const list = names.body.names as Array<{ customerId: string | null; isWalkIn: boolean; name: string; bills: number }>;
+    expect(list).toHaveLength(2);
+    expect(list.find((n) => n.isWalkIn)).toMatchObject({ customerId: null, bills: 3 });
+    expect(list.find((n) => !n.isWalkIn)).toMatchObject({ customerId: c.id, bills: 2 });
+
+    const byName = await owner.get(`/api/bills?limit=100&name=${encodeURIComponent(`walkin ${tag}`)}`);
+    expect(byName.status).toBe(200);
+    expect(byName.body.bills).toHaveLength(3);
+    // A khata customer with the same name is not mixed into walk-in bills
+    const sameAsKhata = await owner.get(`/api/bills?limit=100&name=${encodeURIComponent(`Khata ${tag}`)}`);
+    expect(sameAsKhata.body.bills).toHaveLength(0);
+  });
+
   it("checks quantity × rate against the amount, and needs one or the other", async () => {
     const c = await newCustomer("Line Checks");
     const wrong = await bill(c.id, [{ description: "Sheet", qty: "2", rate: "100", amount: "250" }]);

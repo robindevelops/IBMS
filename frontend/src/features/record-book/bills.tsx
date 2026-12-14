@@ -5,7 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Badge } from "@/components/ui/badge";
-import { BookUser, Ban, Eye, FileText, HandCoins, History, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { BookUser, Ban, Check, ChevronsUpDown, Eye, FileText, HandCoins, History, Pencil, Plus, Printer, Trash2, UserRound, X } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -14,8 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { DataTable, type Column, type FilterDef } from "@/components/shared/data-table";
-import { DateRangePicker, useDateFilter } from "@/components/shared/date-range-picker";
+import { DataTable, type Column, type FilterDef, type SortOption } from "@/components/shared/data-table";
+import { DateRangePicker, makeDateFilter, useDateFilter } from "@/components/shared/date-range-picker";
 import { Field } from "@/components/shared/form-field";
 import { ConfirmationDialog, DetailList, InfoNote, SectionCard } from "@/components/shared/misc";
 import { Money } from "@/components/shared/money";
@@ -89,9 +92,81 @@ export function billColumns({ withCustomer }: { withCustomer: boolean }): Column
   return cols;
 }
 
+/** A person who has bills: a khata customer, or a name typed on walk-in bills (all of them combined). */
+interface BillName {
+  customerId: string | null;
+  isWalkIn: boolean;
+  name: string;
+  bills: number;
+  lastDate: string;
+}
+
+/** Searches every name that appears on a bill, so walk-in buyers (e.g. "Huzaifa") can be picked too. */
+function BillNamePicker({ value, onChange }: { value: BillName | null; onChange: (n: BillName) => void }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const results = useApi<{ names: BillName[] }>(open ? `/bills/names?limit=40${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}` : null);
+  const same = (a: BillName, b: BillName | null) => !!b && a.isWalkIn === b.isWalkIn && (a.customerId ? a.customerId === b.customerId : a.name.trim().toLowerCase() === b.name.trim().toLowerCase());
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button id="bills-customer" type="button" variant="outline" role="combobox" aria-expanded={open} className={cn("w-full justify-between font-normal", !value && "text-muted-foreground")}>
+          <span className="flex min-w-0 items-center gap-2">
+            <UserRound className="size-4 shrink-0 opacity-60" />
+            <span className="truncate">{value ? value.name : tr("All customers")}</span>
+          </span>
+          <ChevronsUpDown className="size-4 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[--radix-popover-trigger-width] min-w-80 p-0" align="start">
+        <Command shouldFilter={false}>
+          <CommandInput placeholder={tr("Name or phone on the bill…")} value={q} onValueChange={setQ} />
+          <CommandList>
+            <CommandEmpty>{tr(results.loading ? "Searching…" : "No bills under this name.")}</CommandEmpty>
+            <CommandGroup heading={tr(q.trim() ? "Matching names" : "Recent names on bills")}>
+              {(results.data?.names ?? []).map((n) => (
+                <CommandItem key={`${n.isWalkIn ? "w" : "c"}:${n.customerId ?? n.name.toLowerCase()}`} value={`${n.customerId ?? ""}|${n.name}`} onSelect={() => { onChange(n); setOpen(false); }}>
+                  <Check className={cn(same(n, value) ? "opacity-100" : "opacity-0")} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{n.name}</span>
+                    <span className="block text-xs text-muted-foreground">{tr(n.isWalkIn ? "Walk-in" : "Khata customer")} · {tr(`Last bill ${formatDate(n.lastDate)}`)}</span>
+                  </span>
+                  <span className="num shrink-0 text-xs text-muted-foreground">{tr(`${n.bills} ${n.bills === 1 ? "bill" : "bills"}`)}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Ready-made orderings for the bills list; clicking a column heading still works too. */
+const BILL_SORTS: SortOption[] = [
+  { value: "latest", label: "Latest bill first", sort: { id: "date", desc: true } },
+  { value: "oldest", label: "Oldest bill first", sort: { id: "date", desc: false } },
+  { value: "amount-high", label: "Biggest bill first", sort: { id: "total", desc: true } },
+  { value: "amount-low", label: "Smallest bill first", sort: { id: "total", desc: false } },
+  { value: "pending-high", label: "Most pending first", sort: { id: "pending", desc: true } },
+  { value: "paid-high", label: "Most paid first", sort: { id: "paid", desc: true } },
+  { value: "number-high", label: "Bill no. high to low", sort: { id: "number", desc: true } },
+  { value: "number-low", label: "Bill no. low to high", sort: { id: "number", desc: false } },
+  { value: "customer-az", label: "Customer A to Z", sort: { id: "customer", desc: false } },
+  { value: "status", label: "Payment status", sort: { id: "state", desc: false } },
+];
+
 export function BillsListView() {
   const [filter, setFilter] = useDateFilter("this_month", todayPK());
-  const state = useApi<{ bills: BillListItem[]; total: number }>(`/bills?from=${filter.range.from}&to=${filter.range.to}&limit=1000`);
+  /** One customer's bills (e.g. everything billed to Imran); null = all customers. */
+  const [customer, setCustomer] = useState<BillName | null>(null);
+  const range = filter.preset === "all" ? "" : `&from=${filter.range.from}&to=${filter.range.to}`;
+  const state = useApi<{ bills: BillListItem[]; total: number }>(`/bills?limit=1000${range}${customer ? (customer.customerId ? `&customerId=${customer.customerId}` : `&name=${encodeURIComponent(customer.name)}`) : ""}`);
+  const pickCustomer = (n: BillName) => {
+    setCustomer(n);
+    // Picking a customer means "show me all their bills", so widen the dates; they can narrow it again.
+    setFilter(makeDateFilter("all", todayPK()));
+  };
   const canBill = useCan("bills.create");
   const filters: FilterDef<BillListItem>[] = [
     { id: "state", label: "Payment", options: (["PAID", "PARTIAL", "PENDING", "CANCELLED"] as PaymentState[]).map((s) => ({ value: s, label: BILL_STATE_LABELS[s] })), predicate: (b, v) => b.paymentState === v },
@@ -104,11 +179,31 @@ export function BillsListView() {
         description={tr("Every customer bill on record, with what has been paid and what is still pending.")}
         actions={
           <>
+            <div className="flex w-full items-center gap-1 sm:w-64">
+              <BillNamePicker value={customer} onChange={pickCustomer} />
+              {customer && (
+                <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0" onClick={() => setCustomer(null)} aria-label={tr("Show all customers")} title={tr("Show all customers")}>
+                  <X />
+                </Button>
+              )}
+            </div>
             <DateRangePicker value={filter} onChange={setFilter} today={todayPK()} />
             {canBill && <Button asChild size="sm" className="h-8"><Link href="/bills/new"><Plus /> {tr("Record a bill")}</Link></Button>}
           </>
         }
       />
+      {customer && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border/80 bg-muted/70 px-4 py-2.5 text-sm">
+          <span className="label-mono">{tr("Customer")}</span>
+          <span className="font-semibold">{customer.name}</span>
+          <Badge variant="outline" className="font-normal">{tr(customer.isWalkIn ? "Walk-in" : "Khata customer")}</Badge>
+          <span className="text-muted-foreground">{tr(customer.isWalkIn ? "All walk-in bills written to this name are shown together. Use Sort to order them." : "Only this customer's bills are shown. Use Sort to order them.")}</span>
+          <span className="ms-auto flex gap-2">
+            {customer.customerId && <Button asChild variant="outline" size="sm" className="h-8"><Link href={`/customers/${customer.customerId}`}><BookUser /> {tr("Open khata")}</Link></Button>}
+            <Button variant="ghost" size="sm" className="h-8" onClick={() => setCustomer(null)}><X /> {tr("Show all customers")}</Button>
+          </span>
+        </div>
+      )}
       <Loaded state={state}>
         {({ bills, total }) => {
           const live = bills.filter((b) => b.status === "POSTED");
@@ -128,15 +223,12 @@ export function BillsListView() {
                 getRowId={(b) => b.id}
                 searchText={(b) => `${b.number} ${b.bookRef ?? ""} ${b.customerName}`}
                 searchPlaceholder={tr("Bill no., book no. or customer…")}
-                filters={filters}
+                filters={customer ? filters.filter((f) => f.id !== "who") : filters}
                 defaultSort={{ id: "date", desc: true }}
-                sortOptions={[
-                  { value: "latest", label: "Latest bill first", sort: { id: "date", desc: true } },
-                  { value: "oldest", label: "Oldest bill first", sort: { id: "date", desc: false } },
-                ]}
+                sortOptions={BILL_SORTS.filter((o) => !customer || o.sort.id !== "customer")}
                 rowHref={(b) => `/bills/${b.id}`}
                 exportFileName="bills"
-                emptyTitle={tr("No bills in this period")}
+                emptyTitle={tr(customer ? "No bills for this customer in this period" : "No bills in this period")}
                 emptyDescription={tr("Record bills from the bill book to see them here.")}
                 emptyAction={canBill ? <Button asChild size="sm"><Link href="/bills/new"><Plus /> {tr("Record a bill")}</Link></Button> : undefined}
                 footer={(r) => {
