@@ -28,6 +28,13 @@ export interface Column<T> {
   hideBelow?: "sm" | "md" | "lg" | "xl";
 }
 
+/** A named ordering shown in the toolbar's "Sort" picker, e.g. Latest first / Oldest first. */
+export interface SortOption {
+  value: string;
+  label: string;
+  sort: { id: string; desc: boolean };
+}
+
 export interface FilterDef<T> {
   id: string;
   label: string;
@@ -53,6 +60,7 @@ export function DataTable<T>({
   searchPlaceholder = "Search…",
   filters = [],
   defaultSort,
+  sortOptions,
   pageSize: initialPageSize = 15,
   rowHref,
   toolbar,
@@ -72,6 +80,8 @@ export function DataTable<T>({
   searchPlaceholder?: string;
   filters?: FilterDef<T>[];
   defaultSort?: { id: string; desc?: boolean };
+  /** Shows a "Sort" picker in the toolbar; it stays in step with the column-header sort. */
+  sortOptions?: SortOption[];
   pageSize?: number;
   rowHref?: (row: T) => string;
   toolbar?: ReactNode;
@@ -161,6 +171,34 @@ export function DataTable<T>({
               }}
             />
           ))}
+          {sortOptions && sortOptions.length > 0 && (
+            <Select
+              value={sortOptions.find((o) => sort?.id === o.sort.id && sort.desc === o.sort.desc)?.value ?? "__column"}
+              onValueChange={(v) => {
+                const o = sortOptions.find((x) => x.value === v);
+                if (o) {
+                  setSort({ ...o.sort });
+                  setPage(0);
+                }
+              }}
+            >
+              <SelectTrigger size="sm" className="min-w-[150px]" aria-label={tr("Sort")}>
+                <ArrowUpDown className="size-3.5 text-muted-foreground" />
+                <span className="text-muted-foreground">{tr("Sort")}:</span>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {sortOptions.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {tr(o.label)}
+                  </SelectItem>
+                ))}
+                <SelectItem value="__column" disabled className="hidden">
+                  {tr("By column")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          )}
           {activeFilterCount > 0 && (
             <Button
               variant="ghost"

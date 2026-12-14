@@ -410,6 +410,7 @@ export class BillsService {
         paymentState: sql<string>`b.payment_state`,
         status: salesInvoices.status,
         isWalkIn: sql<boolean>`(select p.is_walk_in from parties p where p.id = "sales_invoices"."customer_id")`,
+        createdAt: salesInvoices.createdAt,
         totalRows: sql<number>`count(*) over ()`.mapWith(Number),
       })
       .from(salesInvoices)

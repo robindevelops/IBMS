@@ -27,7 +27,7 @@ import { fromPaisa, lineAmountPaisa, rs, sumRs, toAmount } from "@/lib/api/money
 import { useCan } from "@/lib/api/session";
 import { refreshAll, useApi } from "@/lib/api/use-api";
 import { METHOD_ACCOUNT_KINDS, METHOD_LABELS, PAYMENT_METHODS, productLabel, type Product, type Bill, type BillListItem, type BillRevision, type MoneyAccount, type PaymentMethod, type PaymentState } from "@/lib/api/types";
-import { formatDate } from "@/lib/domain/format";
+import { formatDate, formatTime } from "@/lib/domain/format";
 import { BILL_STATE_LABELS, BillStateBadge, Loaded, NotFound, displayPhone, isRecordId, todayPK, useIdempotencyKey } from "./common";
 import { CustomerPicker, RecordPaymentDialog } from "./payments";
 import { BillPaper } from "./print/bill-print-view";
@@ -45,13 +45,25 @@ export function billColumns({ withCustomer }: { withCustomer: boolean }): Column
         <div>
           <span className="num font-medium text-primary">{tr(b.number)}</span>
           {b.bookRef && <div className="text-xs text-muted-foreground">{tr("Book no.")} {tr(b.bookRef)}</div>}
-          <div className="text-xs text-muted-foreground xl:hidden">{tr(formatDate(b.date))}</div>
+          <div className="num text-xs text-muted-foreground xl:hidden">{tr(formatDate(b.date))}{formatTime(b.createdAt) && ` · ${formatTime(b.createdAt)}`}</div>
         </div>
       ),
       sortValue: (b) => b.number,
       exportValue: (b) => (b.bookRef ? `${b.number} (book ${b.bookRef})` : b.number),
     },
-    { id: "date", header: "Date", cell: (b) => <span className="num">{tr(formatDate(b.date))}</span>, sortValue: (b) => `${b.date}${b.number}`, exportValue: (b) => b.date, hideBelow: "xl" },
+    {
+      id: "date",
+      header: "Date",
+      cell: (b) => (
+        <div>
+          <span className="num">{tr(formatDate(b.date))}</span>
+          {formatTime(b.createdAt) && <div className="num text-xs text-muted-foreground">{formatTime(b.createdAt)}</div>}
+        </div>
+      ),
+      sortValue: (b) => `${b.date}|${b.createdAt ?? ""}|${b.number}`,
+      exportValue: (b) => (formatTime(b.createdAt) ? `${b.date} ${formatTime(b.createdAt)}` : b.date),
+      hideBelow: "xl",
+    },
   ];
   if (withCustomer)
     cols.push({
@@ -118,6 +130,10 @@ export function BillsListView() {
                 searchPlaceholder={tr("Bill no., book no. or customer…")}
                 filters={filters}
                 defaultSort={{ id: "date", desc: true }}
+                sortOptions={[
+                  { value: "latest", label: "Latest bill first", sort: { id: "date", desc: true } },
+                  { value: "oldest", label: "Oldest bill first", sort: { id: "date", desc: false } },
+                ]}
                 rowHref={(b) => `/bills/${b.id}`}
                 exportFileName="bills"
                 emptyTitle={tr("No bills in this period")}

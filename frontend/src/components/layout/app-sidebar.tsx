@@ -38,10 +38,10 @@ export function AppSidebar() {
   const side = useLanguage() === "ur" ? "right" : "left";
   return (
     <Sidebar collapsible="icon" side={side}>
-      <SidebarHeader className="h-16 justify-center px-4 py-0">
-        <Link href="/" className="flex items-center group-data-[collapsible=icon]:justify-center" aria-label={tr("Ittehad — Dashboard")}>
-          <span className="group-data-[collapsible=icon]:hidden">
-            <BrandLockup />
+      <SidebarHeader className="min-h-16 justify-center px-3 py-3 group-data-[collapsible=icon]:px-2">
+        <Link href="/" className="flex items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:justify-center" aria-label={tr("Ittehad — Dashboard")}>
+          <span className="w-full transition-opacity hover:opacity-90 group-data-[collapsible=icon]:hidden">
+            <BrandLockup framed />
           </span>
           <BrandMark className="hidden size-7 group-data-[collapsible=icon]:block" />
         </Link>

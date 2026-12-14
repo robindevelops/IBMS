@@ -56,6 +56,14 @@ export function formatDate(date: ISODate | null | undefined): string {
   return `${d} ${MONTHS[Number(m) - 1]} ${y}`;
 }
 
+/** Moment a record was entered (ISO or Postgres timestamp) → shop time, e.g. "3:11 pm". Empty if missing. */
+export function formatTime(timestamp: string | null | undefined): string {
+  if (!timestamp) return "";
+  const d = new Date(timestamp.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00"));
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-PK", { timeZone: "Asia/Karachi", hour: "numeric", minute: "2-digit" }).format(d).toLowerCase();
+}
+
 export const UNIT_LABELS: Record<UnitCode, string> = {
   SHEET: "Sheet",
   PCS: "Pcs",

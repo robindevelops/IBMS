@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n/core";
 
 /** Colours of the Ittehad logo supplied by the owner (13 Dec 2026). */
 const NAVY = "#353a7c";
@@ -78,12 +79,24 @@ export function BrandMark({ className }: { className?: string }) {
   );
 }
 
-export function BrandLockup({ compact = false }: { compact?: boolean }) {
+export function BrandLockup({ compact = false, framed = false }: { compact?: boolean; framed?: boolean }) {
   if (compact) return <BrandMark className="size-8 shrink-0" />;
+  if (framed)
+    return (
+      <div className="w-full rounded-xl border border-border/80 bg-muted/70 p-1">
+        <div className="flex items-center justify-center rounded-lg border border-border/70 bg-card px-3 py-2.5 shadow-xs">
+          <IttehadLogo className="h-9 w-auto shrink-0" />
+        </div>
+        <div className="flex items-center justify-between gap-2 px-2 pt-1.5 pb-0.5">
+          <span className="label-mono truncate text-[10.5px]">{tr("Iron & Hardware Store")}</span>
+          <span className="label-mono shrink-0 text-[10.5px] text-foreground/60">{tr("BMS")}</span>
+        </div>
+      </div>
+    );
   return (
-    <div className="flex min-w-0 flex-col items-start gap-0.5">
+    <div className="flex min-w-0 flex-col items-start gap-1">
       <IttehadLogo className="h-10 w-auto shrink-0" />
-      <div className="truncate ps-1 text-[11px] text-muted-foreground">Business Management System</div>
+      <div className="label-mono truncate ps-1 text-[10.5px]">{tr("Business Management System")}</div>
     </div>
   );
 }
