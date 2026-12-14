@@ -28,6 +28,7 @@ import { formatDate } from "@/lib/domain/format";
 import { Loaded, NotFound, PARTY_LABELS, displayPhone, isRecordId, todayPK } from "./common";
 import { billColumns } from "./bills";
 import { paymentColumns, RecordPaymentDialog } from "./payments";
+import { tr } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ list */
 
@@ -37,12 +38,12 @@ export function CustomersListView() {
   return (
     <>
       <PageHeader
-        title="Customer Khata"
-        description="Every customer's account: what we billed, what they paid and what they still owe. Open a customer to see their full khata."
+        title={tr("Customer Khata")}
+        description={tr("Every customer's account: what we billed, what they paid and what they still owe. Open a customer to see their full khata.")}
         actions={
           canManage && (
             <Button asChild size="sm" className="h-8">
-              <Link href="/customers/new"><Plus /> Add customer</Link>
+              <Link href="/customers/new"><Plus /> {tr("Add customer")}</Link>
             </Button>
           )
         }
@@ -58,19 +59,19 @@ export function CustomersListView() {
               header: "Customer",
               cell: (c) => (
                 <div>
-                  <div className="font-medium">{c.businessName || c.name}</div>
-                  <div className="text-xs text-muted-foreground">{c.code}{c.businessName ? ` · ${c.name}` : ""}</div>
+                  <div className="font-medium">{tr(c.businessName || c.name)}</div>
+                  <div className="text-xs text-muted-foreground">{tr(c.code)}{tr(c.businessName ? ` · ${c.name}` : "")}</div>
                 </div>
               ),
               sortValue: (c) => c.businessName || c.name,
             },
-            { id: "phone", header: "Phone", cell: (c) => <span className="num text-xs">{displayPhone(c.phone)}</span>, sortValue: (c) => c.phone ?? "", hideBelow: "xl" },
+            { id: "phone", header: "Phone", cell: (c) => <span className="num text-xs">{tr(displayPhone(c.phone))}</span>, sortValue: (c) => c.phone ?? "", hideBelow: "xl" },
             { id: "city", header: "City", cell: (c) => c.city ?? "—", sortValue: (c) => c.city ?? "", hideBelow: "xl" },
             { id: "billed", header: "Total billed", cell: (c) => <Money value={rs(c.billed)} decimals={0} hideZero />, sortValue: (c) => rs(c.billed), align: "right" },
             { id: "received", header: "Received", cell: (c) => <Money value={rs(c.received)} decimals={0} hideZero className="text-success" />, sortValue: (c) => rs(c.received), align: "right" },
             { id: "limit", header: "Credit limit", cell: (c) => <Money value={rs(c.creditLimit)} decimals={0} hideZero />, sortValue: (c) => rs(c.creditLimit), align: "right" },
             { id: "balance", header: "Balance due", cell: (c) => <Balance value={rs(c.balance)} />, sortValue: (c) => rs(c.balance), align: "right" },
-            { id: "last", header: "Last activity", cell: (c) => <span className="text-xs">{formatDate(c.lastActivity)}</span>, sortValue: (c) => c.lastActivity ?? "", hideBelow: "xl" },
+            { id: "last", header: "Last activity", cell: (c) => <span className="text-xs">{tr(formatDate(c.lastActivity))}</span>, sortValue: (c) => c.lastActivity ?? "", hideBelow: "xl" },
             { id: "status", header: "Status", cell: (c) => <StatusBadge status={c.isActive ? "ACTIVE" : "INACTIVE"} />, sortValue: (c) => (c.isActive ? 1 : 0) },
           ];
           const filters: FilterDef<CustomerListItem>[] = [
@@ -81,27 +82,27 @@ export function CustomersListView() {
           return (
             <>
               <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <StatCard label="Customers" value={customers.length} hint={`${customers.filter((c) => c.isActive).length} active`} />
-                <StatCard label="They owe us" emphasis="danger" value={<Money value={sumRs(owing, (c) => c.balance)} decimals={0} />} hint={`${owing.length} customers`} href="/customers/outstanding" />
-                <StatCard label="Advances we hold" emphasis="success" value={<Money value={-sumRs(advance, (c) => c.balance)} decimals={0} />} hint={`${advance.length} customers paid ahead`} />
-                <StatCard label="Over credit limit" value={overLimit.length} hint="Customers above their limit" />
+                <StatCard label={tr("Customers")} value={customers.length} hint={tr(`${customers.filter((c) => c.isActive).length} active`)} />
+                <StatCard label={tr("They owe us")} emphasis="danger" value={<Money value={sumRs(owing, (c) => c.balance)} decimals={0} />} hint={tr(`${owing.length} customers`)} href="/customers/outstanding" />
+                <StatCard label={tr("Advances we hold")} emphasis="success" value={<Money value={-sumRs(advance, (c) => c.balance)} decimals={0} />} hint={tr(`${advance.length} customers paid ahead`)} />
+                <StatCard label={tr("Over credit limit")} value={overLimit.length} hint={tr("Customers above their limit")} />
               </div>
-              {total > customers.length && <InfoNote className="mb-3">Showing the first {customers.length} of {total} customers. Use search in the header to find others.</InfoNote>}
+              {total > customers.length && <InfoNote className="mb-3">{tr("Showing the first")} {customers.length} {tr("of")} {total} {tr("customers. Use search in the header to find others.")}</InfoNote>}
               <DataTable
                 data={customers}
                 columns={columns}
                 getRowId={(c) => c.id}
                 searchText={(c) => `${c.businessName ?? ""} ${c.name} ${c.phone ?? ""} ${displayPhone(c.phone)} ${c.code} ${c.city ?? ""}`}
-                searchPlaceholder="Search name, phone, code or city…"
+                searchPlaceholder={tr("Search name, phone, code or city…")}
                 filters={filters}
                 defaultSort={{ id: "balance", desc: true }}
                 rowHref={(c) => `/customers/${c.id}`}
                 exportFileName="customers"
-                emptyTitle="No customers yet"
-                emptyDescription="Add your khata customers to start recording their bills and payments."
-                emptyAction={canManage ? <Button asChild size="sm"><Link href="/customers/new"><Plus /> Add customer</Link></Button> : undefined}
+                emptyTitle={tr("No customers yet")}
+                emptyDescription={tr("Add your khata customers to start recording their bills and payments.")}
+                emptyAction={canManage ? <Button asChild size="sm"><Link href="/customers/new"><Plus /> {tr("Add customer")}</Link></Button> : undefined}
                 footer={(rows) => ({
-                  name: <span className="text-xs">{rows.length} customers</span>,
+                  name: <span className="text-xs">{rows.length} {tr("customers")}</span>,
                   billed: <Money value={sumRs(rows, (c) => c.billed)} decimals={0} />,
                   received: <Money value={sumRs(rows, (c) => c.received)} decimals={0} />,
                   balance: <Money value={sumRs(rows, (c) => c.balance)} className="font-semibold" />,
@@ -119,7 +120,7 @@ function Balance({ value }: { value: number }) {
   return (
     <div>
       <Money value={value} className={value > 0 ? "font-semibold text-destructive" : value < 0 ? "font-medium text-success" : "text-muted-foreground"} />
-      {value < 0 && <div className="text-[11px] text-success">advance</div>}
+      {value < 0 && <div className="text-[11px] text-success">{tr("advance")}</div>}
     </div>
   );
 }
@@ -131,26 +132,26 @@ export function CustomerOutstandingView() {
   const state = useApi<{ customers: CustomerListItem[] }>("/customers?balance=owes&limit=1000");
   return (
     <>
-      <PageHeader title="Who Owes Us" breadcrumbs={[{ label: "Customer Khata", href: "/customers" }, { label: "Who owes us" }]} description="Customers with a balance due, largest first. Open a customer to see which bills are still pending." />
+      <PageHeader title={tr("Who Owes Us")} breadcrumbs={[{ label: "Customer Khata", href: "/customers" }, { label: "Who owes us" }]} description={tr("Customers with a balance due, largest first. Open a customer to see which bills are still pending.")} />
       <Loaded state={state}>
         {({ customers }) => {
           const total = sumRs(customers, (c) => c.balance);
           const columns: Column<CustomerListItem>[] = [
-            { id: "name", header: "Customer", cell: (c) => <div><div className="font-medium">{c.businessName || c.name}</div><div className="text-xs text-muted-foreground">{c.code}</div></div>, sortValue: (c) => c.businessName || c.name },
-            { id: "phone", header: "Phone", cell: (c) => <span className="num text-xs">{displayPhone(c.phone)}</span>, hideBelow: "xl" },
-            { id: "last", header: "Last activity", cell: (c) => <span className="text-xs">{formatDate(c.lastActivity)}</span>, sortValue: (c) => c.lastActivity ?? "", hideBelow: "lg" },
+            { id: "name", header: "Customer", cell: (c) => <div><div className="font-medium">{tr(c.businessName || c.name)}</div><div className="text-xs text-muted-foreground">{tr(c.code)}</div></div>, sortValue: (c) => c.businessName || c.name },
+            { id: "phone", header: "Phone", cell: (c) => <span className="num text-xs">{tr(displayPhone(c.phone))}</span>, hideBelow: "xl" },
+            { id: "last", header: "Last activity", cell: (c) => <span className="text-xs">{tr(formatDate(c.lastActivity))}</span>, sortValue: (c) => c.lastActivity ?? "", hideBelow: "lg" },
             { id: "balance", header: "Balance due", cell: (c) => <Money value={rs(c.balance)} className="font-semibold text-destructive" />, sortValue: (c) => rs(c.balance), align: "right" },
-            { id: "share", header: "Share", cell: (c) => <span className="num text-xs text-muted-foreground">{total ? ((rs(c.balance) / total) * 100).toFixed(1) : "0"}%</span>, align: "right", hideBelow: "md" },
-            { id: "act", header: "", cell: (c) => <RecordPaymentDialog customerId={c.id} trigger={<Button size="sm" variant="outline" className="h-7"><HandCoins /> Receive</Button>} />, align: "right" },
+            { id: "share", header: "Share", cell: (c) => <span className="num text-xs text-muted-foreground">{tr(total ? ((rs(c.balance) / total) * 100).toFixed(1) : "0")}%</span>, align: "right", hideBelow: "md" },
+            { id: "act", header: "", cell: (c) => <RecordPaymentDialog customerId={c.id} trigger={<Button size="sm" variant="outline" className="h-7"><HandCoins /> {tr("Receive")}</Button>} />, align: "right" },
           ];
           return (
             <>
               <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <StatCard label="Total due from customers" emphasis="danger" value={<Money value={total} decimals={0} />} hint={`${customers.length} customers`} featured={total > 0} />
-                <StatCard label="Largest balance" value={<Money value={customers.length ? Math.max(...customers.map((c) => rs(c.balance))) : 0} decimals={0} />} hint={customers[0] ? customers[0].businessName || customers[0].name : "—"} />
+                <StatCard label={tr("Total due from customers")} emphasis="danger" value={<Money value={total} decimals={0} />} hint={tr(`${customers.length} customers`)} featured={total > 0} />
+                <StatCard label={tr("Largest balance")} value={<Money value={customers.length ? Math.max(...customers.map((c) => rs(c.balance))) : 0} decimals={0} />} hint={tr(customers[0] ? customers[0].businessName || customers[0].name : "—")} />
               </div>
-              <InfoNote className="mb-4">Advances (customers who paid ahead) are not listed here. Ageing by 30/60/90 days will come with the reports module.</InfoNote>
-              <DataTable data={customers} columns={columns} getRowId={(c) => c.id} searchText={(c) => `${c.businessName ?? ""} ${c.name} ${c.code} ${displayPhone(c.phone)}`} defaultSort={{ id: "balance", desc: true }} rowHref={(c) => `/customers/${c.id}`} exportFileName="who-owes-us" emptyTitle="Nobody owes us anything" />
+              <InfoNote className="mb-4">{tr("Advances (customers who paid ahead) are not listed here. Ageing by 30/60/90 days will come with the reports module.")}</InfoNote>
+              <DataTable data={customers} columns={columns} getRowId={(c) => c.id} searchText={(c) => `${c.businessName ?? ""} ${c.name} ${c.code} ${displayPhone(c.phone)}`} defaultSort={{ id: "balance", desc: true }} rowHref={(c) => `/customers/${c.id}`} exportFileName="who-owes-us" emptyTitle={tr("Nobody owes us anything")} />
             </>
           );
         }}
@@ -183,7 +184,7 @@ interface FormState {
 export function NewCustomerView() {
   return (
     <>
-      <PageHeader title="Add Customer" breadcrumbs={[{ label: "Customer Khata", href: "/customers" }, { label: "Add" }]} description="Opens a khata for a customer who buys on credit. Walk-in cash customers don't need one." />
+      <PageHeader title={tr("Add Customer")} breadcrumbs={[{ label: "Customer Khata", href: "/customers" }, { label: "Add" }]} description={tr("Opens a khata for a customer who buys on credit. Walk-in cash customers don't need one.")} />
       <CustomerForm />
     </>
   );
@@ -191,12 +192,12 @@ export function NewCustomerView() {
 
 export function EditCustomerView({ id }: { id: string }) {
   const state = useApi<{ customer: Customer }>(isRecordId(id) ? `/customers/${id}` : null);
-  if (!isRecordId(id)) return <NotFound entity="Customer" backHref="/customers" />;
+  if (!isRecordId(id)) return <NotFound entity={tr("Customer")} backHref="/customers" />;
   return (
-    <Loaded state={state} entity="Customer" backHref="/customers">
+    <Loaded state={state} entity={tr("Customer")} backHref="/customers">
       {({ customer }) => (
         <>
-          <PageHeader title={`Edit ${customer.businessName || customer.name}`} breadcrumbs={[{ label: "Customer Khata", href: "/customers" }, { label: customer.code, href: `/customers/${customer.id}` }, { label: "Edit" }]} />
+          <PageHeader title={tr(`Edit ${customer.businessName || customer.name}`)} breadcrumbs={[{ label: "Customer Khata", href: "/customers" }, { label: customer.code, href: `/customers/${customer.id}` }, { label: "Edit" }]} />
           <CustomerForm key={`${customer.id}-${customer.version}`} customer={customer} />
         </>
       )}
@@ -260,7 +261,7 @@ function CustomerForm({ customer }: { customer?: Customer }) {
       if (isEdit && customer) {
         await api(`/customers/${customer.id}`, { method: "PATCH", body: { ...body, version: customer.version, isActive: v.isActive } });
         refreshAll();
-        toast.success("Customer updated");
+        toast.success(tr("Customer updated"));
         router.push(`/customers/${customer.id}`);
       } else {
         const r = await api<{ customer: Customer }>("/customers", { method: "POST", body: { ...body, confirmDuplicatePhone } });
@@ -268,11 +269,11 @@ function CustomerForm({ customer }: { customer?: Customer }) {
           try {
             await api(`/customers/${r.customer.id}/opening-balance`, { method: "POST", body: { amount: toAmount(v.openingBalance), asOf: v.openingAsOf } });
           } catch (e) {
-            toast.error("Customer saved, but the opening balance was not", { description: `${errorMessage(e)} You can add it from the customer's page.` });
+            toast.error(tr("Customer saved, but the opening balance was not"), { description: `${errorMessage(e)} You can add it from the customer's page.` });
           }
         }
         refreshAll();
-        toast.success("Customer added", { description: `${r.customer.code} · ${r.customer.businessName || r.customer.name}` });
+        toast.success(tr("Customer added"), { description: `${r.customer.code} · ${r.customer.businessName || r.customer.name}` });
         router.push(`/customers/${r.customer.id}`);
       }
     } catch (e) {
@@ -297,67 +298,67 @@ function CustomerForm({ customer }: { customer?: Customer }) {
       noValidate
       className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]"
     >
-      <SectionCard title="Customer details">
+      <SectionCard title={tr("Customer details")}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Field label="Customer name" htmlFor="c-name" required error={errors.name}>
+          <Field label={tr("Customer name")} htmlFor="c-name" required error={errors.name}>
             <Input id="c-name" value={v.name} onChange={(e) => set("name", e.target.value)} autoFocus={!isEdit} />
           </Field>
-          <Field label="Business / shop name" htmlFor="c-biz" hint="Optional">
+          <Field label={tr("Business / shop name")} htmlFor="c-biz" hint={tr("Optional")}>
             <Input id="c-biz" value={v.businessName} onChange={(e) => set("businessName", e.target.value)} />
           </Field>
-          <Field label="Mobile number" htmlFor="c-phone" error={errors.phone}>
+          <Field label={tr("Mobile number")} htmlFor="c-phone" error={errors.phone}>
             <Input id="c-phone" inputMode="tel" placeholder="0300-1234567" value={v.phone} onChange={(e) => { set("phone", e.target.value); setDuplicate(null); }} />
           </Field>
-          <Field label="Customer type" htmlFor="c-type">
+          <Field label={tr("Customer type")} htmlFor="c-type">
             <Select value={v.partyType} onValueChange={(t) => set("partyType", t as PartyType)}>
               <SelectTrigger id="c-type" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>{TYPES.map((t) => <SelectItem key={t} value={t}>{PARTY_LABELS[t]}</SelectItem>)}</SelectContent>
+              <SelectContent>{TYPES.map((t) => <SelectItem key={t} value={t}>{tr(PARTY_LABELS[t])}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
           {duplicate && (
             <InfoNote tone="warning" className="md:col-span-2">
-              This number is already used by{" "}
+              {tr("This number is already used by")}{tr(" ")}
               {duplicate.map((d, i) => (
-                <span key={d.id}>{i > 0 && ", "}<Link className="font-medium underline" href={`/customers/${d.id}`}>{d.name} ({d.code})</Link></span>
+                <span key={d.id}>{i > 0 && ", "}<Link className="font-medium underline" href={`/customers/${d.id}`}>{tr(d.name)} ({tr(d.code)})</Link></span>
               ))}
-              . Make sure this isn&apos;t the same customer.{" "}
-              <Button type="button" size="sm" variant="outline" className="ms-1 h-7" disabled={busy} onClick={() => void save(true)}>Save as a separate customer</Button>
+              {tr(". Make sure this isn't the same customer.")}{tr(" ")}
+              <Button type="button" size="sm" variant="outline" className="ms-1 h-7" disabled={busy} onClick={() => void save(true)}>{tr("Save as a separate customer")}</Button>
             </InfoNote>
           )}
-          <Field label="City" htmlFor="c-city">
+          <Field label={tr("City")} htmlFor="c-city">
             <Input id="c-city" value={v.city} onChange={(e) => set("city", e.target.value)} />
           </Field>
-          <Field label="Address" htmlFor="c-addr">
+          <Field label={tr("Address")} htmlFor="c-addr">
             <Input id="c-addr" value={v.address} onChange={(e) => set("address", e.target.value)} />
           </Field>
-          <Field label="CNIC" htmlFor="c-cnic" error={errors.cnic} hint={isEdit ? (customer?.cnic ? `On file: ${customer.cnic}. Leave empty to keep it.` : "Optional") : "Optional. Shown masked after saving."}>
+          <Field label={tr("CNIC")} htmlFor="c-cnic" error={errors.cnic} hint={tr(isEdit ? (customer?.cnic ? `On file: ${customer.cnic}. Leave empty to keep it.` : "Optional") : "Optional. Shown masked after saving.")}>
             <Input id="c-cnic" placeholder="12345-1234567-1" value={v.cnic} onChange={(e) => set("cnic", e.target.value)} />
           </Field>
-          <Field label="NTN" htmlFor="c-ntn">
+          <Field label={tr("NTN")} htmlFor="c-ntn">
             <Input id="c-ntn" value={v.ntn} onChange={(e) => set("ntn", e.target.value)} />
           </Field>
-          <Field label="Notes" htmlFor="c-notes" className="md:col-span-2">
+          <Field label={tr("Notes")} htmlFor="c-notes" className="md:col-span-2">
             <Textarea id="c-notes" rows={2} value={v.notes} onChange={(e) => set("notes", e.target.value)} />
           </Field>
         </div>
       </SectionCard>
 
       <div className="space-y-4 xl:sticky xl:top-20">
-        <SectionCard title="Credit (khata)">
+        <SectionCard title={tr("Credit (khata)")}>
           <div className="space-y-3">
-            <Field label="Credit limit (Rs)" htmlFor="c-limit" hint="0 = no limit set.">
+            <Field label={tr("Credit limit (Rs)")} htmlFor="c-limit" hint={tr("0 = no limit set.")}>
               <NumberInput id="c-limit" value={v.creditLimit} onValueChange={(n) => set("creditLimit", n)} />
             </Field>
-            <Field label="Payment terms (days)" htmlFor="c-terms">
+            <Field label={tr("Payment terms (days)")} htmlFor="c-terms">
               <NumberInput id="c-terms" value={v.paymentTermsDays} onValueChange={(n) => set("paymentTermsDays", Math.min(365, Math.trunc(n)))} decimals={0} />
             </Field>
             {!isEdit && canOpening && (
               <>
-                <Field label="Opening balance from the paper khata (Rs)" htmlFor="c-open" hint="What the customer already owed on that date. Use a minus sign for an advance. Leave 0 for a new customer.">
+                <Field label={tr("Opening balance from the paper khata (Rs)")} htmlFor="c-open" hint={tr("What the customer already owed on that date. Use a minus sign for an advance. Leave 0 for a new customer.")}>
                   <NumberInput id="c-open" value={v.openingBalance} onValueChange={(n) => set("openingBalance", n)} allowNegative />
                 </Field>
                 {v.openingBalance !== 0 && (
-                  <Field label="Balance as of" htmlFor="c-open-date" error={errors.openingAsOf}>
+                  <Field label={tr("Balance as of")} htmlFor="c-open-date" error={errors.openingAsOf}>
                     <Input id="c-open-date" type="date" max={todayPK()} value={v.openingAsOf} onChange={(e) => set("openingAsOf", e.target.value)} />
                   </Field>
                 )}
@@ -366,15 +367,15 @@ function CustomerForm({ customer }: { customer?: Customer }) {
             {isEdit && (
               <>
                 <div className="rounded-md border bg-muted/40 px-3 py-2 text-xs">
-                  Current balance: <strong className="num">Rs {rs(customer!.balance).toLocaleString("en-US", { minimumFractionDigits: 2 })}</strong>
-                  <p className="mt-0.5 text-muted-foreground">The balance comes from bills and payments and can&apos;t be edited here.</p>
+                  {tr("Current balance:")} <strong className="num">{tr("Rs")} {tr(rs(customer!.balance).toLocaleString("en-US", { minimumFractionDigits: 2 }))}</strong>
+                  <p className="mt-0.5 text-muted-foreground">{tr("The balance comes from bills and payments and can't be edited here.")}</p>
                 </div>
-                <Field label="Account status" htmlFor="c-status">
+                <Field label={tr("Account status")} htmlFor="c-status">
                   <Select value={v.isActive ? "1" : "0"} onValueChange={(x) => set("isActive", x === "1")}>
                     <SelectTrigger id="c-status" className="w-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="1">Active</SelectItem>
-                      <SelectItem value="0">Inactive (no new bills or payments)</SelectItem>
+                      <SelectItem value="1">{tr("Active")}</SelectItem>
+                      <SelectItem value="0">{tr("Inactive (no new bills or payments)")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>
@@ -383,12 +384,12 @@ function CustomerForm({ customer }: { customer?: Customer }) {
           </div>
         </SectionCard>
         <div className="flex gap-2">
-          <Button type="submit" className="flex-1" disabled={busy}>{isEdit ? "Save changes" : "Add customer"}</Button>
+          <Button type="submit" className="flex-1" disabled={busy}>{tr(isEdit ? "Save changes" : "Add customer")}</Button>
           <Button type="button" variant="outline" asChild>
-            <Link href={isEdit && customer ? `/customers/${customer.id}` : "/customers"}>Cancel</Link>
+            <Link href={isEdit && customer ? `/customers/${customer.id}` : "/customers"}>{tr("Cancel")}</Link>
           </Button>
         </div>
-        {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
+        {errors.form && <p role="alert" className="text-sm text-destructive">{tr(errors.form)}</p>}
       </div>
     </form>
   );
@@ -416,31 +417,31 @@ export function CustomerDetailView({ id }: { id: string }) {
   const canBill = useCan("bills.create");
   const canPay = useCan("payments.create");
   const canOpening = useCan("customers.opening_balance");
-  if (!valid) return <NotFound entity="Customer" backHref="/customers" />;
+  if (!valid) return <NotFound entity={tr("Customer")} backHref="/customers" />;
 
   return (
-    <Loaded state={khata} entity="Customer" backHref="/customers">
+    <Loaded state={khata} entity={tr("Customer")} backHref="/customers">
       {({ customer, summary, entries }) => {
         const balance = rs(summary.balance);
         const opening = rs(summary.opening);
         const hasOpening = entries.some((e) => e.type === "OPENING");
         const title = customer.businessName || customer.name;
         const entryColumns: Column<KhataEntry>[] = [
-          { id: "date", header: "Date", cell: (e) => <span className="num">{formatDate(e.date)}</span> },
+          { id: "date", header: "Date", cell: (e) => <span className="num">{tr(formatDate(e.date))}</span> },
           {
             id: "what",
             header: "Details",
             cell: (e) => (
               <div>
                 <div className="font-medium">
-                  {ENTRY_LABELS[e.type]}{" "}
+                  {tr(ENTRY_LABELS[e.type])}{tr(" ")}
                   {e.documentNumber && (
                     <Link className="num text-primary hover:underline" href={e.type.startsWith("SALES_INVOICE") ? `/bills/${e.sourceId}` : `/sales/payments/${e.sourceId}`}>
-                      {e.documentNumber}
+                      {tr(e.documentNumber)}
                     </Link>
                   )}
                 </div>
-                {e.description && <div className="line-clamp-1 text-xs text-muted-foreground">{e.description}</div>}
+                {e.description && <div className="line-clamp-1 text-xs text-muted-foreground">{tr(e.description)}</div>}
               </div>
             ),
           },
@@ -451,62 +452,62 @@ export function CustomerDetailView({ id }: { id: string }) {
         return (
           <>
             <PageHeader
-              title={title}
+              title={tr(title)}
               breadcrumbs={[{ label: "Customer Khata", href: "/customers" }, { label: customer.code }]}
-              description={[customer.businessName ? customer.name : null, displayPhone(customer.phone) !== "—" ? displayPhone(customer.phone) : null, customer.city].filter(Boolean).join(" · ") || undefined}
+              description={tr([customer.businessName ? customer.name : null, displayPhone(customer.phone) !== "—" ? displayPhone(customer.phone) : null, customer.city].filter(Boolean).join(" · ") || undefined)}
               meta={!customer.isActive ? <StatusBadge status="INACTIVE" /> : undefined}
               actions={
                 <>
                   {canManage && (
                     <Button asChild variant="outline" size="sm" className="h-8">
-                      <Link href={`/customers/${customer.id}/edit`}><Pencil /> Edit</Link>
+                      <Link href={`/customers/${customer.id}/edit`}><Pencil /> {tr("Edit")}</Link>
                     </Button>
                   )}
                   {canOpening && !hasOpening && <OpeningBalanceDialog customer={customer} />}
-                  {canPay && customer.isActive && <RecordPaymentDialog customerId={customer.id} trigger={<Button variant="outline" size="sm" className="h-8"><HandCoins /> Record payment</Button>} />}
+                  {canPay && customer.isActive && <RecordPaymentDialog customerId={customer.id} trigger={<Button variant="outline" size="sm" className="h-8"><HandCoins /> {tr("Record payment")}</Button>} />}
                   {canBill && customer.isActive && (
                     <Button asChild size="sm" className="h-8">
-                      <Link href={`/bills/new?customer=${customer.id}`}><FileText /> Record a bill</Link>
+                      <Link href={`/bills/new?customer=${customer.id}`}><FileText /> {tr("Record a bill")}</Link>
                     </Button>
                   )}
                 </>
               }
             />
             <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard label={balance < 0 ? "Advance we hold" : "Balance due"} emphasis={balance > 0 ? "danger" : "success"} featured={balance > 0} value={<Money value={Math.abs(balance)} />} hint={balance > 0 ? "What this customer owes us" : balance < 0 ? "Paid ahead; used against future bills" : "Nothing owed"} />
-              <StatCard label="Total billed" value={<Money value={rs(summary.billed)} decimals={0} />} hint={`${summary.billCount} bills`} />
-              <StatCard label="Total received" emphasis="success" value={<Money value={rs(summary.received)} decimals={0} />} hint="All payments, net of reversals" />
-              <StatCard label="Bills not fully paid" emphasis="warning" value={summary.openBills} hint={<><Money value={rs(summary.pendingOnBills)} decimals={0} /> pending on them</>} />
+              <StatCard label={tr(balance < 0 ? "Advance we hold" : "Balance due")} emphasis={balance > 0 ? "danger" : "success"} featured={balance > 0} value={<Money value={Math.abs(balance)} />} hint={tr(balance > 0 ? "What this customer owes us" : balance < 0 ? "Paid ahead; used against future bills" : "Nothing owed")} />
+              <StatCard label={tr("Total billed")} value={<Money value={rs(summary.billed)} decimals={0} />} hint={tr(`${summary.billCount} bills`)} />
+              <StatCard label={tr("Total received")} emphasis="success" value={<Money value={rs(summary.received)} decimals={0} />} hint={tr("All payments, net of reversals")} />
+              <StatCard label={tr("Bills not fully paid")} emphasis="warning" value={summary.openBills} hint={<><Money value={rs(summary.pendingOnBills)} decimals={0} /> {tr("pending on them")}</>} />
             </div>
             <div className="mb-4 rounded-xl border bg-card px-4 py-3 text-sm">
-              <span className="text-muted-foreground">How the balance adds up: </span>
+              <span className="text-muted-foreground">{tr("How the balance adds up:")} </span>
               <span className="num">
-                {opening !== 0 && <>opening <Money value={opening} /> + </>}billed <Money value={rs(summary.billed)} /> − received <Money value={rs(summary.received)} /> = <strong><Money value={balance} /></strong>
+                {opening !== 0 && <>{tr("opening")} <Money value={opening} /> + </>}{tr("billed")} <Money value={rs(summary.billed)} /> {tr("− received")} <Money value={rs(summary.received)} /> = <strong><Money value={balance} /></strong>
               </span>
-              {rs(customer.creditLimit) > 0 && <span className="ms-2 text-xs text-muted-foreground">(credit limit <Money value={rs(customer.creditLimit)} decimals={0} />{balance > rs(customer.creditLimit) && <span className="font-medium text-destructive">, over the limit</span>})</span>}
+              {rs(customer.creditLimit) > 0 && <span className="ms-2 text-xs text-muted-foreground">{tr("(credit limit")} <Money value={rs(customer.creditLimit)} decimals={0} />{balance > rs(customer.creditLimit) && <span className="font-medium text-destructive">{tr(", over the limit")}</span>})</span>}
             </div>
             <Tabs defaultValue="khata">
               <TabsList className="max-w-full justify-start overflow-x-auto">
-                <TabsTrigger value="khata">Khata statement</TabsTrigger>
-                <TabsTrigger value="bills">Bills ({summary.billCount})</TabsTrigger>
-                <TabsTrigger value="payments">Payments</TabsTrigger>
-                <TabsTrigger value="details">Details</TabsTrigger>
+                <TabsTrigger value="khata">{tr("Khata statement")}</TabsTrigger>
+                <TabsTrigger value="bills">{tr("Bills (")}{summary.billCount})</TabsTrigger>
+                <TabsTrigger value="payments">{tr("Payments")}</TabsTrigger>
+                <TabsTrigger value="details">{tr("Details")}</TabsTrigger>
               </TabsList>
               <TabsContent value="khata" className="mt-3">
-                <DataTable data={entries} columns={entryColumns} getRowId={(e) => `${e.sourceId}-${e.type}-${e.date}-${e.balance}`} pageSize={50} exportFileName={`khata-${customer.code}`} emptyTitle="No entries yet" emptyDescription="Bills, payments and the opening balance appear here in date order." />
+                <DataTable data={entries} columns={entryColumns} getRowId={(e) => `${e.sourceId}-${e.type}-${e.date}-${e.balance}`} pageSize={50} exportFileName={`khata-${customer.code}`} emptyTitle={tr("No entries yet")} emptyDescription={tr("Bills, payments and the opening balance appear here in date order.")} />
               </TabsContent>
               <TabsContent value="bills" className="mt-3">
                 <Loaded state={bills} rows={4}>
                   {({ bills: rows }) => (
-                    <DataTable data={rows} columns={billColumns({ withCustomer: false })} getRowId={(b) => b.id} rowHref={(b) => `/bills/${b.id}`} defaultSort={{ id: "date", desc: true }} searchText={(b) => `${b.number} ${b.bookRef ?? ""}`} searchPlaceholder="Bill or book number…" exportFileName={`bills-${customer.code}`} emptyTitle="No bills yet"
-                      footer={(r) => ({ number: <span className="text-xs">{r.length} bills</span>, total: <Money value={sumRs(r.filter((b) => b.status === "POSTED"), (b) => b.total)} decimals={0} />, paid: <Money value={sumRs(r, (b) => b.paid)} decimals={0} />, pending: <Money value={sumRs(r, (b) => b.pending)} decimals={0} className="font-semibold" /> })} />
+                    <DataTable data={rows} columns={billColumns({ withCustomer: false })} getRowId={(b) => b.id} rowHref={(b) => `/bills/${b.id}`} defaultSort={{ id: "date", desc: true }} searchText={(b) => `${b.number} ${b.bookRef ?? ""}`} searchPlaceholder={tr("Bill or book number…")} exportFileName={`bills-${customer.code}`} emptyTitle={tr("No bills yet")}
+                      footer={(r) => ({ number: <span className="text-xs">{r.length} {tr("bills")}</span>, total: <Money value={sumRs(r.filter((b) => b.status === "POSTED"), (b) => b.total)} decimals={0} />, paid: <Money value={sumRs(r, (b) => b.paid)} decimals={0} />, pending: <Money value={sumRs(r, (b) => b.pending)} decimals={0} className="font-semibold" /> })} />
                   )}
                 </Loaded>
               </TabsContent>
               <TabsContent value="payments" className="mt-3">
                 <Loaded state={payments} rows={4}>
                   {({ payments: rows }) => (
-                    <DataTable data={rows} columns={paymentColumns({ withCustomer: false })} getRowId={(p) => p.id} rowHref={(p) => `/sales/payments/${p.id}`} defaultSort={{ id: "date", desc: true }} exportFileName={`payments-${customer.code}`} emptyTitle="No payments yet" />
+                    <DataTable data={rows} columns={paymentColumns({ withCustomer: false })} getRowId={(p) => p.id} rowHref={(p) => `/sales/payments/${p.id}`} defaultSort={{ id: "date", desc: true }} exportFileName={`payments-${customer.code}`} emptyTitle={tr("No payments yet")} />
                   )}
                 </Loaded>
               </TabsContent>
@@ -549,7 +550,7 @@ function OpeningBalanceDialog({ customer }: { customer: Customer }) {
     try {
       await api(`/customers/${customer.id}/opening-balance`, { method: "POST", body: { amount: toAmount(amount), asOf, note: note.trim() || undefined } });
       refreshAll();
-      toast.success("Opening balance recorded");
+      toast.success(tr("Opening balance recorded"));
       setOpen(false);
     } catch (e) {
       setError(errorMessage(e));
@@ -560,29 +561,29 @@ function OpeningBalanceDialog({ customer }: { customer: Customer }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8"><Scale /> Opening balance</Button>
+        <Button variant="outline" size="sm" className="h-8"><Scale /> {tr("Opening balance")}</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Opening balance for {customer.businessName || customer.name}</DialogTitle>
-          <DialogDescription>Carry the balance over from the paper khata. It can be entered only once per customer and can&apos;t be edited afterwards.</DialogDescription>
+          <DialogTitle>{tr("Opening balance for")} {tr(customer.businessName || customer.name)}</DialogTitle>
+          <DialogDescription>{tr("Carry the balance over from the paper khata. It can be entered only once per customer and can't be edited afterwards.")}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Amount (Rs)" htmlFor="ob-amt" hint="Minus for an advance">
+          <Field label={tr("Amount (Rs)")} htmlFor="ob-amt" hint={tr("Minus for an advance")}>
             <NumberInput id="ob-amt" value={amount} onValueChange={setAmount} allowNegative autoFocus />
           </Field>
-          <Field label="As of date" htmlFor="ob-date">
+          <Field label={tr("As of date")} htmlFor="ob-date">
             <Input id="ob-date" type="date" max={todayPK()} value={asOf} onChange={(e) => setAsOf(e.target.value)} />
           </Field>
-          <Field label="Note" htmlFor="ob-note" className="sm:col-span-2" hint="e.g. Paper khata page number">
+          <Field label={tr("Note")} htmlFor="ob-note" className="sm:col-span-2" hint={tr("e.g. Paper khata page number")}>
             <Input id="ob-note" value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
         </div>
-        {amount !== 0 && <p className="text-sm">{amount > 0 ? "The customer owed us" : "We held an advance of"} <strong><Money value={Math.abs(amount)} /></strong> on {formatDate(asOf)}.</p>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {amount !== 0 && <p className="text-sm">{tr(amount > 0 ? "The customer owed us" : "We held an advance of")} <strong><Money value={Math.abs(amount)} /></strong> {tr("on")} {tr(formatDate(asOf))}.</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{tr(error)}</p>}
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button onClick={() => void save()} disabled={busy || amount === 0 || !asOf}>Record opening balance</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>{tr("Cancel")}</Button>
+          <Button onClick={() => void save()} disabled={busy || amount === 0 || !asOf}>{tr("Record opening balance")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

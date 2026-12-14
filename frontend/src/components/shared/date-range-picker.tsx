@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { DATE_PRESET_LABELS, DEMO_TODAY, resolvePreset, type DatePreset, type DateRange } from "@/lib/domain/dates";
 import { formatDate } from "@/lib/domain/format";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 export interface DateFilterValue {
   preset: DatePreset;
@@ -54,7 +55,7 @@ export function DateRangePicker({ value, onChange, className, presets = PRESETS,
       <PopoverTrigger asChild>
         <Button variant="outline" className={cn("h-8 min-w-0 max-w-full shrink justify-start gap-2 bg-background font-normal", className)}>
           <CalendarDays className="size-4 text-muted-foreground" />
-          <span className="num truncate">{label}</span>
+          <span className="num truncate">{tr(label)}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(340px,calc(100vw-1rem))] p-0">
@@ -70,27 +71,27 @@ export function DateRangePicker({ value, onChange, className, presets = PRESETS,
                 setOpen(false);
               }}
             >
-              {DATE_PRESET_LABELS[p]}
+              {tr(DATE_PRESET_LABELS[p])}
             </Button>
           ))}
         </div>
         <div className="space-y-2 p-3">
-          <div className="text-xs font-medium text-muted-foreground">Custom range</div>
+          <div className="text-xs font-medium text-muted-foreground">{tr("Custom range")}</div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
               <Label htmlFor="drp-from" className="text-xs">
-                From
+                {tr("From")}
               </Label>
               <Input id="drp-from" type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="drp-to" className="text-xs">
-                To
+                {tr("To")}
               </Label>
               <Input id="drp-to" type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} />
             </div>
           </div>
-          {invalid && <p className="text-xs text-destructive">&ldquo;From&rdquo; must be on or before &ldquo;To&rdquo;.</p>}
+          {invalid && <p className="text-xs text-destructive">{tr("“From” must be on or before “To”.")}</p>}
           <Button
             size="sm"
             className="w-full"
@@ -100,9 +101,9 @@ export function DateRangePicker({ value, onChange, className, presets = PRESETS,
               setOpen(false);
             }}
           >
-            Apply range
+            {tr("Apply range")}
           </Button>
-          {today === DEMO_TODAY && <p className="text-[11px] text-muted-foreground">Demo business date: {formatDate(DEMO_TODAY)}</p>}
+          {today === DEMO_TODAY && <p className="text-[11px] text-muted-foreground">{tr("Demo business date:")} {tr(formatDate(DEMO_TODAY))}</p>}
         </div>
       </PopoverContent>
     </Popover>

@@ -17,6 +17,7 @@ import { useCan } from "@/lib/api/session";
 import { refreshAll, useApi } from "@/lib/api/use-api";
 import { productLabel, type Product } from "@/lib/api/types";
 import { Loaded } from "./common";
+import { tr } from "@/lib/i18n";
 
 const RATE = /^\d*\.?\d{0,6}$/;
 
@@ -44,10 +45,10 @@ function RateCell({ p, canManage }: { p: Product; canManage: boolean }) {
     try {
       await api(`/products/${p.id}`, { method: "PATCH", body: { version: p.version, rate: v === "" ? null : v } });
       refreshAll();
-      toast.success(`${productLabel(p)}: rate ${v === "" ? "cleared" : `Rs ${Number(v).toLocaleString("en-US")} per ${p.unit}`}`, { description: "Old bills keep the rate they were written with." });
+      toast.success(tr(`${productLabel(p)}: rate ${v === "" ? "cleared" : `Rs ${Number(v).toLocaleString("en-US")} per ${p.unit}`}`), { description: "Old bills keep the rate they were written with." });
       setEditing(false);
     } catch (e) {
-      toast.error("Rate not saved", { description: errorMessage(e) });
+      toast.error(tr("Rate not saved"), { description: errorMessage(e) });
     } finally {
       setBusy(false);
     }
@@ -61,18 +62,18 @@ function RateCell({ p, canManage }: { p: Product; canManage: boolean }) {
           void save();
         }}
       >
-        <Input autoFocus aria-label={`Rate for ${productLabel(p)}`} inputMode="decimal" className="num h-8 w-24 text-end" value={value} onChange={(e) => RATE.test(e.target.value) && setValue(e.target.value)} />
-        <Button type="submit" size="icon-sm" disabled={busy} aria-label="Save rate"><Check /></Button>
-        <Button type="button" size="icon-sm" variant="ghost" onClick={() => setEditing(false)} aria-label="Cancel"><X /></Button>
+        <Input autoFocus aria-label={tr(`Rate for ${productLabel(p)}`)} inputMode="decimal" className="num h-8 w-24 text-end" value={value} onChange={(e) => RATE.test(e.target.value) && setValue(e.target.value)} />
+        <Button type="submit" size="icon-sm" disabled={busy} aria-label={tr("Save rate")}><Check /></Button>
+        <Button type="button" size="icon-sm" variant="ghost" onClick={() => setEditing(false)} aria-label={tr("Cancel")}><X /></Button>
       </form>
     );
   }
   const text = rateText(p);
   return (
     <div className="flex items-center justify-end gap-1">
-      {text === null ? <span className="text-xs text-muted-foreground">Not set</span> : <span className="num">Rs {text}<span className="text-xs text-muted-foreground"> / {p.unit}</span></span>}
+      {text === null ? <span className="text-xs text-muted-foreground">{tr("Not set")}</span> : <span className="num">{tr("Rs")} {tr(text)}<span className="text-xs text-muted-foreground"> / {tr(p.unit)}</span></span>}
       {canManage && (
-        <Button type="button" size="icon-sm" variant="ghost" aria-label={`Change rate for ${productLabel(p)}`} onClick={() => { setValue(p.rate === null ? "" : String(Number(p.rate))); setEditing(true); }}>
+        <Button type="button" size="icon-sm" variant="ghost" aria-label={tr(`Change rate for ${productLabel(p)}`)} onClick={() => { setValue(p.rate === null ? "" : String(Number(p.rate))); setEditing(true); }}>
           <Pencil />
         </Button>
       )}
@@ -92,18 +93,18 @@ export function ItemsView() {
       header: "Item",
       cell: (p) => (
         <div>
-          <div className="font-medium">{p.name}{p.size && <span className="text-muted-foreground"> · {p.size}</span>}</div>
-          {p.nameUr && <div className="text-xs text-muted-foreground"><span dir="rtl">{p.nameUr}</span></div>}
+          <div className="font-medium">{tr(p.name)}{p.size && <span className="text-muted-foreground"> · {tr(p.size)}</span>}</div>
+          {p.nameUr && <div className="text-xs text-muted-foreground"><span dir="rtl">{tr(p.nameUr)}</span></div>}
         </div>
       ),
       sortValue: (p) => productLabel(p),
     },
-    { id: "unit", header: "Sold by", cell: (p) => <span className="text-sm">{unitLabel(p.unit)}</span>, sortValue: (p) => p.unit, hideBelow: "md" },
+    { id: "unit", header: "Sold by", cell: (p) => <span className="text-sm">{tr(unitLabel(p.unit))}</span>, sortValue: (p) => p.unit, hideBelow: "md" },
     { id: "rate", header: "Today's rate", cell: (p) => <RateCell p={p} canManage={canManage} />, sortValue: (p) => (p.rate === null ? -1 : Number(p.rate)), align: "right" },
     {
       id: "updated",
       header: "Rate changed",
-      cell: (p) => <span className="text-xs text-muted-foreground">{p.rateUpdatedAt ? new Date(p.rateUpdatedAt).toLocaleDateString("en-GB", { timeZone: "Asia/Karachi", day: "2-digit", month: "short", year: "numeric" }) : "—"}</span>,
+      cell: (p) => <span className="text-xs text-muted-foreground">{tr(p.rateUpdatedAt ? new Date(p.rateUpdatedAt).toLocaleDateString("en-GB", { timeZone: "Asia/Karachi", day: "2-digit", month: "short", year: "numeric" }) : "—")}</span>,
       hideBelow: "lg",
     },
     ...(canManage ? [{ id: "actions", header: "", cell: (p: Product) => <ItemDialog product={p} />, align: "right" as const }] : []),
@@ -112,8 +113,8 @@ export function ItemsView() {
   return (
     <>
       <PageHeader
-        title="Items & Rates"
-        description="What the shop sells, with today's rate. Most items are sold by weight (rate per kg); set an item to “By piece” if it's sold as it is. Pick these when writing a bill; anything else can still be typed in."
+        title={tr("Items & Rates")}
+        description={tr("What the shop sells, with today's rate. Most items are sold by weight (rate per kg); set an item to “By piece” if it's sold as it is. Pick these when writing a bill; anything else can still be typed in.")}
         actions={canManage && <ItemDialog />}
       />
       <Loaded state={state}>
@@ -122,12 +123,12 @@ export function ItemsView() {
           return (
             <>
               <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <StatCard label="Items" value={products.filter((p) => p.isActive).length} hint="On the list for bills" />
-                <StatCard label="Rate not set" value={unset} emphasis={unset ? "danger" : undefined} hint="Set today's rate, or type it on each bill" />
+                <StatCard label={tr("Items")} value={products.filter((p) => p.isActive).length} hint={tr("On the list for bills")} />
+                <StatCard label={tr("Rate not set")} value={unset} emphasis={unset ? "danger" : undefined} hint={tr("Set today's rate, or type it on each bill")} />
               </div>
               {unset > 0 && (
                 <InfoNote className="mb-4">
-                  These items came from your website&apos;s product list (names and sizes only). The website&apos;s prices were from July 2026, so no rates were copied: set today&apos;s rate with the pencil button.
+                  {tr("These items came from your website's product list (names and sizes only). The website's prices were from July 2026, so no rates were copied: set today's rate with the pencil button.")}
                 </InfoNote>
               )}
               <DataTable
@@ -135,11 +136,11 @@ export function ItemsView() {
                 columns={columns}
                 getRowId={(p) => p.id}
                 pageSize={50}
-                searchPlaceholder="Search item or size…"
+                searchPlaceholder={tr("Search item or size…")}
                 searchText={(p) => `${productLabel(p)} ${p.nameUr ?? ""}`}
                 toolbar={
                   <label className="flex items-center gap-2 text-sm">
-                    <Switch checked={showHidden} onCheckedChange={setShowHidden} /> Show hidden items
+                    <Switch checked={showHidden} onCheckedChange={setShowHidden} /> {tr("Show hidden items")}
                   </label>
                 }
               />
@@ -171,7 +172,7 @@ function ItemDialog({ product }: { product?: Product }) {
       if (product) await api(`/products/${product.id}`, { method: "PATCH", body: { version: product.version, ...body } });
       else await api("/products", { method: "POST", body });
       refreshAll();
-      toast.success(product ? "Item updated" : `${productLabel(body)} added`);
+      toast.success(tr(product ? "Item updated" : `${productLabel(body)} added`));
       setOpen(false);
       if (!product) {
         setName("");
@@ -190,15 +191,15 @@ function ItemDialog({ product }: { product?: Product }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {product ? (
-          <Button variant="ghost" size="sm" className="h-8">Edit</Button>
+          <Button variant="ghost" size="sm" className="h-8">{tr("Edit")}</Button>
         ) : (
-          <Button size="sm" className="h-8"><Plus /> Add item</Button>
+          <Button size="sm" className="h-8"><Plus /> {tr("Add item")}</Button>
         )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{product ? `Edit ${productLabel(product)}` : "Add an item"}</DialogTitle>
-          <DialogDescription>Changing an item never changes bills already written.</DialogDescription>
+          <DialogTitle>{tr(product ? `Edit ${productLabel(product)}` : "Add an item")}</DialogTitle>
+          <DialogDescription>{tr("Changing an item never changes bills already written.")}</DialogDescription>
         </DialogHeader>
         <form
           id="item-form"
@@ -208,27 +209,27 @@ function ItemDialog({ product }: { product?: Product }) {
             void save();
           }}
         >
-          <Field label="Name" htmlFor="item-name" required><Input id="item-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Angle Iron" /></Field>
-          <Field label="Name in Urdu" htmlFor="item-ur"><Input id="item-ur" dir="rtl" value={nameUr} onChange={(e) => setNameUr(e.target.value)} /></Field>
-          <Field label="Size / thickness" htmlFor="item-size"><Input id="item-size" value={size} onChange={(e) => setSize(e.target.value)} placeholder="e.g. 2 inch, 5mm" /></Field>
-          <Field label="Sold by" htmlFor="item-unit" className="sm:col-span-2" hint="By weight: the bill quantity is the weight. By piece: the number of pieces.">
+          <Field label={tr("Name")} htmlFor="item-name" required><Input id="item-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("e.g. Angle Iron")} /></Field>
+          <Field label={tr("Name in Urdu")} htmlFor="item-ur"><Input id="item-ur" dir="rtl" value={nameUr} onChange={(e) => setNameUr(e.target.value)} /></Field>
+          <Field label={tr("Size / thickness")} htmlFor="item-size"><Input id="item-size" value={size} onChange={(e) => setSize(e.target.value)} placeholder={tr("e.g. 2 inch, 5mm")} /></Field>
+          <Field label={tr("Sold by")} htmlFor="item-unit" className="sm:col-span-2" hint={tr("By weight: the bill quantity is the weight. By piece: the number of pieces.")}>
             <div className="flex flex-wrap gap-1.5">
               {SALE_UNITS.map((u) => (
-                <Button key={u.unit} type="button" size="sm" variant={unit === u.unit ? "default" : "outline"} className="h-7" onClick={() => setUnit(u.unit)}>{u.label}</Button>
+                <Button key={u.unit} type="button" size="sm" variant={unit === u.unit ? "default" : "outline"} className="h-7" onClick={() => setUnit(u.unit)}>{tr(u.label)}</Button>
               ))}
             </div>
-            <Input id="item-unit" className="mt-1.5" value={unit} onChange={(e) => setUnit(e.target.value)} aria-label="Unit" placeholder="or type another unit" />
+            <Input id="item-unit" className="mt-1.5" value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={tr("Unit")} placeholder={tr("or type another unit")} />
           </Field>
-          <Field label="Today's rate (Rs)" htmlFor="item-rate" hint="Leave empty to type it on each bill"><Input id="item-rate" inputMode="decimal" className="num" value={rate} onChange={(e) => RATE.test(e.target.value) && setRate(e.target.value)} /></Field>
+          <Field label={tr("Today's rate (Rs)")} htmlFor="item-rate" hint={tr("Leave empty to type it on each bill")}><Input id="item-rate" inputMode="decimal" className="num" value={rate} onChange={(e) => RATE.test(e.target.value) && setRate(e.target.value)} /></Field>
           {product && (
             <label className="flex items-center gap-2 self-end pb-2 text-sm">
-              <Switch checked={active} onCheckedChange={setActive} /> Show on bills
+              <Switch checked={active} onCheckedChange={setActive} /> {tr("Show on bills")}
             </label>
           )}
         </form>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{tr(error)}</p>}
         <DialogFooter>
-          <Button type="submit" form="item-form" disabled={busy || !name.trim()}>{product ? "Save" : "Add item"}</Button>
+          <Button type="submit" form="item-form" disabled={busy || !name.trim()}>{tr(product ? "Save" : "Add item")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

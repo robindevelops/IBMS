@@ -169,9 +169,29 @@
   html {
     @apply font-sans;
   }
+
+  /* Urdu letters look smaller than English at the same size, so Urdu screens use a step larger text. */
+  html[lang="ur"] {
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.5;
+    --text-sm: 0.9375rem;
+    --text-sm--line-height: 1.6;
+    --text-base: 1.0625rem;
+  }
+  /* Urdu screens: Latin text and figures stay in Inter, Urdu letters use Naskh. */
+  html[lang="ur"] body {
+    font-family: var(--font-sans), var(--font-urdu), sans-serif;
+  }
+  /* Letter spacing breaks the joins between Urdu letters. */
+  html[lang="ur"] body * {
+    letter-spacing: normal !important;
+  }
 }
 
 @layer utilities {
+  .font-urdu {
+    font-family: var(--font-urdu), serif;
+  }
   /* Amounts and quantities always use tabular figures so columns align */
   .num {
     font-variant-numeric: tabular-nums;

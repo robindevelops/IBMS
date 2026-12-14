@@ -9,6 +9,7 @@ import { CircleAlert } from "lucide-react";
 import { OFFLINE } from "@/lib/api/client";
 import type { ApiState } from "@/lib/api/use-api";
 import type { PartyType, PaymentState } from "@/lib/api/types";
+import { tr } from "@/lib/i18n";
 
 export const PARTY_LABELS: Record<PartyType, string> = {
   RETAIL: "Retail",
@@ -24,7 +25,7 @@ const BILL_TONES: Record<PaymentState, Tone> = { PAID: "success", PARTIAL: "warn
 export const BILL_STATE_LABELS: Record<PaymentState, string> = { PAID: "Paid", PARTIAL: "Partially paid", PENDING: "Pending", CANCELLED: "Cancelled" };
 
 export function BillStateBadge({ state }: { state: PaymentState }) {
-  return <StatusBadge tone={BILL_TONES[state]} label={BILL_STATE_LABELS[state]} />;
+  return <StatusBadge tone={BILL_TONES[state]} label={tr(BILL_STATE_LABELS[state])} />;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,9 +46,9 @@ export function useIdempotencyKey(): [string, () => void] {
 export function Loaded<T>({ state, entity, backHref, children, rows }: { state: ApiState<T>; entity?: string; backHref?: string; children: (data: T) => ReactNode; rows?: number }) {
   if (state.data !== undefined) return <>{children(state.data)}</>;
   if (state.error) {
-    if (state.error.status === 404 || (state.error.status === 400 && entity)) return <NotFound entity={entity ?? "Record"} backHref={backHref ?? "/"} />;
-    if (state.error.status === 403) return <ErrorState title="Not available for your role" description="Ask the owner if you need access to this screen." />;
-    return <ErrorState title={state.error.code === OFFLINE ? "Can't reach the IBMS server" : "Couldn't load this"} description={state.error.message} onRetry={state.reload} />;
+    if (state.error.status === 404 || (state.error.status === 400 && entity)) return <NotFound entity={tr(entity ?? "Record")} backHref={backHref ?? "/"} />;
+    if (state.error.status === 403) return <ErrorState title={tr("Not available for your role")} description={tr("Ask the owner if you need access to this screen.")} />;
+    return <ErrorState title={tr(state.error.code === OFFLINE ? "Can't reach the IBMS server" : "Couldn't load this")} description={tr(state.error.message)} onRetry={state.reload} />;
   }
   return <LoadingState rows={rows} />;
 }
@@ -56,11 +57,11 @@ export function NotFound({ entity, backHref }: { entity: string; backHref: strin
   return (
     <EmptyState
       icon={CircleAlert}
-      title={`${entity} not found`}
-      description={`There is no such ${entity.toLowerCase()} in the record book. Links from the sample modules point to fictional records that are not part of your real data.`}
+      title={tr(`${entity} not found`)}
+      description={tr(`There is no such ${entity.toLowerCase()} in the record book. Links from the sample modules point to fictional records that are not part of your real data.`)}
       action={
         <Button asChild variant="outline" size="sm">
-          <Link href={backHref}>Go back</Link>
+          <Link href={backHref}>{tr("Go back")}</Link>
         </Button>
       }
       className="rounded-2xl border border-border/70 bg-card shadow-sm"

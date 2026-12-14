@@ -35,10 +35,12 @@ import { rs } from "@/lib/api/money";
 import type { BillListItem, CustomerListItem } from "@/lib/api/types";
 import { formatDate, formatMoney } from "@/lib/domain/format";
 import { ThemeMenuItem, ThemeToggle } from "./theme-toggle";
+import { LanguageMenuItem, LanguageToggle } from "./language-toggle";
 import { MoneyOutDialog } from "@/features/record-book/daybook";
 import { todayPK } from "@/features/record-book/common";
 import { RecordPaymentDialog } from "@/features/record-book/payments";
 import { NAV_LINKS } from "./nav-config";
+import { tr } from "@/lib/i18n";
 
 const QUICK_ACTIONS = [
   { label: "New bill", href: "/bills/new", icon: Receipt },
@@ -78,46 +80,47 @@ export function AppHeader() {
         variant="outline"
         className="h-10 w-10 min-w-0 max-w-md shrink-0 justify-center gap-2.5 rounded-xl border-border/80 bg-card px-0 font-normal sm:w-full sm:shrink sm:justify-start sm:px-3.5 lg:min-w-[180px] text-muted-foreground shadow-xs hover:bg-card hover:text-foreground/80"
         onClick={() => setSearchOpen(true)}
-        aria-label="Search customers, bills and pages"
+        aria-label={tr("Search customers, bills and pages")}
       >
         <Search className="size-4" />
-        <span className="hidden truncate sm:inline">Search customers, bills…</span>
+        <span className="hidden truncate sm:inline">{tr("Search customers, bills…")}</span>
         <kbd className="pointer-events-none ms-auto hidden h-5 items-center rounded-md border bg-card px-1.5 font-mono text-[10px] font-medium text-muted-foreground shadow-xs lg:inline-flex">Ctrl K</kbd>
       </Button>
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
 
       <div className="ms-auto flex shrink-0 items-center gap-1.5">
-        <div className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-xs text-muted-foreground min-[1850px]:flex" title="Today's date on this computer (Asia/Karachi)">
+        <div className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-xs text-muted-foreground min-[1850px]:flex" title={tr("Today's date on this computer (Asia/Karachi)")}>
           <CalendarDays className="size-3.5" />
           <Suspense fallback={<span className="w-24" />}>
             <CurrentDate />
           </Suspense>
         </div>
         {canBill && (
-          <Button asChild className="h-10 gap-1.5 rounded-xl px-3 sm:px-4" title="Record a new bill">
+          <Button asChild className="h-10 gap-1.5 rounded-xl px-3 sm:px-4" title={tr("Record a new bill")}>
             <Link href="/bills/new">
               <FileText className="size-4" />
-              <span>New bill</span>
+              <span>{tr("New bill")}</span>
             </Link>
           </Button>
         )}
         <QuickButtons />
+        <LanguageToggle />
         <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="h-10 gap-1.5 rounded-xl border-border/80 bg-card px-3 shadow-xs" aria-label="Quick actions" title="More shortcuts">
+            <Button variant="outline" className="h-10 gap-1.5 rounded-xl border-border/80 bg-card px-3 shadow-xs" aria-label={tr("Quick actions")} title={tr("More shortcuts")}>
               <Plus className="size-4" />
-              <span className="hidden min-[1700px]:inline">More</span>
+              <span className="hidden min-[1700px]:inline">{tr("More")}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuLabel>Records</DropdownMenuLabel>
+            <DropdownMenuLabel>{tr("Records")}</DropdownMenuLabel>
             <DropdownMenuGroup>
               {QUICK_ACTIONS.map((a) => (
                 <DropdownMenuItem key={a.href} asChild>
                   <Link href={a.href}>
                     <a.icon />
-                    {a.label}
+                    {tr(a.label)}
                   </Link>
                 </DropdownMenuItem>
               ))}
@@ -142,19 +145,19 @@ function QuickButtons() {
   return (
     <>
       {canBills && (
-        <Button asChild variant="outline" className={`hidden md:inline-flex ${cls}`} title="Check all bills">
-          <Link href="/bills" aria-label="Bills">
+        <Button asChild variant="outline" className={`hidden md:inline-flex ${cls}`} title={tr("Check all bills")}>
+          <Link href="/bills" aria-label={tr("Bills")}>
             <ReceiptText className="size-4 text-primary" />
-            <span className="hidden xl:inline">Bills</span>
+            <span className="hidden xl:inline">{tr("Bills")}</span>
           </Link>
         </Button>
       )}
       {canPay && (
         <RecordPaymentDialog
           trigger={
-            <Button variant="outline" className={`hidden sm:inline-flex ${cls}`} title="Receive a payment from a customer" aria-label="Receive payment">
+            <Button variant="outline" className={`hidden sm:inline-flex ${cls}`} title={tr("Receive a payment from a customer")} aria-label={tr("Receive payment")}>
               <HandCoins className="size-4 text-emerald-600" />
-              <span className={label}>Receive payment</span>
+              <span className={label}>{tr("Receive payment")}</span>
             </Button>
           }
         />
@@ -163,26 +166,26 @@ function QuickButtons() {
         <MoneyOutDialog
           date={todayPK()}
           trigger={
-            <Button variant="outline" className={`hidden sm:inline-flex ${cls}`} title="Record money taken out: expense, owner cash or transfer" aria-label="Money out">
+            <Button variant="outline" className={`hidden sm:inline-flex ${cls}`} title={tr("Record money taken out: expense, owner cash or transfer")} aria-label={tr("Money out")}>
               <ArrowUpRight className="size-4 text-rose-600" />
-              <span className={label}>Money out</span>
+              <span className={label}>{tr("Money out")}</span>
             </Button>
           }
         />
       )}
       {canCashBook && (
-        <Button asChild variant="outline" className={`hidden lg:inline-flex ${cls}`} title="Open today's Daily Cash Book">
-          <Link href="/daybook" aria-label="Daily Cash Book">
+        <Button asChild variant="outline" className={`hidden lg:inline-flex ${cls}`} title={tr("Open today's Daily Cash Book")}>
+          <Link href="/daybook" aria-label={tr("Daily Cash Book")}>
             <NotebookPen className="size-4" />
-            <span className={label}>Cash book</span>
+            <span className={label}>{tr("Cash book")}</span>
           </Link>
         </Button>
       )}
       {canCustomers && (
-        <Button asChild variant="outline" className={`hidden lg:inline-flex ${cls}`} title="Customers who owe money">
-          <Link href="/customers/outstanding" aria-label="Who owes us">
+        <Button asChild variant="outline" className={`hidden lg:inline-flex ${cls}`} title={tr("Customers who owe money")}>
+          <Link href="/customers/outstanding" aria-label={tr("Who owes us")}>
             <Users className="size-4" />
-            <span className={label}>Who owes us</span>
+            <span className={label}>{tr("Who owes us")}</span>
           </Link>
         </Button>
       )}
@@ -194,7 +197,7 @@ function QuickButtons() {
 function CurrentDate() {
   use(browser("Shows the current date from the user's clock"));
   const text = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Karachi" }).format(new Date());
-  return <span className="num">{text}</span>;
+  return <span className="num">{tr(text)}</span>;
 }
 
 function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -225,42 +228,42 @@ function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
     router.push(href);
   };
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search" description="Search customers, bills and pages">
+    <CommandDialog open={open} onOpenChange={onOpenChange} title={tr("Search")} description={tr("Search customers, bills and pages")}>
       {/* The dialog only provides the frame; cmdk's parts must sit inside <Command> or the page crashes on open. */}
       <Command value={selected} onValueChange={setPicked}>
-      <CommandInput placeholder="Type a customer name, phone, bill or book number…" value={query} onValueChange={setQuery} />
+      <CommandInput placeholder={tr("Type a customer name, phone, bill or book number…")} value={query} onValueChange={setQuery} />
       <CommandList className="max-h-[420px]">
-        <CommandEmpty>{q && (customers.loading || bills.loading) ? "Searching…" : "No results. Try a name, phone number or bill number."}</CommandEmpty>
+        <CommandEmpty>{tr(q && (customers.loading || bills.loading) ? "Searching…" : "No results. Try a name, phone number or bill number.")}</CommandEmpty>
         {(customers.data?.customers.length ?? 0) > 0 && (
-          <CommandGroup heading="Customers">
+          <CommandGroup heading={tr("Customers")}>
             {customers.data!.customers.map((c) => (
               <CommandItem key={c.id} value={`customer ${c.id} ${query}`} onSelect={() => go(`/customers/${c.id}`)}>
                 <Users />
-                <span className="truncate">{c.businessName ? `${c.businessName} — ${c.name}` : c.name}</span>
-                <CommandShortcut>{formatMoney(rs(c.balance), { decimals: 0 })}</CommandShortcut>
+                <span className="truncate">{tr(c.businessName ? `${c.businessName} — ${c.name}` : c.name)}</span>
+                <CommandShortcut>{tr(formatMoney(rs(c.balance), { decimals: 0 }))}</CommandShortcut>
               </CommandItem>
             ))}
           </CommandGroup>
         )}
         {(bills.data?.bills.length ?? 0) > 0 && (
-          <CommandGroup heading="Bills">
+          <CommandGroup heading={tr("Bills")}>
             {bills.data!.bills.map((b) => (
               <CommandItem key={b.id} value={`bill ${b.id} ${query}`} onSelect={() => go(`/bills/${b.id}`)}>
                 <Receipt />
                 <span className="truncate">
-                  {b.number}{b.bookRef ? ` (book ${b.bookRef})` : ""} · {b.customerName}
+                  {tr(b.number)}{tr(b.bookRef ? ` (book ${b.bookRef})` : "")} · {tr(b.customerName)}
                 </span>
-                <CommandShortcut>{formatDate(b.date)}</CommandShortcut>
+                <CommandShortcut>{tr(formatDate(b.date))}</CommandShortcut>
               </CommandItem>
             ))}
           </CommandGroup>
         )}
         <CommandSeparator />
-        <CommandGroup heading="Pages">
+        <CommandGroup heading={tr("Pages")}>
           {NAV_LINKS.map((l) => (
             <CommandItem key={l.href} value={`page ${l.section} ${l.title}`} onSelect={() => go(l.href)}>
               <FileText />
-              {l.section === l.title ? l.title : `${l.section} › ${l.title}`}
+              {tr(l.section === l.title ? l.title : `${l.section} › ${l.title}`)}
             </CommandItem>
           ))}
         </CommandGroup>
@@ -279,28 +282,29 @@ function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-11 gap-2.5 rounded-xl px-1.5 hover:bg-card" aria-label="User menu">
-          <span className="flex size-9 items-center justify-center rounded-full bg-linear-to-br from-[oklch(0.65_0.15_290)] to-primary text-xs font-semibold text-primary-foreground shadow-xs ring-2 ring-card">{initials}</span>
+        <Button variant="ghost" className="h-11 gap-2.5 rounded-xl px-1.5 hover:bg-card" aria-label={tr("User menu")}>
+          <span className="flex size-9 items-center justify-center rounded-full bg-linear-to-br from-[oklch(0.65_0.15_290)] to-primary text-xs font-semibold text-primary-foreground shadow-xs ring-2 ring-card">{tr(initials)}</span>
           <span className="hidden text-start leading-tight 2xl:block">
-            <span className="block text-xs font-medium">{user.fullName}</span>
-            <span className="block text-[11px] text-muted-foreground">{role}</span>
+            <span className="block text-xs font-medium">{tr(user.fullName)}</span>
+            <span className="block text-[11px] text-muted-foreground">{tr(role)}</span>
           </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="font-normal">
-          <div className="text-sm font-medium">{user.fullName}</div>
-          <div className="text-xs text-muted-foreground">Signed in as {user.username}</div>
+          <div className="text-sm font-medium">{tr(user.fullName)}</div>
+          <div className="text-xs text-muted-foreground">{tr("Signed in as")} {tr(user.username)}</div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <LanguageMenuItem />
         <ThemeMenuItem />
         <DropdownMenuItem
           onSelect={() => {
-            void logout().then(() => toast.success("Signed out"));
+            void logout().then(() => toast.success(tr("Signed out")));
           }}
         >
           <LogOut />
-          Sign out
+          {tr("Sign out")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

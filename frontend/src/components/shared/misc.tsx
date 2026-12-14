@@ -19,6 +19,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 /** A titled card section used across detail pages and forms. */
 export function SectionCard({
@@ -56,7 +57,7 @@ export function DetailList({ items, columns = 2 }: { items: Array<{ label: strin
     <dl className={cn("grid gap-x-6 gap-y-3 text-sm", columns === 2 && "sm:grid-cols-2", columns === 3 && "sm:grid-cols-2 lg:grid-cols-3")}>
       {items.map((it) => (
         <div key={it.label} className="min-w-0">
-          <dt className="text-xs font-medium text-muted-foreground">{it.label}</dt>
+          <dt className="text-xs font-medium text-muted-foreground">{tr(it.label)}</dt>
           <dd className="mt-0.5 break-words font-medium">{it.value || <span className="text-muted-foreground">—</span>}</dd>
         </div>
       ))}
@@ -86,7 +87,7 @@ export function FutureFeatureButton({
       variant={variant}
       size={size}
       className={className}
-      onClick={() => toast.info(`${feature} will be available when the backend is connected.`, { description: "This frontend phase uses demo data only." })}
+      onClick={() => toast.info(tr(`${feature} will be available when the backend is connected.`), { description: "This frontend phase uses demo data only." })}
     >
       {children}
     </Button>
@@ -137,26 +138,26 @@ export function ConfirmationDialog({
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogTitle>{tr(title)}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="text-sm text-muted-foreground">{description}</div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         {requireReason && (
           <div className="space-y-1.5">
-            <Label htmlFor="confirm-reason">Reason (required)</Label>
-            <Textarea id="confirm-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Explain why. This is kept permanently with the record." rows={3} />
-            {reason.length > 0 && missingReason && <p className="text-xs text-destructive">Please enter at least 5 characters.</p>}
+            <Label htmlFor="confirm-reason">{tr("Reason (required)")}</Label>
+            <Textarea id="confirm-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr("Explain why. This is kept permanently with the record.")} rows={3} />
+            {reason.length > 0 && missingReason && <p className="text-xs text-destructive">{tr("Please enter at least 5 characters.")}</p>}
           </div>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel>Go back</AlertDialogCancel>
+          <AlertDialogCancel>{tr("Go back")}</AlertDialogCancel>
           <AlertDialogAction
             disabled={missingReason}
             className={destructive ? "bg-destructive text-white hover:bg-destructive/90" : undefined}
             onClick={() => onConfirm(reason.trim())}
           >
-            {confirmLabel}
+            {tr(confirmLabel)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

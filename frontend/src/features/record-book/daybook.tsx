@@ -23,6 +23,7 @@ import { refreshAll, useApi } from "@/lib/api/use-api";
 import type { MoneyAccount } from "@/lib/api/types";
 import { formatDate } from "@/lib/domain/format";
 import { Loaded, todayPK, useIdempotencyKey } from "./common";
+import { tr } from "@/lib/i18n";
 
 type CashOutKind = "EXPENSE" | "OWNER_DRAWING" | "TRANSFER";
 
@@ -67,20 +68,20 @@ export function DayBookView() {
   return (
     <>
       <PageHeader
-        title="Daily Cash Book"
-        description="Everything that came in and went out on one day, and the cash in the drawer at closing."
+        title={tr("Daily Cash Book")}
+        description={tr("Everything that came in and went out on one day, and the cash in the drawer at closing.")}
         actions={canCreate && <MoneyOutDialog date={date} />}
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="icon" className="size-9" aria-label="Previous day" onClick={() => setDate(shiftDay(date, -1))}><ChevronLeft /></Button>
-        <Input type="date" aria-label="Day" className="h-9 w-[160px]" max={today} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-        <Button variant="outline" size="icon" className="size-9" aria-label="Next day" disabled={date >= today} onClick={() => setDate(shiftDay(date, 1))}><ChevronRight /></Button>
-        {date !== today && <Button variant="ghost" size="sm" onClick={() => setDate(today)}>Today</Button>}
-        <span className="ms-1 text-sm text-muted-foreground">{formatDate(date)}</span>
+        <Button variant="outline" size="icon" className="size-9" aria-label={tr("Previous day")} onClick={() => setDate(shiftDay(date, -1))}><ChevronLeft className="rtl:rotate-180" /></Button>
+        <Input type="date" aria-label={tr("Day")} className="h-9 w-[160px]" max={today} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        <Button variant="outline" size="icon" className="size-9" aria-label={tr("Next day")} disabled={date >= today} onClick={() => setDate(shiftDay(date, 1))}><ChevronRight className="rtl:rotate-180" /></Button>
+        {date !== today && <Button variant="ghost" size="sm" onClick={() => setDate(today)}>{tr("Today")}</Button>}
+        <span className="ms-1 text-sm text-muted-foreground">{tr(formatDate(date))}</span>
         {state.data && state.data.accounts.length > 1 && (
           <Select value={state.data.account.id} onValueChange={setAccountId}>
-            <SelectTrigger aria-label="Account" className="h-9 w-full sm:ms-auto sm:w-[220px]"><SelectValue /></SelectTrigger>
-            <SelectContent>{state.data.accounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent>
+            <SelectTrigger aria-label={tr("Account")} className="h-9 w-full sm:ms-auto sm:w-[220px]"><SelectValue /></SelectTrigger>
+            <SelectContent>{state.data.accounts.map((a) => <SelectItem key={a.id} value={a.id}>{tr(a.name)}</SelectItem>)}</SelectContent>
           </Select>
         )}
       </div>
@@ -96,42 +97,42 @@ function DayBookBody({ d }: { d: DayBook }) {
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-          <StatCard label={`Opening ${word}`} value={<Money value={rs(d.opening)} decimals={0} />} hint={`${d.account.name}, start of the day`} />
-          <StatCard label="Money in" icon={ArrowDownLeft} value={<Money value={rs(d.moneyIn)} decimals={0} />} hint={`${d.movements.filter((m) => rs(m.in) > 0).length} entries`} />
-          <StatCard label="Money out" icon={ArrowUpRight} value={<Money value={rs(d.moneyOut)} decimals={0} />} hint={`${d.movements.filter((m) => rs(m.out) > 0).length} entries`} />
-          <StatCard featured label={isCash ? "Cash should be" : "Closing balance"} icon={Wallet} value={<Money value={rs(d.expected)} decimals={0} />} hint="Opening + in − out" />
+          <StatCard label={tr(`Opening ${word}`)} value={<Money value={rs(d.opening)} decimals={0} />} hint={tr(`${d.account.name}, start of the day`)} />
+          <StatCard label={tr("Money in")} icon={ArrowDownLeft} value={<Money value={rs(d.moneyIn)} decimals={0} />} hint={tr(`${d.movements.filter((m) => rs(m.in) > 0).length} entries`)} />
+          <StatCard label={tr("Money out")} icon={ArrowUpRight} value={<Money value={rs(d.moneyOut)} decimals={0} />} hint={tr(`${d.movements.filter((m) => rs(m.out) > 0).length} entries`)} />
+          <StatCard featured label={tr(isCash ? "Cash should be" : "Closing balance")} icon={Wallet} value={<Money value={rs(d.expected)} decimals={0} />} hint={tr("Opening + in − out")} />
         </div>
 
-        <SectionCard title={`${d.account.name} on ${formatDate(d.date)}`} description="In the order they were entered. Payments come from Payments Received and bills paid at the counter; money out from this page.">
+        <SectionCard title={tr(`${d.account.name} on ${formatDate(d.date)}`)} description={tr("In the order they were entered. Payments come from Payments Received and bills paid at the counter; money out from this page.")}>
           <div className="-mx-1 overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[70px]">Time</TableHead>
-                  <TableHead>Details</TableHead>
-                  <TableHead className="text-end">In</TableHead>
-                  <TableHead className="text-end">Out</TableHead>
-                  <TableHead className="text-end">Balance</TableHead>
+                  <TableHead className="w-[70px]">{tr("Time")}</TableHead>
+                  <TableHead>{tr("Details")}</TableHead>
+                  <TableHead className="text-end">{tr("In")}</TableHead>
+                  <TableHead className="text-end">{tr("Out")}</TableHead>
+                  <TableHead className="text-end">{tr("Balance")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
                   <TableCell />
-                  <TableCell className="font-medium">Opening {word}</TableCell>
+                  <TableCell className="font-medium">{tr("Opening")} {tr(word)}</TableCell>
                   <TableCell /><TableCell />
                   <TableCell className="text-end"><Money value={rs(d.opening)} /></TableCell>
                 </TableRow>
                 {d.movements.length === 0 && (
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">Nothing came in or went out on this day.</TableCell>
+                    <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">{tr("Nothing came in or went out on this day.")}</TableCell>
                   </TableRow>
                 )}
                 {d.movements.map((m, i) => (
                   <TableRow key={`${m.entryId}-${i}`} className={m.reversal ? "text-muted-foreground" : undefined}>
-                    <TableCell className="num text-xs text-muted-foreground">{timeOf(m.at)}</TableCell>
+                    <TableCell className="num text-xs text-muted-foreground">{tr(timeOf(m.at))}</TableCell>
                     <TableCell>
-                      <div dir="auto">{m.description}</div>
-                      {m.number && <div className="num text-xs text-muted-foreground">{m.number}</div>}
+                      <div dir="auto">{tr(m.description)}</div>
+                      {m.number && <div className="num text-xs text-muted-foreground">{tr(m.number)}</div>}
                     </TableCell>
                     <TableCell className="text-end">{rs(m.in) > 0 && <Money value={rs(m.in)} className="text-emerald-700 dark:text-emerald-400" />}</TableCell>
                     <TableCell className="text-end">{rs(m.out) > 0 && <Money value={rs(m.out)} className="text-destructive" />}</TableCell>
@@ -142,7 +143,7 @@ function DayBookBody({ d }: { d: DayBook }) {
               <TableFooter>
                 <TableRow>
                   <TableCell />
-                  <TableCell className="font-semibold">{isCash ? "Cash should be in the drawer" : "Closing balance"}</TableCell>
+                  <TableCell className="font-semibold">{tr(isCash ? "Cash should be in the drawer" : "Closing balance")}</TableCell>
                   <TableCell className="text-end"><Money value={rs(d.moneyIn)} /></TableCell>
                   <TableCell className="text-end"><Money value={rs(d.moneyOut)} /></TableCell>
                   <TableCell className="text-end font-semibold"><Money value={rs(d.expected)} /></TableCell>
@@ -158,12 +159,12 @@ function DayBookBody({ d }: { d: DayBook }) {
 
       <div className="space-y-4 xl:sticky xl:top-20">
         {isCash && <CashCountCard d={d} />}
-        <SectionCard title="Bills this day">
+        <SectionCard title={tr("Bills this day")}>
           <div className="flex items-baseline justify-between text-sm">
-            <span className="text-muted-foreground">{d.sales.bills} {d.sales.bills === 1 ? "bill" : "bills"} written</span>
+            <span className="text-muted-foreground">{d.sales.bills} {tr(d.sales.bills === 1 ? "bill" : "bills")} {tr("written")}</span>
             <Money value={rs(d.sales.total)} className="font-semibold" />
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Bill totals are not cash. Only what was paid shows above as money in; the rest is on the customers&apos; khata.</p>
+          <p className="mt-2 text-xs text-muted-foreground">{tr("Bill totals are not cash. Only what was paid shows above as money in; the rest is on the customers' khata.")}</p>
         </SectionCard>
       </div>
     </div>
@@ -188,7 +189,7 @@ function CashCountCard({ d }: { d: DayBook }) {
       const r = await api<{ count: { difference: string } }>("/daybook/counts", { method: "POST", body: { date: d.date, accountId: d.account.id, counted: toAmount(counted), notes: notes.trim() || undefined } });
       refreshAll();
       const dv = rs(r.count.difference);
-      toast.success("Cash count saved", { description: dv === 0 ? "It matches the books." : dv < 0 ? `Short by Rs ${Math.abs(dv).toLocaleString("en-US")}` : `Rs ${dv.toLocaleString("en-US")} extra` });
+      toast.success(tr("Cash count saved"), { description: dv === 0 ? "It matches the books." : dv < 0 ? `Short by Rs ${Math.abs(dv).toLocaleString("en-US")}` : `Rs ${dv.toLocaleString("en-US")} extra` });
       setCounted(null);
       setNotes("");
     } catch (e) {
@@ -199,28 +200,28 @@ function CashCountCard({ d }: { d: DayBook }) {
   };
 
   return (
-    <SectionCard title="Count the cash" description="At closing, count the drawer and enter the total. Saving keeps a record; it does not change the books.">
+    <SectionCard title={tr("Count the cash")} description={tr("At closing, count the drawer and enter the total. Saving keeps a record; it does not change the books.")}>
       <div className="space-y-3">
-        <div className="flex justify-between text-sm"><span className="text-muted-foreground">Cash should be</span><Money value={expected} className="font-semibold" /></div>
+        <div className="flex justify-between text-sm"><span className="text-muted-foreground">{tr("Cash should be")}</span><Money value={expected} className="font-semibold" /></div>
         {canCreate && (
           <>
-            <Field label="Cash counted (Rs)" htmlFor="count-amount">
+            <Field label={tr("Cash counted (Rs)")} htmlFor="count-amount">
               <NumberInput id="count-amount" value={counted ?? 0} onValueChange={(v) => setCounted(v)} />
             </Field>
             {diff !== null && <Difference value={diff} />}
-            <Field label="Note" htmlFor="count-notes" hint="Optional, e.g. why it's short">
+            <Field label={tr("Note")} htmlFor="count-notes" hint={tr("Optional, e.g. why it's short")}>
               <Input id="count-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
             </Field>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <Button className="w-full" disabled={busy || counted === null} onClick={() => void save()}>Save count</Button>
+            {error && <p role="alert" className="text-sm text-destructive">{tr(error)}</p>}
+            <Button className="w-full" disabled={busy || counted === null} onClick={() => void save()}>{tr("Save count")}</Button>
           </>
         )}
         {latest && (
           <div className="border-t pt-3 text-sm">
-            <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Counted</div>
+            <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{tr("Counted")}</div>
             {d.counts.map((c) => (
               <div key={c.id} className="flex items-baseline justify-between gap-2 py-1">
-                <span className="text-muted-foreground">{timeOf(c.createdAt)} · {c.by}{c.notes ? ` · ${c.notes}` : ""}</span>
+                <span className="text-muted-foreground">{tr(timeOf(c.createdAt))} · {tr(c.by)}{tr(c.notes ? ` · ${c.notes}` : "")}</span>
                 <span className="flex items-baseline gap-2"><Money value={rs(c.counted)} /> <Difference value={rs(c.difference)} compact /></span>
               </div>
             ))}
@@ -232,12 +233,12 @@ function CashCountCard({ d }: { d: DayBook }) {
 }
 
 function Difference({ value, compact = false }: { value: number; compact?: boolean }) {
-  if (value === 0) return <Badge variant="outline" className="border-emerald-300 text-emerald-700">{compact ? "OK" : "Matches the books"}</Badge>;
+  if (value === 0) return <Badge variant="outline" className="border-emerald-300 text-emerald-700">{tr(compact ? "OK" : "Matches the books")}</Badge>;
   const amount = Math.abs(value).toLocaleString("en-US", { maximumFractionDigits: 2 });
   return value < 0 ? (
-    <Badge variant="outline" className="border-red-300 text-red-700"><Minus className="size-3" /> Short Rs {amount}</Badge>
+    <Badge variant="outline" className="border-red-300 text-red-700"><Minus className="size-3" /> {tr("Short Rs")} {tr(amount)}</Badge>
   ) : (
-    <Badge variant="outline" className="border-amber-300 text-amber-700"><Plus className="size-3" /> Extra Rs {amount}</Badge>
+    <Badge variant="outline" className="border-amber-300 text-amber-700"><Plus className="size-3" /> {tr("Extra Rs")} {tr(amount)}</Badge>
   );
 }
 
@@ -247,34 +248,34 @@ function MoneyOutList({ d }: { d: DayBook }) {
     try {
       await api(`/daybook/cash-outs/${id}/cancel`, { method: "POST", body: { reason } });
       refreshAll();
-      toast.success("Entry cancelled", { description: "A reversing entry was added; the original stays listed." });
+      toast.success(tr("Entry cancelled"), { description: "A reversing entry was added; the original stays listed." });
     } catch (e) {
-      toast.error(errorMessage(e));
+      toast.error(tr(errorMessage(e)));
     }
   };
   if (d.cashOuts.length === 0) return null;
   return (
-    <SectionCard title="Money out entered this day" description="From every account. A mistake is cancelled, not deleted.">
+    <SectionCard title={tr("Money out entered this day")} description={tr("From every account. A mistake is cancelled, not deleted.")}>
       <div className="divide-y">
         {d.cashOuts.map((o) => (
           <div key={o.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm ${o.status === "CANCELLED" ? "text-muted-foreground" : ""}`}>
             <div className="min-w-0 flex-1">
               <div className={o.status === "CANCELLED" ? "line-through" : "font-medium"}>
-                {o.kind === "EXPENSE" ? o.toAccount : o.kind === "OWNER_DRAWING" ? "Owner took cash" : `Moved to ${o.toAccount}`}
-                {o.paidTo && <span className="font-normal text-muted-foreground"> — {o.paidTo}</span>}
+                {tr(o.kind === "EXPENSE" ? o.toAccount : o.kind === "OWNER_DRAWING" ? "Owner took cash" : `Moved to ${o.toAccount}`)}
+                {o.paidTo && <span className="font-normal text-muted-foreground"> — {tr(o.paidTo)}</span>}
               </div>
               <div className="text-xs text-muted-foreground">
-                <span className="num">{o.number}</span> · from {o.fromAccount}{o.notes ? ` · ${o.notes}` : ""}
+                <span className="num">{tr(o.number)}</span> {tr("· from")} {tr(o.fromAccount)}{tr(o.notes ? ` · ${o.notes}` : "")}
                 {o.status === "CANCELLED" && ` · cancelled: ${o.cancelReason}`}
               </div>
             </div>
             <Money value={rs(o.amount)} className="font-semibold" />
             {o.status === "POSTED" && canCancel && (
               <ConfirmationDialog
-                trigger={<Button variant="ghost" size="sm" className="h-7 text-muted-foreground"><Ban /> Cancel</Button>}
-                title={`Cancel ${o.number}?`}
-                description="The amount goes back into the account with a reversing entry. The entry stays in the list, marked cancelled."
-                confirmLabel="Cancel entry"
+                trigger={<Button variant="ghost" size="sm" className="h-7 text-muted-foreground"><Ban /> {tr("Cancel")}</Button>}
+                title={tr(`Cancel ${o.number}?`)}
+                description={tr("The amount goes back into the account with a reversing entry. The entry stays in the list, marked cancelled.")}
+                confirmLabel={tr("Cancel entry")}
                 destructive
                 requireReason
                 onConfirm={(reason) => void cancel(o.id, reason)}
@@ -290,22 +291,22 @@ function MoneyOutList({ d }: { d: DayBook }) {
 function AllAccounts({ d }: { d: DayBook }) {
   if (d.accounts.length < 2) return null;
   return (
-    <SectionCard title="All accounts this day">
+    <SectionCard title={tr("All accounts this day")}>
       <div className="-mx-1 overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Account</TableHead>
-              <TableHead className="text-end">Opening</TableHead>
-              <TableHead className="text-end">In</TableHead>
-              <TableHead className="text-end">Out</TableHead>
-              <TableHead className="text-end">Closing</TableHead>
+              <TableHead>{tr("Account")}</TableHead>
+              <TableHead className="text-end">{tr("Opening")}</TableHead>
+              <TableHead className="text-end">{tr("In")}</TableHead>
+              <TableHead className="text-end">{tr("Out")}</TableHead>
+              <TableHead className="text-end">{tr("Closing")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {d.accounts.map((a) => (
               <TableRow key={a.id}>
-                <TableCell className="font-medium">{a.name}</TableCell>
+                <TableCell className="font-medium">{tr(a.name)}</TableCell>
                 <TableCell className="text-end"><Money value={rs(a.opening)} /></TableCell>
                 <TableCell className="text-end"><Money value={rs(a.in)} hideZero /></TableCell>
                 <TableCell className="text-end"><Money value={rs(a.out)} hideZero /></TableCell>
@@ -365,7 +366,7 @@ export function MoneyOutDialog({ date: initialDate, trigger }: { date: string; t
         body: { date, kind, fromAccountId: from, toAccountId: to || undefined, amount: toAmount(amount), paidTo: paidTo.trim() || undefined, notes: notes.trim() || undefined },
       });
       refreshAll();
-      toast.success(`Money out ${r.cashOut.number} saved`, { description: `Rs ${amount.toLocaleString("en-US")} · ${KIND_LABELS[kind]}` });
+      toast.success(tr(`Money out ${r.cashOut.number} saved`), { description: `Rs ${amount.toLocaleString("en-US")} · ${KIND_LABELS[kind]}` });
       reset();
       setOpen(false);
     } catch (e) {
@@ -385,57 +386,57 @@ export function MoneyOutDialog({ date: initialDate, trigger }: { date: string; t
       }}
     >
       <DialogTrigger asChild>
-        {trigger ?? <Button size="sm" className="h-8"><ArrowUpRight /> Money out</Button>}
+        {trigger ?? <Button size="sm" className="h-8"><ArrowUpRight /> {tr("Money out")}</Button>}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle>Money out</DialogTitle>
-          <DialogDescription>Rent, bills and other shop expenses, cash the owner takes, or cash taken to the bank.</DialogDescription>
+          <DialogTitle>{tr("Money out")}</DialogTitle>
+          <DialogDescription>{tr("Rent, bills and other shop expenses, cash the owner takes, or cash taken to the bank.")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Type">
+          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={tr("Type")}>
             {(Object.keys(KIND_LABELS) as CashOutKind[]).map((k) => (
               <Button key={k} type="button" role="radio" aria-checked={kind === k} variant={kind === k ? "default" : "outline"} size="sm" className="h-auto min-h-9 whitespace-normal py-1.5 text-xs" onClick={() => { setKind(k); setToId(""); }}>
-                {KIND_LABELS[k]}
+                {tr(KIND_LABELS[k])}
               </Button>
             ))}
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Amount (Rs)" htmlFor="mo-amount" required>
+            <Field label={tr("Amount (Rs)")} htmlFor="mo-amount" required>
               <NumberInput id="mo-amount" value={amount} onValueChange={setAmount} autoFocus />
             </Field>
-            <Field label="Date" htmlFor="mo-date" required>
+            <Field label={tr("Date")} htmlFor="mo-date" required>
               <Input id="mo-date" type="date" max={todayPK()} value={date} onChange={(e) => setDate(e.target.value)} />
             </Field>
-            <Field label="Taken from" htmlFor="mo-from" hint={from ? `Now Rs ${fromBalance.toLocaleString("en-US")} in the books` : undefined}>
+            <Field label={tr("Taken from")} htmlFor="mo-from" hint={tr(from ? `Now Rs ${fromBalance.toLocaleString("en-US")} in the books` : undefined)}>
               <Select value={from} onValueChange={setFromId}>
-                <SelectTrigger id="mo-from" className="w-full"><SelectValue placeholder="Loading…" /></SelectTrigger>
-                <SelectContent>{moneyAccounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent>
+                <SelectTrigger id="mo-from" className="w-full"><SelectValue placeholder={tr("Loading…")} /></SelectTrigger>
+                <SelectContent>{moneyAccounts.map((a) => <SelectItem key={a.id} value={a.id}>{tr(a.name)}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
             {kind !== "OWNER_DRAWING" && (
-              <Field label={kind === "EXPENSE" ? "What for" : "Moved to"} htmlFor="mo-to" required>
+              <Field label={tr(kind === "EXPENSE" ? "What for" : "Moved to")} htmlFor="mo-to" required>
                 <Select value={to} onValueChange={setToId}>
-                  <SelectTrigger id="mo-to" className="w-full"><SelectValue placeholder={kind === "EXPENSE" ? "Rent, bill…" : targets.length ? "Choose account" : "No other account"} /></SelectTrigger>
-                  <SelectContent>{targets.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
+                  <SelectTrigger id="mo-to" className="w-full"><SelectValue placeholder={tr(kind === "EXPENSE" ? "Rent, bill…" : targets.length ? "Choose account" : "No other account")} /></SelectTrigger>
+                  <SelectContent>{targets.map((t) => <SelectItem key={t.id} value={t.id}>{tr(t.name)}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
             )}
           </div>
           {kind === "TRANSFER" && targets.length === 0 && money.data && (
-            <InfoNote>No bank or wallet is set up yet. Add one under Cash &amp; Bank Accounts first.</InfoNote>
+            <InfoNote>{tr("No bank or wallet is set up yet. Add one under Cash & Bank Accounts first.")}</InfoNote>
           )}
-          <Field label={kind === "OWNER_DRAWING" ? "Taken by" : "Paid to"} htmlFor="mo-paidto" hint="Optional">
-            <Input id="mo-paidto" value={paidTo} onChange={(e) => setPaidTo(e.target.value)} placeholder={kind === "EXPENSE" ? "e.g. landlord, PTCL, WAPDA" : kind === "OWNER_DRAWING" ? "e.g. Shahid Mehmood" : ""} />
+          <Field label={tr(kind === "OWNER_DRAWING" ? "Taken by" : "Paid to")} htmlFor="mo-paidto" hint={tr("Optional")}>
+            <Input id="mo-paidto" value={paidTo} onChange={(e) => setPaidTo(e.target.value)} placeholder={tr(kind === "EXPENSE" ? "e.g. landlord, PTCL, WAPDA" : kind === "OWNER_DRAWING" ? "e.g. Shahid Mehmood" : "")} />
           </Field>
-          <Field label="Note" htmlFor="mo-notes" hint="Optional">
-            <Textarea id="mo-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. December rent" />
+          <Field label={tr("Note")} htmlFor="mo-notes" hint={tr("Optional")}>
+            <Textarea id="mo-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tr("e.g. December rent")} />
           </Field>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{tr(error)}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Close</Button>
-          <Button onClick={() => void save()} disabled={busy || !!problem} title={problem ?? undefined}>Save</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>{tr("Close")}</Button>
+          <Button onClick={() => void save()} disabled={busy || !!problem} title={tr(problem ?? undefined)}>{tr("Save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -6,6 +6,7 @@ import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { tr } from "@/lib/i18n";
 
 const noop = () => () => {};
 
@@ -24,11 +25,11 @@ export function ThemeToggle() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="outline" size="icon" className="hidden size-10 shrink-0 rounded-full sm:inline-flex" aria-label={label} onClick={toggle}>
+        <Button variant="outline" size="icon" className="hidden size-10 shrink-0 rounded-full sm:inline-flex" aria-label={tr(label)} onClick={toggle}>
           {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>{tr(label)}</TooltipContent>
     </Tooltip>
   );
 }
@@ -39,7 +40,7 @@ export function ThemeMenuItem() {
   return (
     <DropdownMenuItem className="sm:hidden" onSelect={toggle}>
       {dark ? <Sun /> : <Moon />}
-      {dark ? "Light mode" : "Dark mode"}
+      {tr(dark ? "Light mode" : "Dark mode")}
     </DropdownMenuItem>
   );
 }

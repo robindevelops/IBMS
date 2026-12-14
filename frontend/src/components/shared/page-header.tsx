@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 export interface Crumb {
   label: string;
@@ -28,16 +29,16 @@ export function PageHeader({
     <div className={cn("mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between", className)}>
       <div className="min-w-0">
         {breadcrumbs && breadcrumbs.length > 0 && (
-          <nav aria-label="Breadcrumb" className="no-print mb-2 flex flex-wrap items-center gap-1 text-xs font-medium text-muted-foreground">
+          <nav aria-label={tr("Breadcrumb")} className="no-print mb-2 flex flex-wrap items-center gap-1 text-xs font-medium text-muted-foreground">
             {breadcrumbs.map((c, i) => (
               <span key={`${c.label}-${i}`} className="flex items-center gap-1">
                 {i > 0 && <ChevronRight className="size-3 opacity-50 rtl:rotate-180" />}
                 {c.href ? (
                   <Link href={c.href} className="rounded transition-colors hover:text-primary">
-                    {c.label}
+                    {tr(c.label)}
                   </Link>
                 ) : (
-                  <span className="text-foreground/70">{c.label}</span>
+                  <span className="text-foreground/70">{tr(c.label)}</span>
                 )}
               </span>
             ))}

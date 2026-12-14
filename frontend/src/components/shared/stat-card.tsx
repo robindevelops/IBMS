@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 type Emphasis = "primary" | "success" | "warning" | "danger";
 
@@ -71,7 +72,7 @@ export function StatCard({
       <div className="flex items-start justify-between gap-3">
         <span className={cn("flex items-center gap-1.5 pt-0.5 text-[13px] font-medium leading-tight", featured ? "text-foreground/75" : "text-muted-foreground")}>
           {emphasis && !Icon && <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", DOT_TONE[emphasis])} />}
-          {label}
+          {tr(label)}
         </span>
         {Icon && (
           <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", featured ? tone.icon : ICON_TONE[emphasis ?? "neutral"])}>
@@ -111,7 +112,7 @@ export function Delta({ value, goodWhenUp = true, onDark = false }: { value: num
   const abs = Math.abs(value);
   return (
     <span
-      title={`${up ? "+" : "−"}${abs.toFixed(1)}% vs previous period`}
+      title={tr(`${up ? "+" : "−"}${abs.toFixed(1)}% vs previous period`)}
       className={cn(
         "num inline-flex h-5 items-center gap-0.5 rounded-full ps-1 pe-1.5 text-[11px] font-semibold",
         onDark
@@ -124,7 +125,7 @@ export function Delta({ value, goodWhenUp = true, onDark = false }: { value: num
       )}
     >
       <Icon className="size-3" />
-      {abs >= 1000 ? ">999%" : `${abs.toFixed(1)}%`}
+      {tr(abs >= 1000 ? ">999%" : `${abs.toFixed(1)}%`)}
     </span>
   );
 }

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "./states";
 import { SearchInput } from "./search-input";
 import { FilterDropdown } from "./filter-dropdown";
+import { tr } from "@/lib/i18n";
 
 export interface Column<T> {
   id: string;
@@ -144,14 +145,14 @@ export function DataTable<T>({
                 setQuery(v);
                 setPage(0);
               }}
-              placeholder={searchPlaceholder}
+              placeholder={tr(searchPlaceholder)}
               className="w-full sm:w-72"
             />
           )}
           {filters.map((f) => (
             <FilterDropdown
               key={f.id}
-              label={f.label}
+              label={tr(f.label)}
               value={filterValues[f.id] ?? "__all"}
               options={f.options}
               onChange={(v) => {
@@ -170,7 +171,7 @@ export function DataTable<T>({
                 setPage(0);
               }}
             >
-              Clear filters
+              {tr("Clear filters")}
             </Button>
           )}
         </div>
@@ -179,7 +180,7 @@ export function DataTable<T>({
           {exportFileName && (
             <Button variant="outline" size="sm" onClick={exportCSV} disabled={filtered.length === 0}>
               <Download />
-              Export CSV
+              {tr("Export CSV")}
             </Button>
           )}
         </div>
@@ -187,9 +188,9 @@ export function DataTable<T>({
 
       {filtered.length === 0 ? (
         data.length === 0 ? (
-          <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
+          <EmptyState title={tr(emptyTitle)} description={emptyDescription} action={emptyAction} />
         ) : (
-          <EmptyState icon={SearchX} title="No matching records" description="Try a different search or clear the filters." />
+          <EmptyState icon={SearchX} title={tr("No matching records")} description={tr("Try a different search or clear the filters.")} />
         )
       ) : (
         <Table>
@@ -198,12 +199,12 @@ export function DataTable<T>({
               {columns.map((c, i) => (
                 <TableHead key={c.id} className={cn("h-10", sort?.id === c.id && "text-foreground", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], i === 0 && STICKY_FIRST, c.headerClassName)}>
                   {c.sortValue ? (
-                    <button type="button" onClick={() => toggleSort(c.id)} className={cn("-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground", c.align === "right" && "flex-row-reverse")} aria-label={`Sort by ${c.header}`}>
-                      {c.header}
+                    <button type="button" onClick={() => toggleSort(c.id)} className={cn("-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground", c.align === "right" && "flex-row-reverse")} aria-label={tr(`Sort by ${c.header}`)}>
+                      {tr(c.header)}
                       {sort?.id === c.id ? sort.desc ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" /> : <ArrowUpDown className="size-3 opacity-35" />}
                     </button>
                   ) : (
-                    c.header
+                    tr(c.header)
                   )}
                 </TableHead>
               ))}
@@ -254,12 +255,12 @@ export function DataTable<T>({
       {filtered.length > 0 && (
         <div className="flex flex-col items-center justify-between gap-2 border-t bg-muted/20 px-5 py-3 text-xs text-muted-foreground sm:flex-row">
           <div>
-            Showing <span className="num font-medium text-foreground">{safePage * pageSize + 1}–{Math.min((safePage + 1) * pageSize, filtered.length)}</span> of{" "}
+            {tr("Showing")} <span className="num font-medium text-foreground">{safePage * pageSize + 1}–{Math.min((safePage + 1) * pageSize, filtered.length)}</span> {tr("of")}{tr(" ")}
             <span className="num font-medium text-foreground">{filtered.length}</span>
-            {filtered.length !== data.length && <> (filtered from {data.length})</>}
+            {filtered.length !== data.length && <> {tr("(filtered from")} {data.length})</>}
           </div>
           <div className="flex items-center gap-2">
-            <span className="hidden sm:inline">Rows</span>
+            <span className="hidden sm:inline">{tr("Rows")}</span>
             <Select
               value={String(pageSize)}
               onValueChange={(v) => {
@@ -267,7 +268,7 @@ export function DataTable<T>({
                 setPage(0);
               }}
             >
-              <SelectTrigger size="sm" className="w-[70px]" aria-label="Rows per page">
+              <SelectTrigger size="sm" className="w-[70px]" aria-label={tr("Rows per page")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -279,18 +280,18 @@ export function DataTable<T>({
               </SelectContent>
             </Select>
             <span className="num px-1">
-              Page {safePage + 1} / {pageCount}
+              {tr("Page")} {safePage + 1} / {pageCount}
             </span>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(0)} disabled={safePage === 0} aria-label="First page">
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(0)} disabled={safePage === 0} aria-label={tr("First page")}>
               <ChevronsLeft className="rtl:rotate-180" />
             </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage - 1)} disabled={safePage === 0} aria-label="Previous page">
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage - 1)} disabled={safePage === 0} aria-label={tr("Previous page")}>
               <ChevronLeft className="rtl:rotate-180" />
             </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage + 1)} disabled={safePage >= pageCount - 1} aria-label="Next page">
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage + 1)} disabled={safePage >= pageCount - 1} aria-label={tr("Next page")}>
               <ChevronRight className="rtl:rotate-180" />
             </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(pageCount - 1)} disabled={safePage >= pageCount - 1} aria-label="Last page">
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(pageCount - 1)} disabled={safePage >= pageCount - 1} aria-label={tr("Last page")}>
               <ChevronsRight className="rtl:rotate-180" />
             </Button>
           </div>

@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { displayPhone } from "./common";
 import { billCaption, billMessage, whatsappNumber } from "./whatsapp-text";
 import { BillPaper } from "./print/bill-sheet";
+import { tr } from "@/lib/i18n";
 
 type Picture = { file: File; url: string };
 
@@ -62,7 +63,7 @@ export function WhatsAppBillButton({ bill, className }: { bill: Bill; className?
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className={cn("h-8 border-[#25D366]/50 text-[#128C7E] hover:bg-[#25D366]/10 hover:text-[#128C7E] dark:text-[#25D366] dark:hover:text-[#25D366]", className)}>
-          <MessageCircle /> WhatsApp
+          <MessageCircle /> {tr("WhatsApp")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[560px]">{open && <WhatsAppBody bill={bill} close={() => setOpen(false)} />}</DialogContent>
@@ -171,8 +172,8 @@ function WhatsAppBody({ bill, close }: { bill: Bill; close: () => void }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Send bill {bill.number} on WhatsApp</DialogTitle>
-        <DialogDescription>A picture of the bill page, exactly as printed. Press the green button: WhatsApp opens on the customer&apos;s chat with the picture ready to paste.</DialogDescription>
+        <DialogTitle>{tr("Send bill")} {tr(bill.number)} {tr("on WhatsApp")}</DialogTitle>
+        <DialogDescription>{tr("A picture of the bill page, exactly as printed. Press the green button: WhatsApp opens on the customer's chat with the picture ready to paste.")}</DialogDescription>
       </DialogHeader>
       {/* The bill page, drawn off-screen at full size so the picture is sharp */}
       {createPortal(
@@ -183,16 +184,16 @@ function WhatsAppBody({ bill, close }: { bill: Bill; close: () => void }) {
       )}
       <div className="grid gap-4">
         <div className="grid gap-1.5">
-          <Label htmlFor="wa-phone">Customer&apos;s WhatsApp number</Label>
+          <Label htmlFor="wa-phone">{tr("Customer's WhatsApp number")}</Label>
           <Input id="wa-phone" inputMode="tel" autoComplete="off" placeholder="0300-1234567" value={phone} onChange={(e) => setPhone(e.target.value)} className="h-10" />
           <p className={cn("text-xs", phone && !number ? "text-destructive" : "text-muted-foreground")}>
-            {phone && !number
+            {tr(phone && !number
               ? "This doesn't look like a mobile number. Write it like 0300-1234567."
               : bill.isWalkIn
                 ? "Walk-in bill: type the buyer's number."
                 : bill.customerPhone
                   ? "From the customer's khata. You can change it for this message."
-                  : "No number saved for this customer. Type it here (add it to their khata to save it)."}
+                  : "No number saved for this customer. Type it here (add it to their khata to save it).")}
           </p>
         </div>
 
@@ -200,40 +201,40 @@ function WhatsAppBody({ bill, close }: { bill: Bill; close: () => void }) {
           {pictures ? (
             pictures.map((p) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={p.url} src={p.url} alt={`Picture of ${p.file.name}`} className="max-h-72 w-auto max-w-full object-contain rounded-sm shadow-sm ring-1 ring-black/10" />
+              <img key={p.url} src={p.url} alt={tr(`Picture of ${p.file.name}`)} className="max-h-72 w-auto max-w-full object-contain rounded-sm shadow-sm ring-1 ring-black/10" />
             ))
           ) : problem ? null : (
-            <span className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Making the bill picture…</span>
+            <span className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> {tr("Making the bill picture…")}</span>
           )}
         </div>
 
-        {problem && <p className="text-sm text-destructive">{problem}</p>}
-        {done && <p className="rounded-md bg-[#25D366]/10 px-3 py-2 text-sm text-[#128C7E] dark:text-[#25D366]">{done}</p>}
+        {problem && <p className="text-sm text-destructive">{tr(problem)}</p>}
+        {done && <p className="rounded-md bg-[#25D366]/10 px-3 py-2 text-sm text-[#128C7E] dark:text-[#25D366]">{tr(done)}</p>}
 
         {webFallback && (
           <p className="text-sm">
-            WhatsApp app didn&apos;t open on this computer.{" "}
-            <a className="font-medium text-[#128C7E] underline dark:text-[#25D366]" href={webUrl(caption)} target="_blank" rel="noopener noreferrer">Open WhatsApp Web instead</a>
+            {tr("WhatsApp app didn't open on this computer.")}{tr(" ")}
+            <a className="font-medium text-[#128C7E] underline dark:text-[#25D366]" href={webUrl(caption)} target="_blank" rel="noopener noreferrer">{tr("Open WhatsApp Web instead")}</a>
           </p>
         )}
 
         <div className="flex flex-wrap gap-2">
           <Button onClick={sendOnWhatsApp} disabled={!pictures} size="lg" className="h-11 flex-1 bg-[#25D366] text-base text-white hover:bg-[#1ebe5b] sm:flex-none">
-            <MessageCircle className="size-5" /> Send on WhatsApp
+            <MessageCircle className="size-5" /> {tr("Send on WhatsApp")}
           </Button>
           <Button onClick={saveFiles} disabled={!pictures} variant="outline" size="lg" className="h-11">
-            <Download /> Download picture
+            <Download /> {tr("Download picture")}
           </Button>
         </div>
-        {!number && <p className="text-xs text-muted-foreground">No number: WhatsApp opens and you choose the chat.</p>}
+        {!number && <p className="text-xs text-muted-foreground">{tr("No number: WhatsApp opens and you choose the chat.")}</p>}
 
         <div className="border-t pt-3">
           <button type="button" className="text-xs font-medium text-muted-foreground underline-offset-2 hover:underline" onClick={() => setAsText((v) => !v)}>
-            {asText ? "Hide" : "Or send the bill as a text message"}
+            {tr(asText ? "Hide" : "Or send the bill as a text message")}
           </button>
           {asText && (
             <div className="mt-2 grid gap-2">
-              <Textarea value={message} onChange={(e) => setText(e.target.value)} rows={10} className="font-mono text-xs leading-relaxed" aria-label="Bill as text" />
+              <Textarea value={message} onChange={(e) => setText(e.target.value)} rows={10} className="font-mono text-xs leading-relaxed" aria-label={tr("Bill as text")} />
               <Button
                 variant="outline"
                 disabled={!number}
@@ -242,14 +243,14 @@ function WhatsAppBody({ bill, close }: { bill: Bill; close: () => void }) {
                   setDone("WhatsApp is opening with the bill text. Press Send there.");
                 }}
               >
-                <Send /> Open WhatsApp with this text
+                <Send /> {tr("Open WhatsApp with this text")}
               </Button>
             </div>
           )}
         </div>
       </div>
       <DialogFooter>
-        <Button variant="ghost" onClick={close}>Close</Button>
+        <Button variant="ghost" onClick={close}>{tr("Close")}</Button>
       </DialogFooter>
     </>
   );

@@ -18,6 +18,7 @@ import { CUSTOM_LIMITS, PAPER_SIZES, resolvePaper, usePaperChoice, type PaperCho
 import { PlainBill } from "./plain-bill";
 import { BillSheet, billRows, paginate } from "./bill-sheet";
 import { WhatsAppBillButton } from "../whatsapp-bill";
+import { tr } from "@/lib/i18n";
 
 export { BillPaper } from "./bill-sheet";
 
@@ -31,45 +32,45 @@ function PaperPicker({ choice, setChoice, paper }: { choice: PaperChoice; setCho
   return (
     <div className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-3 rounded-xl border bg-card p-3">
       <div className="grid w-full gap-1.5 sm:w-[300px]">
-        <Label htmlFor="paper-size">Paper size</Label>
+        <Label htmlFor="paper-size">{tr("Paper size")}</Label>
         <Select value={choice.id} onValueChange={(id) => setChoice({ id })}>
           <SelectTrigger id="paper-size" className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             {groups.map((g, gi) => (
               <SelectGroup key={g.kind}>
                 {gi > 0 && <SelectSeparator />}
-                <SelectLabel>{g.label}</SelectLabel>
+                <SelectLabel>{tr(g.label)}</SelectLabel>
                 {PAPER_SIZES.filter((p) => p.kind === g.kind).map((p) => (
-                  <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>
+                  <SelectItem key={p.id} value={p.id}>{tr(p.label)}</SelectItem>
                 ))}
               </SelectGroup>
             ))}
             <SelectSeparator />
-            <SelectItem value="custom">Custom size…</SelectItem>
+            <SelectItem value="custom">{tr("Custom size…")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
       {choice.id === "custom" && (
         <>
           <div className="grid gap-1.5">
-            <Label htmlFor="paper-w">Width (mm)</Label>
+            <Label htmlFor="paper-w">{tr("Width (mm)")}</Label>
             <Input id="paper-w" type="number" inputMode="decimal" min={CUSTOM_LIMITS.minW} max={CUSTOM_LIMITS.maxW} className="w-28" value={choice.customWidthMm} onChange={(e) => setChoice({ customWidthMm: Number(e.target.value) })} />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="paper-h">Height (mm)</Label>
+            <Label htmlFor="paper-h">{tr("Height (mm)")}</Label>
             <Input id="paper-h" type="number" inputMode="decimal" min={0} max={CUSTOM_LIMITS.maxH} className="w-28" value={choice.customHeightMm} onChange={(e) => setChoice({ customHeightMm: Number(e.target.value) })} />
           </div>
-          <p className="basis-full text-xs text-muted-foreground">Height 0 = a roll: the page is as long as the bill. Width {CUSTOM_LIMITS.minW}–{CUSTOM_LIMITS.maxW} mm.</p>
+          <p className="basis-full text-xs text-muted-foreground">{tr("Height 0 = a roll: the page is as long as the bill. Width")} {CUSTOM_LIMITS.minW}–{CUSTOM_LIMITS.maxW} {tr("mm.")}</p>
         </>
       )}
       {PAPER_SIZES.find((p) => p.id === choice.id)?.kind === "sheet" && (
         <div className="flex h-9 items-center gap-2">
           <Switch id="landscape" checked={choice.landscape} onCheckedChange={(landscape) => setChoice({ landscape })} />
-          <Label htmlFor="landscape" className="text-sm">Landscape</Label>
+          <Label htmlFor="landscape" className="text-sm">{tr("Landscape")}</Label>
         </div>
       )}
       <p className="basis-full text-xs text-muted-foreground">
-        Printing on <b>{paper.label}{choice.landscape && paper.kind === "sheet" && choice.id !== "custom" ? " (landscape)" : ""}</b>. In the print window choose the same paper size and set margins to &quot;None&quot; or &quot;Default&quot;; scale 100%.
+        {tr("Printing on")} <b>{tr(paper.label)}{tr(choice.landscape && paper.kind === "sheet" && choice.id !== "custom" ? " (landscape)" : "")}</b>{tr(". In the print window choose the same paper size and set margins to \"None\" or \"Default\"; scale 100%.")}
       </p>
     </div>
   );
@@ -96,9 +97,9 @@ export function BillPrintView({ id }: { id: string }) {
   const valid = isRecordId(id);
   const state = useApi<{ bill: Bill }>(valid ? `/bills/${id}` : null);
   const [showDesign, setShowDesign] = useState(true);
-  if (!valid) return <NotFound entity="Bill" backHref="/bills" />;
+  if (!valid) return <NotFound entity={tr("Bill")} backHref="/bills" />;
   return (
-    <Loaded state={state} entity="Bill" backHref="/bills">
+    <Loaded state={state} entity={tr("Bill")} backHref="/bills">
       {({ bill: b }) => {
         return <PrintBody bill={b} showDesign={showDesign} setShowDesign={setShowDesign} />;
       }}
@@ -120,14 +121,14 @@ function PrintBody({ bill: b, showDesign, setShowDesign }: { bill: Bill; showDes
       <style>{`@media print { ${pageCss} .bill-sheet, .plain-bill { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .bill-sheet { break-after: page; } .bill-sheet:last-child { break-after: auto; } .plain-bill { min-height: 0 !important; } }`}</style>
       <div className="no-print">
         <PageHeader
-          title={`Print bill ${b.number}`}
+          title={tr(`Print bill ${b.number}`)}
           breadcrumbs={[{ label: "Bills", href: "/bills" }, { label: b.number, href: `/bills/${b.id}` }, { label: "Print" }]}
-          description="Choose the paper in your printer, check the preview, then print."
+          description={tr("Choose the paper in your printer, check the preview, then print.")}
           actions={
             <>
-              <Button asChild variant="outline" size="sm" className="h-8"><Link href={`/bills/${b.id}`}><ArrowLeft /> Back to bill</Link></Button>
+              <Button asChild variant="outline" size="sm" className="h-8"><Link href={`/bills/${b.id}`}><ArrowLeft className="rtl:rotate-180" /> {tr("Back to bill")}</Link></Button>
               <WhatsAppBillButton bill={b} />
-              <Button size="sm" className="h-8" onClick={() => window.print()}><Printer /> Print</Button>
+              <Button size="sm" className="h-8" onClick={() => window.print()}><Printer /> {tr("Print")}</Button>
             </>
           }
         />
@@ -135,20 +136,20 @@ function PrintBody({ bill: b, showDesign, setShowDesign }: { bill: Bill; showDes
         {paper.kind === "shop" ? (
           <>
             <InfoNote tone="warning" className="mb-3">
-              <b>Preview layout, not yet measured.</b> The page size (A5 assumed) and the position of each line are estimated from your photo. On plain paper the whole design prints, so it looks like your bill. Don&apos;t print onto your real bill pages yet: send the measurements of a blank page first, and the text will be lined up exactly.
+              <b>{tr("Preview layout, not yet measured.")}</b> {tr("The page size (A5 assumed) and the position of each line are estimated from your photo. On plain paper the whole design prints, so it looks like your bill. Don't print onto your real bill pages yet: send the measurements of a blank page first, and the text will be lined up exactly.")}
             </InfoNote>
             <div className="mb-4 flex items-center gap-2">
               <Switch id="show-design" checked={showDesign} onCheckedChange={setShowDesign} />
               <Label htmlFor="show-design" className="text-sm">
-                {showDesign ? "Full bill design (for plain paper)" : "Text only (for your printed bill pages, once measured)"}
+                {tr(showDesign ? "Full bill design (for plain paper)" : "Text only (for your printed bill pages, once measured)")}
               </Label>
             </div>
             {pages.length > 1 && (
-              <InfoNote className="mb-3">This bill has more lines than fit on one page ({L.ruleCount} lines), so it prints on {pages.length} pages.</InfoNote>
+              <InfoNote className="mb-3">{tr("This bill has more lines than fit on one page (")}{L.ruleCount} {tr("lines), so it prints on")} {pages.length} {tr("pages.")}</InfoNote>
             )}
           </>
         ) : paper.kind === "roll" ? (
-          <InfoNote className="mb-3">Receipt roll: the page is made as long as this bill{heightMm ? ` (${heightMm} mm)` : ""}, so the printer stops and cuts right after it.</InfoNote>
+          <InfoNote className="mb-3">{tr("Receipt roll: the page is made as long as this bill")}{tr(heightMm ? ` (${heightMm} mm)` : "")}{tr(", so the printer stops and cuts right after it.")}</InfoNote>
         ) : null}
       </div>
       <div className="overflow-x-auto pb-6">

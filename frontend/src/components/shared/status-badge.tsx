@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 export type Tone = "success" | "warning" | "danger" | "info" | "neutral" | "primary";
 
@@ -62,11 +63,11 @@ export function StatusBadge({ status, label, tone, className }: { status?: strin
   return (
     <span className={cn("inline-flex h-5 items-center gap-1.5 whitespace-nowrap rounded-full ps-1.5 pe-2 text-[11px] font-medium leading-none ring-1 ring-inset", TONE_CLASSES[t], className)}>
       <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", DOT_CLASSES[t])} />
-      {text}
+      {tr(text)}
     </span>
   );
 }
 
 export function DemoBadge({ className }: { className?: string }) {
-  return <StatusBadge tone="warning" label="Demo record" className={className} />;
+  return <StatusBadge tone="warning" label={tr("Demo record")} className={className} />;
 }

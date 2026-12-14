@@ -61,6 +61,7 @@ export const PlainBill = forwardRef<HTMLDivElement, Props>(function PlainBill({ 
 
   return (
     <div
+      dir="ltr"
       ref={ref}
       className="plain-bill relative bg-white font-sans text-black shadow-md ring-1 ring-black/10 print:shadow-none print:ring-0"
       style={{

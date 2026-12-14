@@ -191,6 +191,7 @@ function RowText({ row, index }: { row: Row; index: number }) {
 export function BillSheet({ bill, rows, page, pages, showDesign }: { bill: Bill; rows: Row[]; page: number; pages: number; showDesign: boolean }) {
   return (
     <div
+      dir="ltr"
       className="bill-sheet relative overflow-hidden bg-white font-sans text-[#111] shadow-md ring-1 ring-black/10 print:shadow-none print:ring-0"
       style={{ width: mm(L.widthMm), height: mm(L.heightMm) }}
     >
@@ -219,7 +220,7 @@ export function BillSheet({ bill, rows, page, pages, showDesign }: { bill: Bill;
 export function BillPaper({ bill }: { bill: Bill }) {
   const pages = paginate(billRows(bill));
   return (
-    <div className="flex flex-col items-center gap-4">
+    <div dir="ltr" className="flex flex-col items-center gap-4">
       {pages.map((rows, i) => (
         <BillSheet key={i} bill={bill} rows={rows} page={i + 1} pages={pages.length} showDesign />
       ))}

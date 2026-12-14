@@ -20,6 +20,7 @@ import {
 } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCompactMoney, formatMoney } from "@/lib/domain/format";
+import { tr } from "@/lib/i18n";
 
 /** Short axis labels on one line: 1.35Cr, 90L, 45K (no "Rs", no trailing zeros). */
 function axisMoney(v: number): string {
@@ -77,13 +78,13 @@ function MoneyTooltip({ active, payload, label }: { active?: boolean; payload?: 
   if (!active || !payload?.length) return null;
   return (
     <div className="min-w-44 rounded-xl border border-border bg-popover px-3.5 py-2.5 text-xs text-popover-foreground shadow-lg">
-      {label && <div className="mb-1.5 font-medium text-muted-foreground">{label}</div>}
+      {label && <div className="mb-1.5 font-medium text-muted-foreground">{tr(label)}</div>}
       <div className="space-y-1">
         {payload.map((p) => (
           <div key={p.name} className="flex items-center gap-2">
             <span className="size-2 shrink-0 rounded-full ring-1 ring-black/5" style={{ background: p.color ?? p.payload?.fill }} />
-            <span className="text-muted-foreground">{p.name}</span>
-            <span className="num ms-auto ps-3 font-semibold text-foreground">{formatMoney(p.value, { decimals: 0 })}</span>
+            <span className="text-muted-foreground">{tr(p.name)}</span>
+            <span className="num ms-auto ps-3 font-semibold text-foreground">{tr(formatMoney(p.value, { decimals: 0 }))}</span>
           </div>
         ))}
       </div>
@@ -92,7 +93,7 @@ function MoneyTooltip({ active, payload, label }: { active?: boolean; payload?: 
 }
 
 /** Legend text in the body colour; the swatch carries the series colour. */
-const legendText = (value: string) => <span className="text-xs text-foreground/75">{value}</span>;
+const legendText = (value: string) => <span className="text-xs text-foreground/75">{tr(value)}</span>;
 
 /** Bars and/or lines over categories (months, days). Values are PKR. */
 export function TrendChart({
@@ -184,10 +185,10 @@ export function DonutChart({ data, height = 240 }: { data: Array<{ name: string;
               return (
                 <text x={vb.cx} y={vb.cy} textAnchor="middle" dominantBaseline="middle">
                   <tspan x={vb.cx} dy="-0.5em" className="fill-muted-foreground" fontSize={11}>
-                    Total
+                    {tr("Total")}
                   </tspan>
                   <tspan x={vb.cx} dy="1.4em" className="num fill-foreground" fontSize={17} fontWeight={700}>
-                    {formatCompactMoney(total)}
+                    {tr(formatCompactMoney(total))}
                   </tspan>
                 </text>
               );

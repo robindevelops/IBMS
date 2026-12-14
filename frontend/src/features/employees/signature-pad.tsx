@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 /**
  * A box the employee signs in with a finger, stylus, trackpad or mouse.
@@ -114,7 +115,7 @@ export function SignaturePad({ onChange, className, label = "Employee signs here
       <div className="relative overflow-hidden rounded-xl border-2 border-dashed border-border bg-white">
         <canvas
           ref={canvasRef}
-          aria-label={label}
+          aria-label={tr(label)}
           role="img"
           className="block h-40 w-full cursor-crosshair touch-none"
           onPointerDown={down}
@@ -123,13 +124,13 @@ export function SignaturePad({ onChange, className, label = "Employee signs here
           onPointerLeave={up}
           onPointerCancel={up}
         />
-        {empty && <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-slate-400">{label}</span>}
+        {empty && <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-slate-400">{tr(label)}</span>}
         <span className="pointer-events-none absolute inset-x-6 bottom-6 border-b border-slate-300" />
       </div>
       <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>Sign with a finger, pen, trackpad or mouse.</span>
+        <span>{tr("Sign with a finger, pen, trackpad or mouse.")}</span>
         <Button type="button" variant="ghost" size="sm" className="h-7" onClick={clear} disabled={empty}>
-          <Eraser /> Clear
+          <Eraser /> {tr("Clear")}
         </Button>
       </div>
     </div>
