@@ -197,6 +197,7 @@ export const UR: Record<string, string> = {
   "Revenue": "آمدنی",
   "Latest bills": "تازہ ترین بل",
   "Sort": "ترتیب",
+  "Clear selection": "انتخاب ختم کریں",
   "Khata customer": "کھاتہ گاہک",
   "All walk-in bills written to this name are shown together. Use Sort to order them.": "اس نام پر لکھے گئے تمام نقد بل ایک ساتھ دکھائے جا رہے ہیں۔ ترتیب بدلنے کے لیے ”ترتیب“ استعمال کریں۔",
   "Name or phone on the bill…": "بل پر لکھا نام یا فون…",

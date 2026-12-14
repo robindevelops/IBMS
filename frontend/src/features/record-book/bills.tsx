@@ -102,7 +102,7 @@ interface BillName {
 }
 
 /** Searches every name that appears on a bill, so walk-in buyers (e.g. "Huzaifa") can be picked too. */
-function BillNamePicker({ value, onChange }: { value: BillName | null; onChange: (n: BillName) => void }) {
+function BillNamePicker({ value, onChange, onClear }: { value: BillName | null; onChange: (n: BillName) => void; onClear: () => void }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const results = useApi<{ names: BillName[] }>(open ? `/bills/names?limit=40${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}` : null);
@@ -120,8 +120,24 @@ function BillNamePicker({ value, onChange }: { value: BillName | null; onChange:
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] min-w-80 p-0" align="start">
         <Command shouldFilter={false}>
-          <CommandInput placeholder={tr("Name or phone on the bill…")} value={q} onValueChange={setQ} />
+          <div className="relative">
+            <CommandInput placeholder={tr("Name or phone on the bill…")} value={q} onValueChange={setQ} className="pe-8" />
+            {q && (
+              <button type="button" onClick={() => setQ("")} className="absolute end-2.5 top-1/2 mt-0.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={tr("Clear search")} title={tr("Clear search")}>
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
           <CommandList>
+            {value && !q && (
+              <CommandGroup>
+                <CommandItem value="__all" onSelect={() => { onClear(); setOpen(false); }}>
+                  <X className="opacity-60" />
+                  <span className="flex-1">{tr("All customers")}</span>
+                  <span className="text-xs text-muted-foreground">{tr("Clear selection")}</span>
+                </CommandItem>
+              </CommandGroup>
+            )}
             <CommandEmpty>{tr(results.loading ? "Searching…" : "No bills under this name.")}</CommandEmpty>
             <CommandGroup heading={tr(q.trim() ? "Matching names" : "Recent names on bills")}>
               {(results.data?.names ?? []).map((n) => (
@@ -180,7 +196,7 @@ export function BillsListView() {
         actions={
           <>
             <div className="flex w-full items-center gap-1 sm:w-64">
-              <BillNamePicker value={customer} onChange={pickCustomer} />
+              <BillNamePicker value={customer} onChange={pickCustomer} onClear={() => setCustomer(null)} />
               {customer && (
                 <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0" onClick={() => setCustomer(null)} aria-label={tr("Show all customers")} title={tr("Show all customers")}>
                   <X />
