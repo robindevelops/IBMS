@@ -24,7 +24,6 @@ export interface NavItem {
  */
 export const NAV: NavItem[] = [
   { title: "Dashboard", group: "Overview", icon: LayoutDashboard, href: "/" },
-  { title: "Financial Report", group: "Overview", icon: ChartNoAxesCombined, href: "/financial-report" },
   {
     title: "Bills",
     group: "Sales & Customers",
@@ -56,6 +55,7 @@ export const NAV: NavItem[] = [
     ],
   },
   { title: "Daily Cash Book", group: "Cash & Money", icon: NotebookPen, href: "/daybook" },
+  { title: "Financial Report", group: "Reports", icon: ChartNoAxesCombined, href: "/financial-report" },
 ];
 
 /** All leaf links: used for global search and route tests. */
