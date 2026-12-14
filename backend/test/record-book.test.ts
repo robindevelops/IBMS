@@ -312,6 +312,7 @@ describe("editing a saved bill keeps its history", () => {
     expect(res.body.bill.total).toBe("12000.00");
     expect(res.body.bill.date).toBe("2026-12-09");
     expect(res.body.bill.revision).toBe(2);
+    expect(b.number).toMatch(/^26-\d{4}$/);
     expect(res.body.bill.lines).toHaveLength(1);
     expect(res.body.bill.lines[0].qty).toBe("3.0000");
     expect(res.body.bill.history).toHaveLength(1);

@@ -35,7 +35,12 @@ export class AuditService {
  */
 @Injectable()
 export class NumberingService {
-  async next(tx: Tx, docType: string, prefix: string, year: number, pad: number): Promise<string> {
+  /**
+   * The next number of a series, gapless per document type and year.
+   * Styles: "full" = PREFIX-2026-000001 (or PREFIX-00001 when there's no year);
+   * "short-year" = 26-0001 (bills, chosen by the owner 13 Dec 2026).
+   */
+  async next(tx: Tx, docType: string, prefix: string, year: number, pad: number, style: "full" | "short-year" = "full"): Promise<string> {
     await tx
       .insert(documentSeries)
       .values({ id: uuidv7(), docType, prefix, year, nextNumber: 1 })
@@ -51,6 +56,7 @@ export class NumberingService {
       .set({ nextNumber: sql`${documentSeries.nextNumber} + 1` })
       .where(eq(documentSeries.id, row.id));
     const n = String(row.nextNumber).padStart(pad, "0");
+    if (style === "short-year" && year > 0) return `${String(year % 100).padStart(2, "0")}-${n}`;
     return year > 0 ? `${row.prefix}-${year}-${n}` : `${row.prefix}-${n}`;
   }
 }

@@ -3,23 +3,24 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 type Emphasis = "primary" | "success" | "warning" | "danger";
 
-/** Icon chip colours: the tone groups related figures without heavy borders. */
-const ICON_TONE: Record<Emphasis | "neutral", string> = {
-  primary: "bg-[oklch(0.95_0.035_290)] text-primary",
-  success: "bg-[oklch(0.95_0.045_150)] text-[oklch(0.5_0.13_150)]",
-  warning: "bg-[oklch(0.96_0.04_65)] text-[oklch(0.62_0.16_55)]",
-  danger: "bg-[oklch(0.95_0.03_25)] text-destructive",
-  neutral: "bg-[oklch(0.95_0.04_205)] text-[oklch(0.52_0.1_210)]",
-};
-
+/** Small dot beside the label when a figure carries a meaning (owed, paid, pending). */
 const DOT_TONE: Record<Emphasis, string> = {
-  primary: "bg-primary",
+  primary: "bg-foreground",
   success: "bg-success",
   warning: "bg-warning",
   danger: "bg-destructive",
+};
+
+/** Figure colour: monochrome, except where the colour is the meaning. */
+const VALUE_TONE: Record<Emphasis, string> = {
+  primary: "",
+  success: "text-[oklch(0.45_0.12_150)] dark:text-[oklch(0.8_0.13_150)]",
+  warning: "text-[oklch(0.5_0.12_60)] dark:text-[oklch(0.84_0.12_70)]",
+  danger: "text-destructive",
 };
 
 export function StatCard({
@@ -44,44 +45,55 @@ export function StatCard({
   href?: string;
   /** Tints the icon to group related figures */
   emphasis?: Emphasis;
-  /** Near-black card for the one figure that matters most on a page */
+  /** Tinted, accented card for the one figure that matters most on a page */
   featured?: boolean;
   className?: string;
 }) {
+  const footer = (hint || delta != null) && (
+    <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 px-3 pt-2 pb-1 text-xs text-muted-foreground">
+      {delta != null && Number.isFinite(delta) && <Delta value={delta} goodWhenUp={deltaGoodWhenUp} />}
+      {hint && <span className="min-w-0">{hint}</span>}
+    </div>
+  );
   const body = (
+    // A white panel inside a light grey frame; the note sits in the frame below it.
     <div
       className={cn(
-        "group/stat relative flex h-full flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-[box-shadow,border-color,transform] duration-200",
-        featured && "border-transparent bg-linear-to-br from-[oklch(0.29_0.02_286)] via-[oklch(0.23_0.014_286)] to-[oklch(0.18_0.01_286)] text-white shadow-md shadow-black/15",
-        href && "group-hover/statlink:-translate-y-0.5 group-hover/statlink:shadow-lg",
-        href && !featured && "group-hover/statlink:border-[color-mix(in_oklch,var(--border),var(--primary)_22%)]",
+        "group/stat relative flex h-full flex-col rounded-2xl border border-border/80 bg-muted/70 p-1 transition-[box-shadow,border-color,transform] duration-200",
+        href && "group-hover/statlink:-translate-y-0.5 group-hover/statlink:shadow-md group-hover/statlink:border-foreground/20",
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <span className={cn("flex items-center gap-1.5 pt-0.5 text-[13px] font-medium leading-tight", featured ? "text-white/70" : "text-muted-foreground")}>
-          {emphasis && !Icon && <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", DOT_TONE[emphasis])} />}
-          {label}
-        </span>
-        {Icon && (
-          <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", featured ? "bg-white/10 text-brand-accent" : ICON_TONE[emphasis ?? "neutral"])}>
-            <Icon className="size-[18px]" />
+      <div className={cn("@container relative rounded-xl border border-border/70 bg-card p-4 shadow-xs", featured && "border-foreground/15 shadow-sm")}>
+        <div className="flex items-start justify-between gap-3">
+          <span className="label-mono flex items-center gap-1.5 pt-0.5 leading-tight">
+            {emphasis && emphasis !== "primary" && <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", DOT_TONE[emphasis])} />}
+            {tr(label)}
           </span>
+          {Icon && (
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-muted/60 text-muted-foreground">
+              <Icon className="size-4" />
+            </span>
+          )}
+        </div>
+        <div
+          className={cn(
+            // The figure shrinks with a narrow card instead of spilling out of it (12% of the card ≈ 13 characters).
+            "num mt-2 break-words font-semibold leading-tight",
+            featured ? "text-[min(28px,12cqi)] md:text-[min(30px,12cqi)]" : "text-[min(24px,12cqi)] md:text-[min(26px,12cqi)]",
+            emphasis && VALUE_TONE[emphasis] && cn(VALUE_TONE[emphasis], "[&_*]:text-inherit"),
+          )}
+        >
+          {value}
+        </div>
+        {href && (
+          <ChevronRight
+            aria-hidden="true"
+            className="absolute end-3 bottom-3 size-4 text-muted-foreground opacity-0 transition-all duration-200 group-hover/statlink:translate-x-0.5 group-hover/statlink:opacity-100 rtl:rotate-180"
+          />
         )}
       </div>
-      <div className={cn("num -mt-1 text-2xl font-semibold leading-tight tracking-tight md:text-[26px]", featured && "[&_*]:text-white")}>{value}</div>
-      {(hint || delta != null) && (
-        <div className={cn("mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs", featured ? "text-white/65" : "text-muted-foreground")}>
-          {delta != null && Number.isFinite(delta) && <Delta value={delta} goodWhenUp={deltaGoodWhenUp} onDark={featured} />}
-          {hint && <span className="min-w-0">{hint}</span>}
-        </div>
-      )}
-      {href && (
-        <ChevronRight
-          aria-hidden="true"
-          className={cn("absolute end-4 bottom-4 size-4 opacity-0 transition-all duration-200 group-hover/statlink:translate-x-0.5 group-hover/statlink:opacity-100 rtl:rotate-180", featured ? "text-white/70" : "text-muted-foreground")}
-        />
-      )}
+      {footer}
     </div>
   );
   return href ? (
@@ -101,7 +113,7 @@ export function Delta({ value, goodWhenUp = true, onDark = false }: { value: num
   const abs = Math.abs(value);
   return (
     <span
-      title={`${up ? "+" : "−"}${abs.toFixed(1)}% vs previous period`}
+      title={tr(`${up ? "+" : "−"}${abs.toFixed(1)}% vs previous period`)}
       className={cn(
         "num inline-flex h-5 items-center gap-0.5 rounded-full ps-1 pe-1.5 text-[11px] font-semibold",
         onDark
@@ -114,7 +126,7 @@ export function Delta({ value, goodWhenUp = true, onDark = false }: { value: num
       )}
     >
       <Icon className="size-3" />
-      {abs >= 1000 ? ">999%" : `${abs.toFixed(1)}%`}
+      {tr(abs >= 1000 ? ">999%" : `${abs.toFixed(1)}%`)}
     </span>
   );
 }

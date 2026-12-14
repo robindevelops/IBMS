@@ -42,7 +42,7 @@ export function ReportsCatalogView() {
         {groups.map((g) => (
           <section key={g}>
             <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{g}</h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {REPORTS.filter((r) => r.group === g).map((r) => {
                 const body = (
                   <>
@@ -240,7 +240,7 @@ function SalesReport({ def }: { def: ReportDef }) {
         </>
       }
     >
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Invoices" value={invoices.length} />
         <StatCard label="Sales (incl. charges & tax)" emphasis="primary" value={<Money value={totals.amount} decimals={0} />} />
         <StatCard label="Gross profit" emphasis="success" value={<Money value={totals.profit} decimals={0} />} hint={totals.amount ? `${((totals.profit / totals.amount) * 100).toFixed(1)}% of sales` : undefined} />
@@ -264,7 +264,7 @@ function SalesReturnsReport({ def }: { def: ReportDef }) {
   const reasons = [...new Set(state.salesReturns.map((r) => r.reason))];
   return (
     <ReportShell def={def} filter={filter} onFilter={setFilter}>
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label="Returns" value={rows.length} />
         <StatCard label="Value returned" emphasis="warning" value={<Money value={sum(rows, returnValue)} decimals={0} />} />
         <StatCard label="Refunded in cash" value={<Money value={sum(rows.filter((r) => r.settlement === "CASH_REFUND"), returnValue)} decimals={0} />} hint="Rest credited to khata" />
@@ -330,7 +330,7 @@ function PurchasesReport({ def }: { def: ReportDef }) {
   }, [bills, group, derived]);
   return (
     <ReportShell def={def} filter={filter} onFilter={setFilter} controls={<GroupBy value={group} onChange={setGroup} options={[["supplier", "Supplier"], ["product", "Product"], ["bill", "Bill"]]} />}>
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label="Bills" value={bills.length} />
         <StatCard label="Purchases (incl. freight)" emphasis="primary" value={<Money value={sum(bills, (b) => b.total)} decimals={0} />} />
         <StatCard label="Still unpaid" emphasis="warning" value={<Money value={sum(bills, (b) => b.outstanding)} decimals={0} />} />
@@ -376,7 +376,7 @@ function InventoryReport({ def }: { def: ReportDef }) {
   ];
   return (
     <ReportShell def={def}>
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Stock value (avg cost)" emphasis="primary" value={<Money value={sum(rows, (r) => r.value)} decimals={0} />} />
         <StatCard label="Products in stock" value={rows.filter((r) => r.qty > 0).length} hint={`of ${rows.length} stock items`} />
         <StatCard label="Low stock" emphasis="warning" value={rows.filter((r) => r.status === "LOW").length} href="/inventory/low-stock" />
@@ -604,7 +604,7 @@ function BalancesReport({ def, party }: { def: ReportDef; party: "CUSTOMER" | "S
   const total = sum(rows, (r) => r.balance);
   return (
     <ReportShell def={def}>
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label={party === "CUSTOMER" ? "Total receivable" : "Total payable"} emphasis={party === "CUSTOMER" ? "warning" : "danger"} value={<Money value={total} decimals={0} />} hint={`${rows.length} ${party === "CUSTOMER" ? "customers" : "suppliers"}`} />
         <StatCard label="0–30 days" value={<Money value={sum(rows, (r) => r.aging.current)} decimals={0} />} />
         <StatCard label="31–90 days" value={<Money value={sum(rows, (r) => r.aging.d31_60 + r.aging.d61_90)} decimals={0} />} />

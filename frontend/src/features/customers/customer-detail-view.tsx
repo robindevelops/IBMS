@@ -103,7 +103,7 @@ export function CustomerDetailView({ id }: { id: string }) {
 
       {customer.status === "ON_HOLD" && <InfoNote tone="warning" className="mb-4">Account on hold: new sales must be paid in full until the hold is removed.</InfoNote>}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           featured={balance > 0}
           label={balance < 0 ? "Advance held (we owe them)" : "Outstanding balance"}

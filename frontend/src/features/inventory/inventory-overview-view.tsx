@@ -73,14 +73,14 @@ export function InventoryOverviewView() {
           </>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Inventory value" icon={Boxes} emphasis="primary" value={<Money value={total} decimals={0} />} hint="At moving-average cost" href="/inventory/valuation" />
         <StatCard label="Stock items" icon={Warehouse} value={stockProducts.length} hint={`${stockProducts.filter((p) => (derived.stock.get(p.id)?.qty ?? 0) > 0).length} with stock on hand`} href="/inventory/products" />
         <StatCard label="Low / out of stock" icon={PackageX} emphasis={low.length ? "warning" : undefined} value={low.length} hint={`${out} completely out of stock`} href="/inventory/low-stock" />
         <StatCard label="Adjustments awaiting approval" icon={CircleAlert} emphasis={pending ? "danger" : undefined} value={pending} hint="Stock changes only after approval" href="/inventory/adjustments" />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <SectionCard title="Value by category">
           <DonutChart data={byCategory} height={260} />
         </SectionCard>
@@ -114,7 +114,7 @@ export function InventoryOverviewView() {
         </SectionCard>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <SectionCard title="Warehouses" contentClassName="p-0" action={<Button asChild variant="ghost" size="sm"><Link href="/inventory/warehouses">Manage <ArrowRight /></Link></Button>}>
           <ul className="divide-y text-sm">
             {byWarehouse.map((w) => (

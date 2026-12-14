@@ -62,7 +62,7 @@ export function SuppliersListView() {
         description="Mills, distributors and part makers we buy from, with what we owe each."
         actions={<Button asChild size="sm" className="h-8"><Link href="/suppliers/new"><Plus /> Add supplier</Link></Button>}
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label="Suppliers" value={rows.length} />
         <StatCard label="Total payable" emphasis="warning" value={<Money value={derived.payables.total} decimals={0} />} href="/suppliers/outstanding" />
         <StatCard label="Over 90 days" emphasis="danger" value={<Money value={sum(rows, (r) => r.over90)} decimals={0} />} hint="Oldest unpaid bills" href="/suppliers/outstanding" />
@@ -126,7 +126,7 @@ export function SupplierDetailView({ id }: { id: string }) {
           </>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={balance < 0 ? "Advance with supplier" : "We owe"} emphasis={balance > 0 ? "warning" : "success"} value={<Money value={Math.abs(balance)} />} hint={pos?.lastActivity ? `Last activity ${formatDate(pos.lastActivity)}` : undefined} />
         <StatCard label="Over 90 days" emphasis={pos && pos.aging.over90 > 0 ? "danger" : undefined} value={<Money value={pos?.aging.over90 ?? 0} decimals={0} />} />
         <StatCard label="Purchases (all time)" value={<Money value={sum(posted, (b) => b.total)} decimals={0} />} hint={`${posted.length} bills`} />
@@ -208,7 +208,7 @@ export function SupplierOutstandingView() {
   return (
     <>
       <PageHeader title="Supplier Outstanding" breadcrumbs={[{ label: "Suppliers", href: "/suppliers" }, { label: "Outstanding" }]} description="What we owe each supplier, by age of the unpaid bills (FIFO)." />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <StatCard label="Total payable" emphasis="warning" value={<Money value={sum(rows, (r) => r.balance)} decimals={0} />} hint={`${rows.length} suppliers`} />
         <StatCard label="Over 90 days" emphasis="danger" value={<Money value={sum(rows, (r) => r.aging.over90)} decimals={0} />} />
       </div>

@@ -114,7 +114,7 @@ export function JournalView({ initialAccount }: { initialAccount?: string }) {
 
       {selected && ledger ? (
         <>
-          <div className="mb-3 grid gap-3 sm:grid-cols-4">
+          <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Opening balance" value={<Money value={ledger.opening} decimals={0} colorize />} hint={formatDate(filter.range.from)} />
             <StatCard label="Debits" value={<Money value={ledger.totalDebit} decimals={0} />} />
             <StatCard label="Credits" value={<Money value={ledger.totalCredit} decimals={0} />} />
@@ -136,7 +136,7 @@ export function JournalView({ initialAccount }: { initialAccount?: string }) {
         </>
       ) : (
         <>
-          <div className="mb-3 grid gap-3 sm:grid-cols-3">
+          <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <StatCard label="Entries in period" value={entries.length} />
             <StatCard label="Total debits" value={<Money value={sum(entries, entryTotal)} decimals={0} />} hint="Equal to total credits" />
             <StatCard label="Reversals" value={entries.filter((e) => e.id.endsWith("-rev")).length} hint="From cancelled documents" />
@@ -195,7 +195,7 @@ export function JournalEntryView({ id }: { id: string }) {
           </>
         }
       />
-      <div className="print-area grid gap-4 lg:grid-cols-3">
+      <div className="print-area grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SectionCard title="Lines" className="lg:col-span-2" contentClassName="p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">

@@ -121,7 +121,7 @@ function NewPODialog() {
           <DialogDescription>Saved as a draft in this browser session (demo).</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Supplier" htmlFor="po-sup" required>
               <Select value={supplierId} onValueChange={setSupplierId}>
                 <SelectTrigger id="po-sup" className="w-full"><SelectValue placeholder="Choose supplier" /></SelectTrigger>

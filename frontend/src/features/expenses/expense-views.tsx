@@ -81,13 +81,13 @@ export function ExpensesOverviewView() {
           </>
         }
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total expenses" emphasis="danger" value={<Money value={total} decimals={0} />} delta={percentChange(total, prevTotal)} deltaGoodWhenUp={false} hint={`${inRange.length} entries · vs previous period`} href="/expenses/all" />
         <StatCard label="Average per day" value={<Money value={days ? total / days : 0} decimals={0} />} hint={`${days} days`} />
         <StatCard label="Largest category" value={byCategory[0]?.name ?? "—"} hint={byCategory[0] ? <Money value={byCategory[0].value} decimals={0} /> : undefined} />
         <StatCard label="Without receipt" emphasis={noReceipt.length ? "warning" : undefined} value={noReceipt.length} hint={<>Worth <Money value={sum(noReceipt, (x) => x.amount)} decimals={0} /> — collect bills</>} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SectionCard title="By category" description={`${formatDate(range.from)} – ${formatDate(range.to)}`}>
           {byCategory.length ? <RankingChart data={byCategory} height={Math.max(160, byCategory.length * 30)} color="var(--chart-5)" /> : <p className="py-10 text-center text-sm text-muted-foreground">No expenses in this period.</p>}
         </SectionCard>
@@ -95,7 +95,7 @@ export function ExpensesOverviewView() {
           <TrendChart data={monthly} xKey="month" stacked series={[{ key: "fixed", label: "Fixed", color: "var(--chart-1)" }, { key: "variable", label: "Other", color: "var(--chart-4)" }]} />
         </SectionCard>
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SectionCard title="Machine-related costs" description="In the selected period" contentClassName="p-0">
           <ul className="divide-y">
             {byMachine.map(({ machine, amount }) => (
@@ -219,7 +219,7 @@ export function ExpenseDetailView({ id }: { id: string }) {
           </>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SectionCard title="Expense" className="lg:col-span-2">
           <div className="mb-4 flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted"><Receipt className="size-5 text-muted-foreground" /></div>

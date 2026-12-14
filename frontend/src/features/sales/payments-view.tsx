@@ -70,7 +70,7 @@ export function SalesPaymentsView() {
         description="Money actually received from customers, at the time of the bill or later on account, and refunds paid back."
         actions={<DateRangePicker value={filter} onChange={setFilter} />}
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total received" emphasis="success" value={<Money value={sum(receipts, (p) => p.amount)} decimals={0} />} hint={`${receipts.length} receipts`} />
         <StatCard label="Cash" value={<Money value={byMethod(["CASH"])} decimals={0} />} />
         <StatCard label="Bank, cheque & wallets" value={<Money value={byMethod(["BANK_TRANSFER", "CHEQUE", "RAAST", "JAZZCASH", "EASYPAISA"])} decimals={0} />} />

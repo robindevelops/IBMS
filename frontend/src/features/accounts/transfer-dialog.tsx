@@ -87,7 +87,7 @@ export function TransferDialog({ trigger, defaultFromId }: { trigger: ReactNode;
           <DialogDescription>For example: depositing the day&apos;s cash into the bank, or topping up petty cash.</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-3" noValidate>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="From" htmlFor="trf-from" error={form.formState.errors.fromAccountId?.message} hint={fromAccount ? <>Available: <Money value={available} decimals={0} /></> : undefined}>
               {accountSelect("trf-from", from, (v) => form.setValue("fromAccountId", v, { shouldValidate: form.formState.isSubmitted }))}
             </Field>

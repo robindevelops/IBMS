@@ -20,6 +20,7 @@ import {
 } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCompactMoney, formatMoney } from "@/lib/domain/format";
+import { tr } from "@/lib/i18n";
 
 /** Short axis labels on one line: 1.35Cr, 90L, 45K (no "Rs", no trailing zeros). */
 function axisMoney(v: number): string {
@@ -76,14 +77,14 @@ const gridProps = { stroke: "var(--border)", strokeDasharray: "3 4" } as const;
 function MoneyTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ name: string; value: number; color: string; payload?: { fill?: string } }>; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="min-w-44 rounded-xl bg-[oklch(0.2_0.012_286)] px-3.5 py-2.5 text-xs text-white shadow-lg">
-      {label && <div className="mb-1.5 font-medium text-white/70">{label}</div>}
+    <div className="min-w-44 rounded-xl border border-border bg-popover px-3.5 py-2.5 text-xs text-popover-foreground shadow-lg">
+      {label && <div className="mb-1.5 font-medium text-muted-foreground">{tr(label)}</div>}
       <div className="space-y-1">
         {payload.map((p) => (
           <div key={p.name} className="flex items-center gap-2">
-            <span className="size-2 shrink-0 rounded-full ring-1 ring-white/30" style={{ background: p.color ?? p.payload?.fill }} />
-            <span className="text-white/70">{p.name}</span>
-            <span className="num ms-auto ps-3 font-semibold text-white">{formatMoney(p.value, { decimals: 0 })}</span>
+            <span className="size-2 shrink-0 rounded-full ring-1 ring-black/5" style={{ background: p.color ?? p.payload?.fill }} />
+            <span className="text-muted-foreground">{tr(p.name)}</span>
+            <span className="num ms-auto ps-3 font-semibold text-foreground">{tr(formatMoney(p.value, { decimals: 0 }))}</span>
           </div>
         ))}
       </div>
@@ -92,7 +93,28 @@ function MoneyTooltip({ active, payload, label }: { active?: boolean; payload?: 
 }
 
 /** Legend text in the body colour; the swatch carries the series colour. */
-const legendText = (value: string) => <span className="text-xs text-foreground/75">{value}</span>;
+const legendText = (value: string) => <span className="text-xs text-foreground/75">{tr(value)}</span>;
+
+const CELL = 6;
+const GAP = 2;
+
+/** One bar drawn as a stack of small squares, filled from the bottom. */
+function PixelBar({ x = 0, y = 0, width = 0, height = 0, fill }: { x?: number; y?: number; width?: number; height?: number; fill?: string }) {
+  if (width <= 0 || height <= 0) return null;
+  const cols = Math.max(1, Math.floor((width + GAP) / (CELL + GAP)));
+  const rows = Math.max(1, Math.round(height / (CELL + GAP)));
+  const left = x + (width - (cols * (CELL + GAP) - GAP)) / 2;
+  const bottom = y + height;
+  const cells = [];
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) cells.push(<rect key={`${r}-${c}`} x={left + c * (CELL + GAP)} y={bottom - (r + 1) * (CELL + GAP) + GAP} width={CELL} height={CELL} rx={1} fill={fill} />);
+  return <g>{cells}</g>;
+}
+
+/** The faint empty squares behind each bar, full height. */
+function PixelTrack(props: { x?: number; y?: number; width?: number; height?: number }) {
+  return <g opacity={0.55}><PixelBar {...props} fill="var(--muted)" /></g>;
+}
 
 /** Bars and/or lines over categories (months, days). Values are PKR. */
 export function TrendChart({
@@ -102,6 +124,7 @@ export function TrendChart({
   height = 280,
   stacked = false,
   highlightLast = false,
+  pixel = false,
 }: {
   data: Array<Record<string, string | number>>;
   xKey: string;
@@ -110,15 +133,17 @@ export function TrendChart({
   stacked?: boolean;
   /** Draw earlier bars in a soft tint so the latest period stands out */
   highlightLast?: boolean;
+  /** Bars drawn as stacks of small squares over a faint grid */
+  pixel?: boolean;
 }) {
   const last = data.length - 1;
   return (
     <Frame height={height}>
       <ComposedChart data={data} margin={{ top: 8, right: 8, left: 4, bottom: 0 }} barGap={4} barCategoryGap="22%">
-        <CartesianGrid vertical={false} {...gridProps} />
+        {!pixel && <CartesianGrid vertical={false} {...gridProps} />}
         <XAxis dataKey={xKey} {...axisProps} />
         <YAxis {...axisProps} width={60} tickFormatter={axisMoney} />
-        <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.8, radius: 8 } as object} />
+        <Tooltip content={<MoneyTooltip />} cursor={pixel ? { fill: "var(--foreground)", opacity: 0.04 } : ({ fill: "var(--muted)", opacity: 0.8, radius: 8 } as object)} />
         <Legend iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 10 }} formatter={legendText} />
         {series.map((s, i) =>
           s.type === "line" ? (
@@ -138,9 +163,10 @@ export function TrendChart({
               dataKey={s.key}
               name={s.label}
               fill={s.color ?? CHART_COLORS[i % CHART_COLORS.length]}
-              radius={stacked ? 0 : [6, 6, 0, 0]}
-              maxBarSize={38}
+              radius={stacked || pixel ? 0 : [6, 6, 0, 0]}
+              maxBarSize={pixel ? 30 : 38}
               stackId={stacked ? "a" : undefined}
+              {...(pixel ? { shape: <PixelBar />, background: <PixelTrack /> } : {})}
             >
               {highlightLast && data.map((_, idx) => <Cell key={idx} fillOpacity={idx === last ? 1 : 0.32} />)}
             </Bar>
@@ -184,10 +210,10 @@ export function DonutChart({ data, height = 240 }: { data: Array<{ name: string;
               return (
                 <text x={vb.cx} y={vb.cy} textAnchor="middle" dominantBaseline="middle">
                   <tspan x={vb.cx} dy="-0.5em" className="fill-muted-foreground" fontSize={11}>
-                    Total
+                    {tr("Total")}
                   </tspan>
                   <tspan x={vb.cx} dy="1.4em" className="num fill-foreground" fontSize={17} fontWeight={700}>
-                    {formatCompactMoney(total)}
+                    {tr(formatCompactMoney(total))}
                   </tspan>
                 </text>
               );

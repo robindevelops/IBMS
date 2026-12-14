@@ -9,7 +9,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
@@ -24,22 +23,25 @@ import {
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { NAV, activeHref } from "./nav-config";
+import { tr, useLanguage } from "@/lib/i18n";
 
 /** Top-level row: roomy, soft-tinted pill when it's the current page (as in the reference designs). */
 const TOP_ITEM =
-  "h-10 rounded-xl px-3 text-[13.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-muted/80 hover:text-foreground [&>svg]:size-[18px]! [&>svg]:text-muted-foreground hover:[&>svg]:text-foreground data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground data-active:[&>svg]:text-sidebar-accent-foreground";
+  "h-10 rounded-xl px-3 text-[13.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-accent/70 hover:text-foreground [&>svg]:size-[18px]! [&>svg]:text-muted-foreground hover:[&>svg]:text-foreground data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground data-active:shadow-xs data-active:ring-1 data-active:ring-sidebar-border data-active:[&>svg]:text-sidebar-accent-foreground";
 
 /** Sub-page row: indented under its parent, tinted pill when active. */
 const SUB_ITEM =
-  "h-9 rounded-lg px-3 text-[13px] text-sidebar-foreground/85 transition-colors duration-150 hover:bg-muted/80 hover:text-foreground data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground";
+  "h-9 rounded-lg px-3 text-[13px] text-sidebar-foreground/85 transition-colors duration-150 hover:bg-sidebar-accent/70 hover:text-foreground data-active:bg-sidebar-accent data-active:font-semibold data-active:text-sidebar-accent-foreground data-active:shadow-xs data-active:ring-1 data-active:ring-sidebar-border";
 
 export function AppSidebar() {
+  // Urdu reads right to left, so the menu sits on the right.
+  const side = useLanguage() === "ur" ? "right" : "left";
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader className="h-16 justify-center px-4 py-0">
-        <Link href="/" className="flex items-center group-data-[collapsible=icon]:justify-center" aria-label="Ittehad — Dashboard">
-          <span className="group-data-[collapsible=icon]:hidden">
-            <BrandLockup />
+    <Sidebar collapsible="icon" side={side}>
+      <SidebarHeader className="min-h-16 justify-center px-3 py-3 group-data-[collapsible=icon]:px-2">
+        <Link href="/" className="flex items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:justify-center" aria-label={tr("Ittehad — Dashboard")}>
+          <span className="w-full transition-opacity hover:opacity-90 group-data-[collapsible=icon]:hidden">
+            <BrandLockup framed />
           </span>
           <BrandMark className="hidden size-7 group-data-[collapsible=icon]:block" />
         </Link>
@@ -50,18 +52,6 @@ export function AppSidebar() {
           <NavMenuWithPathname />
         </Suspense>
       </SidebarContent>
-      <SidebarFooter className="p-3 group-data-[collapsible=icon]:hidden">
-        <div className="rounded-xl border bg-muted/50 px-3.5 py-3 text-[11.5px] leading-snug text-muted-foreground">
-          <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-accent/60 [animation-duration:2.5s]" />
-              <span className="relative inline-flex size-2 rounded-full bg-brand-accent" />
-            </span>
-            Record book is live
-          </div>
-          Dashboard, Customer Khata, Bills and Payments are saved to the database. Other modules still show sample data.
-        </div>
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );
@@ -91,7 +81,7 @@ function NavMenu({ pathname }: { pathname: string | null }) {
 
   return groups.map((group) => (
     <SidebarGroup key={group.label} className="px-3 py-1.5">
-      <SidebarGroupLabel className="h-7 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">{group.label}</SidebarGroupLabel>
+      <SidebarGroupLabel className="h-7 px-3 text-[12px] font-medium text-foreground/70">{tr(group.label)}</SidebarGroupLabel>
       <SidebarMenu className="gap-0.5">
         {group.items.map((item) => {
           const Icon = item.icon;
@@ -99,10 +89,10 @@ function NavMenu({ pathname }: { pathname: string | null }) {
           if (!item.children) {
             return (
               <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton asChild isActive={sectionActive} tooltip={item.title} className={TOP_ITEM}>
+                <SidebarMenuButton asChild isActive={sectionActive} tooltip={tr(item.title)} className={TOP_ITEM}>
                   <Link href={item.href!} onClick={closeMobile}>
                     <Icon />
-                    <span>{item.title}</span>
+                    <span>{tr(item.title)}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -120,7 +110,7 @@ function NavMenu({ pathname }: { pathname: string | null }) {
               <SidebarMenuItem>
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton
-                    tooltip={item.title}
+                    tooltip={tr(item.title)}
                     isActive={sectionActive && state === "collapsed"}
                     className={cn(TOP_ITEM, sectionActive && "font-semibold text-foreground [&>svg:first-child]:text-primary")}
                     onClick={() => {
@@ -128,7 +118,7 @@ function NavMenu({ pathname }: { pathname: string | null }) {
                     }}
                   >
                     <Icon />
-                    <span>{item.title}</span>
+                    <span>{tr(item.title)}</span>
                     <ChevronRight className="ms-auto size-3.5! opacity-50 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
@@ -138,7 +128,7 @@ function NavMenu({ pathname }: { pathname: string | null }) {
                       <SidebarMenuSubItem key={child.href}>
                         <SidebarMenuSubButton asChild isActive={current === child.href} className={SUB_ITEM}>
                           <Link href={child.href} onClick={closeMobile}>
-                            <span>{child.title}</span>
+                            <span>{tr(child.title)}</span>
                           </Link>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>

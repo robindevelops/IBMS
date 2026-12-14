@@ -53,7 +53,7 @@ export function CustomerOutstandingView() {
   return (
     <>
       <PageHeader title="Outstanding Balances" breadcrumbs={[{ label: "Customers", href: "/customers" }, { label: "Outstanding" }]} description="Who owes us, and for how long. Ageing uses FIFO: payments settle the oldest bills first." />
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label="Total receivable" emphasis="danger" value={<Money value={total} decimals={0} />} hint={`${rows.length} customers`} />
         <StatCard label="61–90 days" emphasis="warning" value={<Money value={over60} decimals={0} />} hint={total ? `${((over60 / total) * 100).toFixed(1)}% of receivables` : undefined} />
         <StatCard label="Over 90 days" emphasis="danger" value={<Money value={over90} decimals={0} />} hint={total ? `${((over90 / total) * 100).toFixed(1)}% of receivables — follow up first` : undefined} />

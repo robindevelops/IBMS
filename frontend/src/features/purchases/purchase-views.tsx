@@ -54,13 +54,13 @@ export function PurchasesOverviewView() {
           </>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Purchases in period" emphasis="primary" value={<Money value={sum(bills, (b) => b.total)} decimals={0} />} hint={`${bills.length} bills incl. freight`} href="/purchases/bills" />
         <StatCard label="Paid to suppliers" value={<Money value={paidOut} decimals={0} />} hint="In period, all methods" />
         <StatCard label="Total payable now" emphasis="warning" value={<Money value={derived.payables.total} decimals={0} />} href="/suppliers/outstanding" />
         <StatCard label="Open purchase orders" value={openPOs.length} hint="Draft, sent or partly received" href="/purchases/orders" />
       </div>
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
         <SectionCard title="Purchases by month">
           <TrendChart data={monthly} xKey="month" series={[{ key: "purchases", label: "Purchases" }, { key: "revenue", label: "Sales revenue", type: "line", color: "var(--chart-3)" }]} />
         </SectionCard>
@@ -130,7 +130,7 @@ export function PurchaseBillsView() {
         description="Supplier bills received. Cancelled bills stay listed for audit."
         actions={<><DateRangePicker value={filter} onChange={setFilter} /><Button asChild size="sm" className="h-8"><Link href="/purchases/new"><Plus /> New purchase</Link></Button></>}
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label="Bills" value={live.length} />
         <StatCard label="Purchased" emphasis="primary" value={<Money value={sum(live, (r) => r.total)} decimals={0} />} />
         <StatCard label="Still unpaid" emphasis="warning" value={<Money value={sum(live, (r) => r.outstanding)} decimals={0} />} hint="From bills in this period" />

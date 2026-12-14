@@ -159,7 +159,8 @@ export class BillsService {
         if (customer.isWalkIn && paidNow !== grand) throw new AppError(422, "WALK_IN_MUST_PAY", "A walk-in customer has no khata, so the bill must be paid in full. Choose or add the customer to leave a balance.");
 
         const id = uuidv7();
-        const number = await this.numbering.next(tx, "SALES_INVOICE", "SI", Number(input.date.slice(0, 4)), 6);
+        // Bill numbers read like 26-0001: two-digit year, then a running number that restarts each year.
+        const number = await this.numbering.next(tx, "SALES_INVOICE", "SI", Number(input.date.slice(0, 4)), 4, "short-year");
         const name = customer.isWalkIn ? input.walkInName || customer.name : (customer.businessName ?? customer.name);
         const [phone] = (await tx.execute<{ phone: string }>(sql`select phone from party_contacts where party_id = ${customerId} order by id limit 1`)).rows;
         await tx.insert(salesInvoices).values({
@@ -408,7 +409,8 @@ export class BillsService {
         pending: sql<string>`b.outstanding`,
         paymentState: sql<string>`b.payment_state`,
         status: salesInvoices.status,
-        isWalkIn: sql<boolean>`(select p.is_walk_in from parties p where p.id = ${salesInvoices.customerId})`,
+        isWalkIn: sql<boolean>`(select p.is_walk_in from parties p where p.id = "sales_invoices"."customer_id")`,
+        createdAt: salesInvoices.createdAt,
         totalRows: sql<number>`count(*) over ()`.mapWith(Number),
       })
       .from(salesInvoices)

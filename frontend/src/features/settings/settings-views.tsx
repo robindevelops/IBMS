@@ -97,9 +97,9 @@ export function BusinessProfileView() {
     <>
       <PageHeader title="Business Profile" breadcrumbs={crumbs("Business Profile")} description="Shown on printed invoices, statements and reports." />
       <form onSubmit={onSubmit} noValidate>
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <SectionCard title="Business" className="lg:col-span-2">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Business name" htmlFor="bp-name" required error={e.businessName?.message} className="sm:col-span-2"><Input id="bp-name" {...register("businessName")} /></Field>
               <Field label="Tagline" htmlFor="bp-tag" error={e.tagline?.message} className="sm:col-span-2"><Input id="bp-tag" {...register("tagline")} /></Field>
               <Field label="Address" htmlFor="bp-addr" required error={e.address?.message} className="sm:col-span-2"><Textarea id="bp-addr" rows={2} {...register("address")} /></Field>
@@ -138,7 +138,7 @@ export function InvoiceSettingsView() {
   return (
     <>
       <PageHeader title="Invoice Settings" breadcrumbs={crumbs("Invoice Settings")} description="What printed sales invoices show." />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SectionCard title="Content">
           <div className="space-y-3">
             <Field label="Invoice number prefix" htmlFor="is-prefix" error={prefixError} hint={<>Next number looks like {draft.invoicePrefix}-2026-000906<NotWired /></>}>
@@ -189,7 +189,7 @@ export function CurrencySettingsView() {
   return (
     <>
       <PageHeader title="Currency" breadcrumbs={crumbs("Currency")} description="Pakistani Rupee (PKR) is the only currency. These options change how amounts are shown." />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SectionCard title="Display">
           <div className="space-y-3">
             <Field label="Symbol" htmlFor="cur-symbol">
@@ -327,7 +327,7 @@ export function NotificationSettingsView() {
   return (
     <>
       <PageHeader title="Notifications" breadcrumbs={crumbs("Notifications")} description="Alerts shown in the bell menu." />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SectionCard title="Alerts" className="lg:col-span-2">
           <div className="divide-y">
             <ToggleRow label="Low stock" description="When a product falls to or below its minimum level." checked={draft.lowStockAlerts} onChange={(v) => set("lowStockAlerts", v)} extra={<NotWired />} />
@@ -363,7 +363,7 @@ export function PreferencesView() {
   return (
     <>
       <PageHeader title="System Preferences" breadcrumbs={crumbs("System Preferences")} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SectionCard title="Region & calendar">
           <div className="space-y-3">
             <Field label="Time zone" htmlFor="pref-tz" hint="Pakistan Standard Time (UTC+5). Business dates follow this zone.">

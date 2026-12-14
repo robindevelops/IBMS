@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "./states";
 import { SearchInput } from "./search-input";
 import { FilterDropdown } from "./filter-dropdown";
+import { tr } from "@/lib/i18n";
 
 export interface Column<T> {
   id: string;
@@ -27,6 +28,13 @@ export interface Column<T> {
   hideBelow?: "sm" | "md" | "lg" | "xl";
 }
 
+/** A named ordering shown in the toolbar's "Sort" picker, e.g. Latest first / Oldest first. */
+export interface SortOption {
+  value: string;
+  label: string;
+  sort: { id: string; desc: boolean };
+}
+
 export interface FilterDef<T> {
   id: string;
   label: string;
@@ -41,6 +49,9 @@ const HIDE: Record<NonNullable<Column<unknown>["hideBelow"]>, string> = {
   xl: "hidden xl:table-cell",
 };
 
+/** On phones the first column (name / date / number) stays in view while the table scrolls sideways. */
+const STICKY_FIRST = "max-md:sticky max-md:start-0 max-md:z-[1] max-md:bg-card max-md:shadow-[1px_0_0_0_var(--border)]";
+
 export function DataTable<T>({
   data,
   columns,
@@ -49,6 +60,7 @@ export function DataTable<T>({
   searchPlaceholder = "Search…",
   filters = [],
   defaultSort,
+  sortOptions,
   pageSize: initialPageSize = 15,
   rowHref,
   toolbar,
@@ -68,6 +80,8 @@ export function DataTable<T>({
   searchPlaceholder?: string;
   filters?: FilterDef<T>[];
   defaultSort?: { id: string; desc?: boolean };
+  /** Shows a "Sort" picker in the toolbar; it stays in step with the column-header sort. */
+  sortOptions?: SortOption[];
   pageSize?: number;
   rowHref?: (row: T) => string;
   toolbar?: ReactNode;
@@ -132,7 +146,7 @@ export function DataTable<T>({
 
   return (
     <div className={cn("overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm", className)}>
-      <div className="flex flex-col gap-2 border-b border-border/70 px-5 py-3.5 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-2 border-b border-border/70 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center">
         <div className="flex flex-1 flex-wrap items-center gap-2">
           {searchText && (
             <SearchInput
@@ -141,14 +155,14 @@ export function DataTable<T>({
                 setQuery(v);
                 setPage(0);
               }}
-              placeholder={searchPlaceholder}
+              placeholder={tr(searchPlaceholder)}
               className="w-full sm:w-72"
             />
           )}
           {filters.map((f) => (
             <FilterDropdown
               key={f.id}
-              label={f.label}
+              label={tr(f.label)}
               value={filterValues[f.id] ?? "__all"}
               options={f.options}
               onChange={(v) => {
@@ -157,6 +171,34 @@ export function DataTable<T>({
               }}
             />
           ))}
+          {sortOptions && sortOptions.length > 0 && (
+            <Select
+              value={sortOptions.find((o) => sort?.id === o.sort.id && sort.desc === o.sort.desc)?.value ?? "__column"}
+              onValueChange={(v) => {
+                const o = sortOptions.find((x) => x.value === v);
+                if (o) {
+                  setSort({ ...o.sort });
+                  setPage(0);
+                }
+              }}
+            >
+              <SelectTrigger size="sm" className="min-w-[150px]" aria-label={tr("Sort")}>
+                <ArrowUpDown className="size-3.5 text-muted-foreground" />
+                <span className="text-muted-foreground">{tr("Sort")}:</span>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {sortOptions.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {tr(o.label)}
+                  </SelectItem>
+                ))}
+                <SelectItem value="__column" disabled className="hidden">
+                  {tr("By column")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          )}
           {activeFilterCount > 0 && (
             <Button
               variant="ghost"
@@ -167,16 +209,16 @@ export function DataTable<T>({
                 setPage(0);
               }}
             >
-              Clear filters
+              {tr("Clear filters")}
             </Button>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {toolbar}
           {exportFileName && (
             <Button variant="outline" size="sm" onClick={exportCSV} disabled={filtered.length === 0}>
               <Download />
-              Export CSV
+              {tr("Export CSV")}
             </Button>
           )}
         </div>
@@ -184,23 +226,23 @@ export function DataTable<T>({
 
       {filtered.length === 0 ? (
         data.length === 0 ? (
-          <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
+          <EmptyState title={tr(emptyTitle)} description={emptyDescription} action={emptyAction} />
         ) : (
-          <EmptyState icon={SearchX} title="No matching records" description="Try a different search or clear the filters." />
+          <EmptyState icon={SearchX} title={tr("No matching records")} description={tr("Try a different search or clear the filters.")} />
         )
       ) : (
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              {columns.map((c) => (
-                <TableHead key={c.id} className={cn("h-10", sort?.id === c.id && "text-foreground", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], c.headerClassName)}>
+              {columns.map((c, i) => (
+                <TableHead key={c.id} className={cn("h-10", sort?.id === c.id && "text-foreground", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], i === 0 && STICKY_FIRST, c.headerClassName)}>
                   {c.sortValue ? (
-                    <button type="button" onClick={() => toggleSort(c.id)} className={cn("-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground", c.align === "right" && "flex-row-reverse")} aria-label={`Sort by ${c.header}`}>
-                      {c.header}
+                    <button type="button" onClick={() => toggleSort(c.id)} className={cn("-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground", c.align === "right" && "flex-row-reverse")} aria-label={tr(`Sort by ${c.header}`)}>
+                      {tr(c.header)}
                       {sort?.id === c.id ? sort.desc ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" /> : <ArrowUpDown className="size-3 opacity-35" />}
                     </button>
                   ) : (
-                    c.header
+                    tr(c.header)
                   )}
                 </TableHead>
               ))}
@@ -222,8 +264,8 @@ export function DataTable<T>({
                   } : undefined}
                   tabIndex={href ? 0 : undefined}
                 >
-                  {columns.map((c) => (
-                    <TableCell key={c.id} className={cn(dense ? "py-2" : "py-3", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], c.className)}>
+                  {columns.map((c, i) => (
+                    <TableCell key={c.id} className={cn(dense ? "py-2" : "py-3", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], i === 0 && STICKY_FIRST, c.className)}>
                       {c.cell(row)}
                     </TableCell>
                   ))}
@@ -236,8 +278,8 @@ export function DataTable<T>({
               <TableRow className="hover:bg-transparent">
                 {(() => {
                   const cells = footer(filtered);
-                  return columns.map((c) => (
-                    <TableCell key={c.id} className={cn("py-2", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow])}>
+                  return columns.map((c, i) => (
+                    <TableCell key={c.id} className={cn("py-2", alignClass(c.align), c.hideBelow && HIDE[c.hideBelow], i === 0 && STICKY_FIRST)}>
                       {cells[c.id] ?? null}
                     </TableCell>
                   ));
@@ -251,12 +293,12 @@ export function DataTable<T>({
       {filtered.length > 0 && (
         <div className="flex flex-col items-center justify-between gap-2 border-t bg-muted/20 px-5 py-3 text-xs text-muted-foreground sm:flex-row">
           <div>
-            Showing <span className="num font-medium text-foreground">{safePage * pageSize + 1}–{Math.min((safePage + 1) * pageSize, filtered.length)}</span> of{" "}
+            {tr("Showing")} <span className="num font-medium text-foreground">{safePage * pageSize + 1}–{Math.min((safePage + 1) * pageSize, filtered.length)}</span> {tr("of")}{tr(" ")}
             <span className="num font-medium text-foreground">{filtered.length}</span>
-            {filtered.length !== data.length && <> (filtered from {data.length})</>}
+            {filtered.length !== data.length && <> {tr("(filtered from")} {data.length})</>}
           </div>
           <div className="flex items-center gap-2">
-            <span className="hidden sm:inline">Rows</span>
+            <span className="hidden sm:inline">{tr("Rows")}</span>
             <Select
               value={String(pageSize)}
               onValueChange={(v) => {
@@ -264,7 +306,7 @@ export function DataTable<T>({
                 setPage(0);
               }}
             >
-              <SelectTrigger size="sm" className="w-[70px]" aria-label="Rows per page">
+              <SelectTrigger size="sm" className="w-[70px]" aria-label={tr("Rows per page")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -276,18 +318,18 @@ export function DataTable<T>({
               </SelectContent>
             </Select>
             <span className="num px-1">
-              Page {safePage + 1} / {pageCount}
+              {tr("Page")} {safePage + 1} / {pageCount}
             </span>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(0)} disabled={safePage === 0} aria-label="First page">
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(0)} disabled={safePage === 0} aria-label={tr("First page")}>
               <ChevronsLeft className="rtl:rotate-180" />
             </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage - 1)} disabled={safePage === 0} aria-label="Previous page">
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage - 1)} disabled={safePage === 0} aria-label={tr("Previous page")}>
               <ChevronLeft className="rtl:rotate-180" />
             </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage + 1)} disabled={safePage >= pageCount - 1} aria-label="Next page">
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage + 1)} disabled={safePage >= pageCount - 1} aria-label={tr("Next page")}>
               <ChevronRight className="rtl:rotate-180" />
             </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(pageCount - 1)} disabled={safePage >= pageCount - 1} aria-label="Last page">
+            <Button variant="outline" size="icon-sm" onClick={() => setPage(pageCount - 1)} disabled={safePage >= pageCount - 1} aria-label={tr("Last page")}>
               <ChevronsRight className="rtl:rotate-180" />
             </Button>
           </div>

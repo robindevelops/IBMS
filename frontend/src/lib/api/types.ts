@@ -80,6 +80,8 @@ export interface BillListItem {
   paymentState: PaymentState;
   status: "POSTED" | "CANCELLED" | "DRAFT";
   isWalkIn: boolean;
+  /** When the bill was entered (server time) */
+  createdAt: string;
 }
 
 export interface Bill {

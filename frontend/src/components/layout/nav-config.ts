@@ -1,4 +1,4 @@
-import { BookUser, Boxes, ChartColumn, Cog, FileText, HandCoins, IdCard, Landmark, LayoutDashboard, PackagePlus, Receipt, Settings, Tags, Truck, Wallet, type LucideIcon } from "lucide-react";
+import { BookUser, FileText, HandCoins, HandHeart, LayoutDashboard, NotebookPen, Tags, type LucideIcon } from "lucide-react";
 
 export interface NavLeaf {
   title: string;
@@ -17,15 +17,25 @@ export interface NavItem {
 }
 
 /**
- * Order follows the current phase: the record book (customer khata, bills, money
- * received) and the financial overview come first. Trading modules (sales entry,
- * purchases, stock) are kept, with their data and routes, under "Other modules".
+ * Only the screens connected to the real record book are in the menu. The sample-data
+ * modules (accounts, expenses, reports, sales, purchases, inventory, suppliers, press
+ * machines, employees, settings) were taken out of the menu; their code is still in
+ * src/features and src/app/(app), so they can be connected and listed again later.
  */
 export const NAV: NavItem[] = [
   { title: "Dashboard", group: "Overview", icon: LayoutDashboard, href: "/" },
   {
+    title: "Bills",
+    group: "Sales & Customers",
+    icon: FileText,
+    children: [
+      { title: "New Bill", href: "/bills/new" },
+      { title: "Records", href: "/bills", matchPrefix: true },
+    ],
+  },
+  {
     title: "Customer Khata",
-    group: "Records",
+    group: "Sales & Customers",
     icon: BookUser,
     children: [
       { title: "All Customers", href: "/customers", matchPrefix: true },
@@ -33,131 +43,18 @@ export const NAV: NavItem[] = [
       { title: "Add Customer", href: "/customers/new" },
     ],
   },
+  { title: "Payments Received", group: "Sales & Customers", icon: HandCoins, href: "/sales/payments" },
+  { title: "Items & Rates", group: "Items", icon: Tags, href: "/items" },
   {
-    title: "Bills",
-    group: "Records",
-    icon: FileText,
+    title: "Staff Advances & Eidi",
+    group: "Staff",
+    icon: HandHeart,
     children: [
-      { title: "All Bills", href: "/bills", matchPrefix: true },
-      { title: "Record a Bill", href: "/bills/new" },
+      { title: "Staff & Balances", href: "/staff" },
+      { title: "Transactions & Report", href: "/staff/transactions", matchPrefix: true },
     ],
   },
-  { title: "Payments Received", group: "Records", icon: HandCoins, href: "/sales/payments" },
-  { title: "Items & Rates", group: "Records", icon: Tags, href: "/items" },
-  { title: "Cash & Bank Accounts", group: "Records", icon: Landmark, href: "/money-accounts" },
-  {
-    title: "Accounts",
-    group: "Finance · sample data",
-    icon: Landmark,
-    children: [
-      { title: "Overview", href: "/accounts" },
-      { title: "Financial Reports", href: "/accounts/financial-reports" },
-      { title: "Receivables", href: "/accounts/receivables" },
-      { title: "Cash Accounts", href: "/accounts/cash" },
-      { title: "Bank Accounts", href: "/accounts/bank" },
-      { title: "Payables", href: "/accounts/payables" },
-      { title: "Journal Entries", href: "/accounts/journal", matchPrefix: true },
-    ],
-  },
-  {
-    title: "Expenses",
-    group: "Finance · sample data",
-    icon: Wallet,
-    children: [
-      { title: "Overview", href: "/expenses" },
-      { title: "All Expenses", href: "/expenses/all", matchPrefix: true },
-      { title: "Add Expense", href: "/expenses/new" },
-      { title: "Categories", href: "/expenses/categories" },
-    ],
-  },
-  { title: "Reports", group: "Finance · sample data", icon: ChartColumn, href: "/reports" },
-  {
-    title: "Sales",
-    group: "Other modules · sample data",
-    icon: Receipt,
-    children: [
-      { title: "Overview", href: "/sales" },
-      { title: "New Sale", href: "/sales/new" },
-      { title: "All Invoices", href: "/sales/invoices", matchPrefix: true },
-      { title: "Sales Returns", href: "/sales/returns", matchPrefix: true },
-    ],
-  },
-  {
-    title: "Purchases",
-    group: "Other modules · sample data",
-    icon: PackagePlus,
-    children: [
-      { title: "Overview", href: "/purchases" },
-      { title: "New Purchase", href: "/purchases/new" },
-      { title: "All Purchases", href: "/purchases/bills", matchPrefix: true },
-      { title: "Purchase Orders", href: "/purchases/orders", matchPrefix: true },
-      { title: "Purchase Returns", href: "/purchases/returns" },
-    ],
-  },
-  {
-    title: "Inventory",
-    group: "Other modules · sample data",
-    icon: Boxes,
-    children: [
-      { title: "Overview", href: "/inventory" },
-      { title: "Products", href: "/inventory/products", matchPrefix: true },
-      { title: "Categories", href: "/inventory/categories" },
-      { title: "Stock Movements", href: "/inventory/movements" },
-      { title: "Stock Adjustments", href: "/inventory/adjustments" },
-      { title: "Low Stock", href: "/inventory/low-stock" },
-      { title: "Warehouses", href: "/inventory/warehouses" },
-      { title: "Stock Valuation", href: "/inventory/valuation" },
-    ],
-  },
-  {
-    title: "Suppliers",
-    group: "Other modules · sample data",
-    icon: Truck,
-    children: [
-      { title: "All Suppliers", href: "/suppliers", matchPrefix: true },
-      { title: "Add Supplier", href: "/suppliers/new" },
-      { title: "Outstanding Balances", href: "/suppliers/outstanding" },
-    ],
-  },
-  {
-    title: "Press Machines",
-    group: "Other modules · sample data",
-    icon: Cog,
-    children: [
-      { title: "Overview", href: "/machines" },
-      { title: "Job Orders", href: "/machines/jobs" },
-      { title: "New Job", href: "/machines/jobs/new" },
-      { title: "Active Jobs", href: "/machines/jobs/active" },
-      { title: "Completed Jobs", href: "/machines/jobs/completed" },
-      { title: "Maintenance", href: "/machines/maintenance" },
-      { title: "Revenue Report", href: "/machines/revenue" },
-    ],
-  },
-  {
-    title: "Employees",
-    group: "Administration · sample data",
-    icon: IdCard,
-    children: [
-      { title: "Employee List", href: "/employees", matchPrefix: true },
-      { title: "Roles", href: "/employees/roles" },
-      { title: "Permissions", href: "/employees/permissions" },
-    ],
-  },
-  {
-    title: "Settings",
-    group: "Administration · sample data",
-    icon: Settings,
-    children: [
-      { title: "Business Profile", href: "/settings" },
-      { title: "Invoice Settings", href: "/settings/invoice" },
-      { title: "Currency", href: "/settings/currency" },
-      { title: "Tax", href: "/settings/tax" },
-      { title: "Users", href: "/settings/users" },
-      { title: "Roles", href: "/settings/roles" },
-      { title: "Notifications", href: "/settings/notifications" },
-      { title: "System Preferences", href: "/settings/preferences" },
-    ],
-  },
+  { title: "Daily Cash Book", group: "Cash & Money", icon: NotebookPen, href: "/daybook" },
 ];
 
 /** All leaf links: used for global search and route tests. */

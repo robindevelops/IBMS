@@ -28,6 +28,13 @@ export const PERMISSIONS = [
   "accounts.manage",
   "users.manage",
   "audit.view",
+  "daybook.view",
+  "daybook.create",
+  "daybook.cancel",
+  "employees.view",
+  "employees.manage",
+  "employees.pay",
+  "employees.reverse",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
