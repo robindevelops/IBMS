@@ -1,4 +1,4 @@
-import { BookUser, FileText, HandCoins, HandHeart, LayoutDashboard, NotebookPen, Tags, type LucideIcon } from "lucide-react";
+import { BookUser, ChartNoAxesCombined, FileText, HandCoins, HandHeart, LayoutDashboard, NotebookPen, Tags, type LucideIcon } from "lucide-react";
 
 export interface NavLeaf {
   title: string;
@@ -24,6 +24,7 @@ export interface NavItem {
  */
 export const NAV: NavItem[] = [
   { title: "Dashboard", group: "Overview", icon: LayoutDashboard, href: "/" },
+  { title: "Financial Report", group: "Overview", icon: ChartNoAxesCombined, href: "/financial-report" },
   {
     title: "Bills",
     group: "Sales & Customers",

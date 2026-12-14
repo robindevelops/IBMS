@@ -83,14 +83,11 @@ export function BrandLockup({ compact = false, framed = false }: { compact?: boo
   if (compact) return <BrandMark className="size-8 shrink-0" />;
   if (framed)
     return (
-      <div className="w-full rounded-xl border border-border/80 bg-muted/70 p-1">
-        <div className="flex items-center justify-center rounded-lg border border-border/70 bg-card px-3 py-2.5 shadow-xs">
-          <IttehadLogo className="h-9 w-auto shrink-0" />
+      <div className="w-full">
+        <div className="flex items-center justify-center">
+          <IttehadLogo className="h-auto w-full" />
         </div>
-        <div className="flex items-center justify-between gap-2 px-2 pt-1.5 pb-0.5">
-          <span className="label-mono truncate text-[10.5px]">{tr("Iron & Hardware Store")}</span>
-          <span className="label-mono shrink-0 text-[10.5px] text-foreground/60">{tr("BMS")}</span>
-        </div>
+        <div className="label-mono truncate pt-1 text-center text-[10.5px] text-foreground">{tr("Iron & Hardware Store")}</div>
       </div>
     );
   return (

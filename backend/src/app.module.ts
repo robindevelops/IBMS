@@ -11,6 +11,7 @@ import { CustomersController, CustomersService } from "./modules/parties/custome
 import { PaymentsController, PaymentsService } from "./modules/payments/payments.js";
 import { BillsController, BillsService } from "./modules/sales/bills.js";
 import { DashboardService, ReportsController } from "./modules/reports/dashboard.js";
+import { FinancialReportController, FinancialReportService } from "./modules/reports/financial.js";
 import { DayBookController, DayBookService } from "./modules/daybook/daybook.js";
 import { EmployeesController, EmployeesService, EmployeeTransactionsController } from "./modules/employees/employees.js";
 
@@ -32,7 +33,7 @@ class HealthController {
  */
 @Module({
   imports: [DatabaseModule],
-  controllers: [HealthController, AuthController, AccountsController, CustomersController, BillsController, PaymentsController, ReportsController, ProductsController, DayBookController, EmployeesController, EmployeeTransactionsController],
+  controllers: [HealthController, AuthController, AccountsController, CustomersController, BillsController, PaymentsController, ReportsController, FinancialReportController, ProductsController, DayBookController, EmployeesController, EmployeeTransactionsController],
   providers: [
     ProductsService,
     AuthService,
@@ -44,6 +45,7 @@ class HealthController {
     PaymentsService,
     BillsService,
     DashboardService,
+    FinancialReportService,
     DayBookService,
     EmployeesService,
     { provide: APP_GUARD, useClass: AuthGuard },
