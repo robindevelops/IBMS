@@ -1,4 +1,4 @@
-import { BookUser, ChartNoAxesCombined, FileText, HandCoins, HandHeart, LayoutDashboard, NotebookPen, Tags, type LucideIcon } from "lucide-react";
+import { BookUser, ChartNoAxesCombined, DatabaseBackup, FileText, HandCoins, HandHeart, History, LayoutDashboard, NotebookPen, Tags, UsersRound, type LucideIcon } from "lucide-react";
 
 export interface NavLeaf {
   title: string;
@@ -12,6 +12,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Sidebar section heading this item sits under */
   group: string;
+  /** Optional permission required to see this item in the sidebar */
+  permission?: string;
   href?: string;
   children?: NavLeaf[];
 }
@@ -56,6 +58,9 @@ export const NAV: NavItem[] = [
   },
   { title: "Daily Cash Book", group: "Cash & Money", icon: NotebookPen, href: "/daybook" },
   { title: "Financial Report", group: "Reports", icon: ChartNoAxesCombined, href: "/financial-report" },
+  { title: "Staff Logins", group: "System", icon: UsersRound, href: "/users", permission: "users.manage" },
+  { title: "Activity Log", group: "System", icon: History, href: "/activity", permission: "audit.view" },
+  { title: "Backups", group: "System", icon: DatabaseBackup, href: "/backups", permission: "backups.manage" },
 ];
 
 /** All leaf links: used for global search and route tests. */

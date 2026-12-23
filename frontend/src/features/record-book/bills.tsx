@@ -35,6 +35,7 @@ import { BILL_STATE_LABELS, BillStateBadge, Loaded, NotFound, displayPhone, isRe
 import { CustomerPicker, RecordPaymentDialog } from "./payments";
 import { BillPaper } from "./print/bill-print-view";
 import { WhatsAppBillButton } from "./whatsapp-bill";
+import { AttachmentsCard } from "./attachments";
 import { tr } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ list */
@@ -372,6 +373,7 @@ export function BillDetailView({ id }: { id: string }) {
                   )}
                 </SectionCard>
                 {b.history.length > 0 && <BillHistoryCard history={b.history} />}
+                <AttachmentsCard entityType="sales_invoice" entityId={b.id} />
                 <SectionCard title={tr("Record")}>
                   <DetailList columns={1} items={[{ label: "Customer phone", value: displayPhone(b.customerPhone) }, { label: "Notes", value: b.notes ?? "—" }, { label: "Entered", value: new Date(b.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" }) }]} />
                 </SectionCard>

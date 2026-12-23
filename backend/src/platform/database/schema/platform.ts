@@ -1,4 +1,5 @@
-import { bigserial, boolean, inet, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { bigint, bigserial, boolean, check, index, inet, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 /** Identity, access and platform tables (database design §3.1). */
 
@@ -93,17 +94,63 @@ export const idempotencyKeys = pgTable("idempotency_keys", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** Files live outside the database (local volume); the hash detects duplicates and tampering. */
-export const attachments = pgTable("attachments", {
-  id: uuid("id").primaryKey(),
-  entityType: text("entity_type").notNull(),
-  entityId: uuid("entity_id").notNull(),
-  fileName: text("file_name").notNull(),
-  mimeType: text("mime_type").notNull(),
-  sizeBytes: integer("size_bytes").notNull(),
-  sha256: text("sha256").notNull(),
-  storagePath: text("storage_path").notNull(),
-  caption: text("caption"),
-  uploadedBy: uuid("uploaded_by").notNull().references(() => users.id, { onDelete: "restrict" }),
-  uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+/**
+ * Files live outside the database (local volume); the hash detects duplicates and tampering.
+ * A photo is never deleted: "removing" one hides it, with who, when and why, and the file stays.
+ */
+export const attachments = pgTable(
+  "attachments",
+  {
+    id: uuid("id").primaryKey(),
+    entityType: text("entity_type").notNull(),
+    entityId: uuid("entity_id").notNull(),
+    fileName: text("file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    storagePath: text("storage_path").notNull(),
+    caption: text("caption"),
+    uploadedBy: uuid("uploaded_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+    uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by").references(() => users.id, { onDelete: "restrict" }),
+    removeReason: text("remove_reason"),
+  },
+  (t) => [
+    index("attachments_entity").on(t.entityType, t.entityId),
+    check("attachments_entity_type_chk", sql`${t.entityType} in ('sales_invoice','payment')`),
+    check("attachments_mime_chk", sql`${t.mimeType} in ('image/jpeg','image/png','image/webp','application/pdf')`),
+    check("attachments_removed_chk", sql`(${t.removedAt} is null and ${t.removedBy} is null and ${t.removeReason} is null) or (${t.removedAt} is not null and ${t.removedBy} is not null and ${t.removeReason} is not null)`),
+  ],
+);
+
+/** Small owner-editable settings (e.g. where extra backup copies go). */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "restrict" }),
 });
+
+/** One row per backup attempt: when, how big, its fingerprint, and where each copy went. */
+export const backupRuns = pgTable(
+  "backup_runs",
+  {
+    id: uuid("id").primaryKey(),
+    trigger: text("trigger").notNull(),
+    status: text("status").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    fileName: text("file_name"),
+    sizeBytes: bigint("size_bytes", { mode: "number" }),
+    sha256: text("sha256"),
+    copies: jsonb("copies").notNull().default(sql`'[]'::jsonb`),
+    error: text("error"),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    index("backup_runs_started").on(t.startedAt),
+    check("backup_runs_trigger_chk", sql`${t.trigger} in ('AUTO','MANUAL')`),
+    check("backup_runs_status_chk", sql`${t.status} in ('RUNNING','OK','FAILED')`),
+  ],
+);

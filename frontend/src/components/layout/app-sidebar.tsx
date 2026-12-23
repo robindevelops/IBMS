@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { NAV, activeHref } from "./nav-config";
+import { useSession } from "@/lib/api/session";
 import { tr, useLanguage } from "@/lib/i18n";
 
 /** Top-level row: roomy, soft-tinted pill when it's the current page (as in the reference designs). */
@@ -72,8 +73,12 @@ function NavMenu({ pathname }: { pathname: string | null }) {
     if (isMobile) setOpenMobile(false);
   };
 
+  const { session } = useSession();
+  const perms = session.status === "signed-in" ? session.user.permissions : [];
+
   const groups: Array<{ label: string; items: typeof NAV }> = [];
   for (const item of NAV) {
+    if (item.permission && !perms.includes(item.permission)) continue;
     const last = groups[groups.length - 1];
     if (last && last.label === item.group) last.items.push(item);
     else groups.push({ label: item.group, items: [item] });

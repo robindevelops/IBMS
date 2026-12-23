@@ -226,3 +226,94 @@ export interface Product {
 }
 
 export const productLabel = (p: Pick<Product, "name" | "size">) => (p.size ? `${p.name} ${p.size}` : p.name);
+
+export type RoleCode = "OWNER" | "ADMIN" | "ACCOUNTANT" | "SALES";
+
+export interface UserAccount {
+  id: string;
+  username: string;
+  fullName: string;
+  role: RoleCode | null;
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  activeSessions: number;
+}
+
+export interface RoleInfo {
+  code: RoleCode;
+  name: string;
+  permissions: string[];
+}
+
+export interface PermissionInfo {
+  code: string;
+  description: string;
+}
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  userId: string | null;
+  userName: string | null;
+  username: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  before: unknown;
+  after: unknown;
+  ip: string | null;
+}
+
+export interface AttachmentItem {
+  id: string;
+  entityType: "sales_invoice" | "payment";
+  entityId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  caption: string | null;
+  uploadedBy: string;
+  uploadedByName: string;
+  uploadedAt: string;
+  removedAt: string | null;
+  removedByName: string | null;
+  removeReason: string | null;
+}
+
+export interface BackupCopyResult {
+  target: string;
+  ok: boolean;
+  error?: string;
+}
+
+export interface BackupRun {
+  id: string;
+  trigger: "AUTO" | "MANUAL";
+  status: "RUNNING" | "OK" | "FAILED";
+  startedAt: string;
+  finishedAt: string | null;
+  fileName: string | null;
+  sizeBytes: number | null;
+  sha256: string | null;
+  copies: BackupCopyResult[];
+  error: string | null;
+  requestedByName: string | null;
+}
+
+export interface BackupSettings {
+  extraDirs: string[];
+  keepDays: number;
+  scheduleHour: number;
+}
+
+export interface BackupStatus {
+  healthy: boolean;
+  staleHours: number | null;
+  lastOk: BackupRun | null;
+  lastRun: BackupRun | null;
+  localDir: string;
+  settings: BackupSettings;
+  runs: BackupRun[];
+}

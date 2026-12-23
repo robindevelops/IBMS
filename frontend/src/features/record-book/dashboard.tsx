@@ -19,6 +19,7 @@ import { monthLabel } from "@/lib/domain/dates";
 import { formatDate } from "@/lib/domain/format";
 import { BillStateBadge, Loaded } from "./common";
 import { RecordPaymentDialog } from "./payments";
+import { BackupStatusBanner } from "./backups";
 import { tr } from "@/lib/i18n";
 
 /**
@@ -73,6 +74,7 @@ export function DashboardView() {
         return (
           <>
             <PageHeader title={tr("Dashboard")} description={tr(`Your shop's financial record book. Figures up to ${formatDate(d.today)}.`)} actions={actions} />
+            <BackupStatusBanner />
             {empty && (
               <SectionCard className="mb-4">
                 <EmptyState

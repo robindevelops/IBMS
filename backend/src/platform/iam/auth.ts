@@ -35,6 +35,8 @@ export const PERMISSIONS = [
   "employees.manage",
   "employees.pay",
   "employees.reverse",
+  "attachments.remove",
+  "backups.manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

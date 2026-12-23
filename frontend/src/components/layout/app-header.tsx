@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, use, useEffect, useState } from "react";
 import { browser } from "react-dom";
-import { ArrowUpRight, CalendarDays, FileText, HandCoins, HandHeart, LogOut, NotebookPen, Plus, Receipt, ReceiptText, Search, UserPlus, Users } from "lucide-react";
+import { ArrowUpRight, CalendarDays, FileText, HandCoins, HandHeart, KeyRound, LogOut, NotebookPen, Plus, Receipt, ReceiptText, Search, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +39,7 @@ import { LanguageMenuItem, LanguageToggle } from "./language-toggle";
 import { MoneyOutDialog } from "@/features/record-book/daybook";
 import { todayPK } from "@/features/record-book/common";
 import { RecordPaymentDialog } from "@/features/record-book/payments";
+import { ChangePasswordDialog } from "@/features/record-book/users";
 import { NAV_LINKS } from "./nav-config";
 import { tr } from "@/lib/i18n";
 
@@ -275,39 +276,47 @@ function GlobalSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
 
 function UserMenu() {
   const { session, logout } = useSession();
+  const [pwOpen, setPwOpen] = useState(false);
   if (session.status !== "signed-in") return null;
   const user = session.user;
   const initials = user.fullName.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const role = user.roles.map((r) => ROLE_LABELS[r] ?? r).join(", ");
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-11 gap-2.5 rounded-xl px-1.5 hover:bg-card" aria-label={tr("User menu")}>
-          <span className="flex size-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-xs ring-2 ring-card">{tr(initials)}</span>
-          <span className="hidden text-start leading-tight 2xl:block">
-            <span className="block text-xs font-medium">{tr(user.fullName)}</span>
-            <span className="block text-[11px] text-muted-foreground">{tr(role)}</span>
-          </span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="font-normal">
-          <div className="text-sm font-medium">{tr(user.fullName)}</div>
-          <div className="text-xs text-muted-foreground">{tr("Signed in as")} {tr(user.username)}</div>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <LanguageMenuItem />
-        <ThemeMenuItem />
-        <DropdownMenuItem
-          onSelect={() => {
-            void logout().then(() => toast.success(tr("Signed out")));
-          }}
-        >
-          <LogOut />
-          {tr("Sign out")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" className="h-11 gap-2.5 rounded-xl px-1.5 hover:bg-card" aria-label={tr("User menu")}>
+            <span className="flex size-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-xs ring-2 ring-card">{tr(initials)}</span>
+            <span className="hidden text-start leading-tight 2xl:block">
+              <span className="block text-xs font-medium">{tr(user.fullName)}</span>
+              <span className="block text-[11px] text-muted-foreground">{tr(role)}</span>
+            </span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel className="font-normal">
+            <div className="text-sm font-medium">{tr(user.fullName)}</div>
+            <div className="text-xs text-muted-foreground">{tr("Signed in as")} {tr(user.username)}</div>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <LanguageMenuItem />
+          <ThemeMenuItem />
+          <DropdownMenuItem onSelect={() => setPwOpen(true)}>
+            <KeyRound />
+            {tr("Change password")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              void logout().then(() => toast.success(tr("Signed out")));
+            }}
+          >
+            <LogOut />
+            {tr("Sign out")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ChangePasswordDialog open={pwOpen} onOpenChange={setPwOpen} />
+    </>
   );
 }
 

@@ -30,6 +30,7 @@ import { METHOD_ACCOUNT_KINDS, METHOD_LABELS, PAYMENT_METHODS, type BillListItem
 import { formatDate } from "@/lib/domain/format";
 import { cn } from "@/lib/utils";
 import { Loaded, NotFound, isRecordId, todayPK, useIdempotencyKey } from "./common";
+import { AttachmentsCard } from "./attachments";
 import { tr } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ list */
@@ -186,18 +187,21 @@ export function PaymentDetailView({ id }: { id: string }) {
                 )}
                 {p.status === "REVERSED" && <InfoNote tone="warning" className="mt-3">{tr("This payment was reversed. It no longer reduces any bill or the khata balance.")}</InfoNote>}
               </SectionCard>
-              <SectionCard title={tr("Payment")}>
-                <DetailList
-                  columns={1}
-                  items={[
-                    { label: "Amount", value: <Money value={rs(p.total)} className="font-semibold" /> },
-                    ...p.lines.map((l, i) => ({ label: i === 0 ? "Paid by" : "and", value: <span>{tr(METHOD_LABELS[l.method])} {tr("into")} {tr(l.accountName)}: <Money value={rs(l.amount)} />{tr(l.externalRef ? ` (ref ${l.externalRef})` : "")}</span> })),
-                    { label: "Reference", value: p.reference ?? "—" },
-                    { label: "Notes", value: p.notes ?? "—" },
-                    { label: "Entered", value: new Date(p.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" }) },
-                  ]}
-                />
-              </SectionCard>
+              <div className="space-y-4">
+                <SectionCard title={tr("Payment")}>
+                  <DetailList
+                    columns={1}
+                    items={[
+                      { label: "Amount", value: <Money value={rs(p.total)} className="font-semibold" /> },
+                      ...p.lines.map((l, i) => ({ label: i === 0 ? "Paid by" : "and", value: <span>{tr(METHOD_LABELS[l.method])} {tr("into")} {tr(l.accountName)}: <Money value={rs(l.amount)} />{tr(l.externalRef ? ` (ref ${l.externalRef})` : "")}</span> })),
+                      { label: "Reference", value: p.reference ?? "—" },
+                      { label: "Notes", value: p.notes ?? "—" },
+                      { label: "Entered", value: new Date(p.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi" }) },
+                    ]}
+                  />
+                </SectionCard>
+                <AttachmentsCard entityType="payment" entityId={p.id} />
+              </div>
             </div>
           </>
         );

@@ -27,7 +27,9 @@ import type { BillListItem, Customer, CustomerListItem, Khata, KhataEntry, Party
 import { formatDate } from "@/lib/domain/format";
 import { Loaded, NotFound, PARTY_LABELS, displayPhone, isRecordId, todayPK } from "./common";
 import { billColumns } from "./bills";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 import { paymentColumns, RecordPaymentDialog } from "./payments";
+import { WhatsAppKhataButton } from "./whatsapp-khata";
 import { tr } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ list */
@@ -142,7 +144,25 @@ export function CustomerOutstandingView() {
             { id: "last", header: "Last activity", cell: (c) => <span className="text-xs">{tr(formatDate(c.lastActivity))}</span>, sortValue: (c) => c.lastActivity ?? "", hideBelow: "lg" },
             { id: "balance", header: "Balance due", cell: (c) => <Money value={rs(c.balance)} className="font-semibold text-destructive" />, sortValue: (c) => rs(c.balance), align: "right" },
             { id: "share", header: "Share of total", cell: (c) => <span className="num text-xs text-muted-foreground">{tr(total ? ((rs(c.balance) / total) * 100).toFixed(1) : "0")}%</span>, align: "right", hideBelow: "md" },
-            { id: "act", header: "", cell: (c) => <RecordPaymentDialog customerId={c.id} trigger={<Button size="sm" variant="outline" className="h-7"><HandCoins /> {tr("Receive")}</Button>} />, align: "right" },
+            {
+              id: "act",
+              header: "",
+              cell: (c) => (
+                <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                  <WhatsAppKhataButton
+                    customer={c}
+                    balance={c.balance}
+                    trigger={
+                      <Button size="sm" variant="outline" className="h-7 border-[#1ebe5b]/50 text-[#128C7E] hover:bg-[#25D366]/10 dark:text-[#25D366]" title={tr("Send WhatsApp reminder")}>
+                        <WhatsAppIcon className="size-3.5" /> {tr("Remind")}
+                      </Button>
+                    }
+                  />
+                  <RecordPaymentDialog customerId={c.id} trigger={<Button size="sm" variant="outline" className="h-7"><HandCoins /> {tr("Receive")}</Button>} />
+                </div>
+              ),
+              align: "right",
+            },
           ];
           return (
             <>
@@ -458,6 +478,13 @@ export function CustomerDetailView({ id }: { id: string }) {
               meta={!customer.isActive ? <StatusBadge status="INACTIVE" /> : undefined}
               actions={
                 <>
+                  <WhatsAppKhataButton
+                    customer={customer}
+                    balance={summary.balance}
+                    summary={summary}
+                    entries={entries}
+                    openBills={bills.data?.bills.filter((b) => b.status === "POSTED" && rs(b.pending) > 0)}
+                  />
                   {canManage && (
                     <Button asChild variant="outline" size="sm" className="h-8">
                       <Link href={`/customers/${customer.id}/edit`}><Pencil /> {tr("Edit")}</Link>

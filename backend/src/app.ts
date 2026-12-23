@@ -13,7 +13,7 @@ export async function createApp(options: { logger?: boolean } = {}): Promise<INe
   app.setGlobalPrefix("api");
   app.set("trust proxy", "loopback"); // behind Caddy/Nginx on the same machine
   app.disable("x-powered-by");
-  app.useBodyParser("json", { limit: "1mb" });
+  app.useBodyParser("json", { limit: "8mb" });
   app.use(cookieParser());
   app.use((req: Request & { requestId?: string }, res: Response, next: NextFunction) => {
     req.requestId = randomUUID();

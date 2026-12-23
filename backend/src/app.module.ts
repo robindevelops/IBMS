@@ -5,6 +5,9 @@ import { sql } from "drizzle-orm";
 import { DatabaseModule, InjectDb, type Db } from "./platform/database/database.module.js";
 import { AllExceptionsFilter } from "./platform/http/errors.js";
 import { AuthController, AuthGuard, AuthService, Public } from "./platform/iam/auth.js";
+import { AuditController, MyAccountController, UsersController, UsersService } from "./platform/iam/users.js";
+import { AttachmentsController, AttachmentsService } from "./platform/attachments/attachments.js";
+import { BackupsController, BackupsService } from "./platform/backups/backups.js";
 import { AuditService, IdempotencyService, NumberingService } from "./platform/platform-services.js";
 import { AccountsController, LedgerService } from "./modules/ledger/ledger.js";
 import { CustomersController, CustomersService } from "./modules/parties/customers.js";
@@ -33,7 +36,7 @@ class HealthController {
  */
 @Module({
   imports: [DatabaseModule],
-  controllers: [HealthController, AuthController, AccountsController, CustomersController, BillsController, PaymentsController, ReportsController, FinancialReportController, ProductsController, DayBookController, EmployeesController, EmployeeTransactionsController],
+  controllers: [HealthController, AuthController, AccountsController, CustomersController, BillsController, PaymentsController, ReportsController, FinancialReportController, ProductsController, DayBookController, EmployeesController, EmployeeTransactionsController, UsersController, MyAccountController, AuditController, AttachmentsController, BackupsController],
   providers: [
     ProductsService,
     AuthService,
@@ -48,6 +51,9 @@ class HealthController {
     FinancialReportService,
     DayBookService,
     EmployeesService,
+    UsersService,
+    AttachmentsService,
+    BackupsService,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],

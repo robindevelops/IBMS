@@ -1,5 +1,5 @@
 import { rs } from "@/lib/api/money";
-import type { Bill } from "@/lib/api/types";
+import type { Bill, BillListItem, KhataEntry } from "@/lib/api/types";
 import { formatDate, formatNumber } from "@/lib/domain/format";
 import { SHOP_PROFILE as SHOP } from "./print/shop-profile";
 
@@ -70,4 +70,104 @@ export function billCaption(b: Bill, khataBalance: string | null): string {
   if (b.status === "POSTED") parts.push(rs(b.pending) > 0 ? `Remaining Rs ${amt(b.pending)}` : "Paid ✓");
   if (khataBalance !== null && rs(khataBalance) > 0) parts.push(`Khata balance Rs ${amt(khataBalance)}`);
   return parts.join(" · ");
+}
+
+export interface KhataReminderInput {
+  customerName: string;
+  balance: string;
+  asOfDate: string;
+  openBills?: ReadonlyArray<Pick<BillListItem, "number" | "bookRef" | "date" | "pending">>;
+}
+
+/** Polite payment reminder for a customer with a balance due. */
+export function khataReminderMessage(input: KhataReminderInput): string {
+  const out: string[] = [];
+  out.push(`*${SHOP.nameEn} IRON & HARDWARE STORE*`);
+  out.push(`${SHOP.nameUrduMain} ${SHOP.nameUrduSub}`);
+  out.push("");
+  out.push(`Assalam-o-Alaikum ${input.customerName},`);
+  const bal = rs(input.balance);
+  if (bal > 0) {
+    out.push(`This is a friendly reminder regarding your khata balance as of ${formatDate(input.asOfDate)}:`);
+    out.push("");
+    out.push(`*Total balance due: Rs ${amt(input.balance)}*`);
+    const open = (input.openBills ?? []).filter((b) => rs(b.pending) > 0);
+    if (open.length > 0) {
+      out.push("");
+      out.push("Unpaid bills:");
+      for (const b of open.slice(0, 10)) {
+        out.push(`• Bill ${b.number}${b.bookRef ? ` (book ${b.bookRef})` : ""} · ${formatDate(b.date)} — Rs ${amt(b.pending)}`);
+      }
+      if (open.length > 10) out.push(`… and ${open.length - 10} more bills`);
+    }
+    out.push("");
+    out.push("Kindly arrange payment at your earliest convenience. Please ignore if already paid.");
+  } else if (bal < 0) {
+    out.push(`Your khata currently has an advance of *Rs ${formatNumber(-bal, Number.isInteger(bal) ? 0 : 2)}* with us (as of ${formatDate(input.asOfDate)}).`);
+  } else {
+    out.push(`Your khata is completely clear as of ${formatDate(input.asOfDate)} ✓`);
+  }
+  out.push("");
+  out.push(`Shukriya · شکریہ`);
+  out.push(SHOP.phones.map((p) => p.number).join(" · "));
+  return out.join("\n");
+}
+
+export interface KhataStatementInput {
+  customerName: string;
+  asOfDate: string;
+  opening: string;
+  billed: string;
+  received: string;
+  balance: string;
+  entries: ReadonlyArray<Pick<KhataEntry, "date" | "type" | "documentNumber" | "debit" | "credit" | "balance">>;
+}
+
+const SHORT_ENTRY: Record<KhataEntry["type"], string> = {
+  OPENING: "Opening",
+  OPENING_REVERSAL: "Opening rev.",
+  SALES_INVOICE: "Bill",
+  SALES_INVOICE_REVERSAL: "Bill cancelled",
+  SALES_INVOICE_EDIT_OUT: "Bill edit (-)",
+  SALES_INVOICE_EDIT: "Bill edit (+)",
+  PAYMENT: "Payment",
+  PAYMENT_REVERSAL: "Payment rev.",
+};
+
+/** Full khata summary + recent entries for WhatsApp sharing. */
+export function khataStatementMessage(input: KhataStatementInput): string {
+  const out: string[] = [];
+  out.push(`*${SHOP.nameEn} IRON & HARDWARE STORE*`);
+  out.push(`${SHOP.nameUrduMain} ${SHOP.nameUrduSub}`);
+  out.push("");
+  out.push(`*Khata Statement — ${input.customerName}*`);
+  out.push(`As of ${formatDate(input.asOfDate)}`);
+  out.push("");
+  if (rs(input.opening) !== 0) out.push(`Opening balance: Rs ${amt(input.opening)}`);
+  out.push(`Total billed: Rs ${amt(input.billed)}`);
+  out.push(`Total received: Rs ${amt(input.received)}`);
+  const bal = rs(input.balance);
+  out.push(
+    bal > 0
+      ? `*Balance due: Rs ${amt(input.balance)}*`
+      : bal < 0
+        ? `*Advance with us: Rs ${formatNumber(-bal, Number.isInteger(bal) ? 0 : 2)}*`
+        : `*Balance: Rs 0 (Clear ✓)*`,
+  );
+  if (input.entries.length > 0) {
+    const recent = input.entries.slice(-8);
+    out.push("");
+    out.push(input.entries.length > recent.length ? `Recent ${recent.length} entries:` : "Entries:");
+    for (const e of recent) {
+      const dr = rs(e.debit);
+      const cr = rs(e.credit);
+      const move = dr > 0 ? `+Rs ${amt(e.debit)}` : cr > 0 ? `−Rs ${amt(e.credit)}` : "Rs 0";
+      const doc = e.documentNumber ? ` ${e.documentNumber}` : "";
+      out.push(`• ${formatDate(e.date)} · ${SHORT_ENTRY[e.type]}${doc} (${move}) → Bal Rs ${amt(e.balance)}`);
+    }
+  }
+  out.push("");
+  out.push(`Shukriya · شکریہ`);
+  out.push(SHOP.phones.map((p) => p.number).join(" · "));
+  return out.join("\n");
 }
