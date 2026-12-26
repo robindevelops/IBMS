@@ -42,8 +42,8 @@ export function KpiCard({
   const direction = change === null ? null : change > 0.05 ? "up" : change < -0.05 ? "down" : "flat";
   const verdict = goodWhenUp === null || direction === null || direction === "flat" ? null : (direction === "up") === goodWhenUp ? "Improving" : "Declining";
   return (
-    <div className={cn("flex h-full flex-col rounded-2xl border border-border/80 bg-muted/70 p-1", featured && "border-foreground/20")}>
-      <div className="@container relative flex-1 rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+    <div className={cn("flex h-full min-w-0 flex-col rounded-2xl border border-border/80 bg-muted/70 p-1", featured && "border-foreground/20")}>
+      <div className="@container relative flex-1 rounded-xl border border-border/70 bg-card p-3 shadow-xs sm:p-4">
         <div className="flex items-start justify-between gap-3">
           <span className="label-mono pt-0.5 leading-tight">{tr(label)}</span>
           {Icon && (

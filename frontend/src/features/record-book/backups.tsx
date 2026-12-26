@@ -89,11 +89,11 @@ export function BackupStatusBanner() {
           )}
         </span>
       </div>
-      <div className="flex items-center gap-2">
-        <Button type="button" size="sm" variant={healthy ? "ghost" : "default"} className="h-7 text-xs" disabled={busy} onClick={() => void runNow()}>
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <Button type="button" size="sm" variant={healthy ? "ghost" : "default"} className="h-8 flex-1 text-xs sm:h-7 sm:flex-none" disabled={busy} onClick={() => void runNow()}>
           {busy ? <Loader2 className="size-3.5 animate-spin" /> : <DatabaseBackup className="size-3.5" />} {tr(busy ? "Backing up…" : "Back up now")}
         </Button>
-        <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+        <Button asChild size="sm" variant="outline" className="h-8 flex-1 text-xs sm:h-7 sm:flex-none">
           <Link href="/backups">{tr("Backup settings")}</Link>
         </Button>
       </div>
@@ -297,7 +297,7 @@ function BackupSettingsCard({ initial }: { initial: BackupSettings }) {
               ))}
             </ul>
           )}
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               value={newDir}
               onChange={(e) => setNewDir(e.target.value)}

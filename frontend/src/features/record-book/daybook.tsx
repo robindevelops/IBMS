@@ -73,11 +73,13 @@ export function DayBookView() {
         actions={canCreate && <MoneyOutDialog date={date} />}
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="icon" className="size-9" aria-label={tr("Previous day")} onClick={() => setDate(shiftDay(date, -1))}><ChevronLeft className="rtl:rotate-180" /></Button>
-        <Input type="date" aria-label={tr("Day")} className="h-9 w-[160px]" max={today} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-        <Button variant="outline" size="icon" className="size-9" aria-label={tr("Next day")} disabled={date >= today} onClick={() => setDate(shiftDay(date, 1))}><ChevronRight className="rtl:rotate-180" /></Button>
-        {date !== today && <Button variant="ghost" size="sm" onClick={() => setDate(today)}>{tr("Today")}</Button>}
-        <span className="ms-1 text-sm text-muted-foreground">{tr(formatDate(date))}</span>
+        <div className="flex w-full items-center gap-1.5 sm:w-auto">
+          <Button variant="outline" size="icon" className="size-9 shrink-0" aria-label={tr("Previous day")} onClick={() => setDate(shiftDay(date, -1))}><ChevronLeft className="rtl:rotate-180" /></Button>
+          <Input type="date" aria-label={tr("Day")} className="h-9 min-w-0 flex-1 sm:w-[160px] sm:flex-none" max={today} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <Button variant="outline" size="icon" className="size-9 shrink-0" aria-label={tr("Next day")} disabled={date >= today} onClick={() => setDate(shiftDay(date, 1))}><ChevronRight className="rtl:rotate-180" /></Button>
+          {date !== today && <Button variant="ghost" size="sm" className="shrink-0" onClick={() => setDate(today)}>{tr("Today")}</Button>}
+        </div>
+        <span className="text-xs text-muted-foreground sm:ms-1 sm:text-sm">{tr(formatDate(date))}</span>
         {state.data && state.data.accounts.length > 1 && (
           <Select value={state.data.account.id} onValueChange={setAccountId}>
             <SelectTrigger aria-label={tr("Account")} className="h-9 w-full sm:ms-auto sm:w-[220px]"><SelectValue /></SelectTrigger>
@@ -108,7 +110,7 @@ function DayBookBody({ d }: { d: DayBook }) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[70px]">{tr("Time")}</TableHead>
+                  <TableHead className="hidden w-[70px] sm:table-cell">{tr("Time")}</TableHead>
                   <TableHead>{tr("Details")}</TableHead>
                   <TableHead className="text-end">{tr("In")}</TableHead>
                   <TableHead className="text-end">{tr("Out")}</TableHead>
@@ -117,7 +119,7 @@ function DayBookBody({ d }: { d: DayBook }) {
               </TableHeader>
               <TableBody>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableCell />
+                  <TableCell className="hidden sm:table-cell" />
                   <TableCell className="font-medium">{tr("Opening")} {tr(word)}</TableCell>
                   <TableCell /><TableCell />
                   <TableCell className="text-end"><Money value={rs(d.opening)} /></TableCell>
@@ -129,10 +131,13 @@ function DayBookBody({ d }: { d: DayBook }) {
                 )}
                 {d.movements.map((m, i) => (
                   <TableRow key={`${m.entryId}-${i}`} className={m.reversal ? "text-muted-foreground" : undefined}>
-                    <TableCell className="num text-xs text-muted-foreground">{tr(timeOf(m.at))}</TableCell>
-                    <TableCell>
+                    <TableCell className="num hidden text-xs text-muted-foreground sm:table-cell">{tr(timeOf(m.at))}</TableCell>
+                    <TableCell className="max-w-[180px] whitespace-normal sm:max-w-none">
                       <div dir="auto">{tr(m.description)}</div>
-                      {m.number && <div className="num text-xs text-muted-foreground">{tr(m.number)}</div>}
+                      <div className="num text-xs text-muted-foreground">
+                        <span className="sm:hidden">{tr(timeOf(m.at))}{m.number ? " · " : ""}</span>
+                        {m.number && tr(m.number)}
+                      </div>
                     </TableCell>
                     <TableCell className="text-end">{rs(m.in) > 0 && <Money value={rs(m.in)} className="text-emerald-700 dark:text-emerald-400" />}</TableCell>
                     <TableCell className="text-end">{rs(m.out) > 0 && <Money value={rs(m.out)} className="text-destructive" />}</TableCell>
@@ -142,7 +147,7 @@ function DayBookBody({ d }: { d: DayBook }) {
               </TableBody>
               <TableFooter>
                 <TableRow>
-                  <TableCell />
+                  <TableCell className="hidden sm:table-cell" />
                   <TableCell className="font-semibold">{tr(isCash ? "Cash should be in the drawer" : "Closing balance")}</TableCell>
                   <TableCell className="text-end"><Money value={rs(d.moneyIn)} /></TableCell>
                   <TableCell className="text-end"><Money value={rs(d.moneyOut)} /></TableCell>

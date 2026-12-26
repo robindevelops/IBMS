@@ -39,15 +39,15 @@ export function SectionCard({
 }) {
   return (
     // Title in the light grey frame, content on a white panel inside it.
-    <Card className={cn("gap-0 rounded-2xl border-border/80 bg-muted/70 p-1 py-1 shadow-none", className)}>
+    <Card className={cn("min-w-0 gap-0 rounded-2xl border-border/80 bg-muted/70 p-1 py-1 shadow-none", className)}>
       {(title || action) && (
-        <CardHeader className="min-h-[48px] content-center px-4 pt-2.5 pb-2">
+        <CardHeader className="min-h-[44px] content-center px-3 pt-2.5 pb-2 sm:min-h-[48px] sm:px-4">
           {title && <CardTitle className="label-mono">{title}</CardTitle>}
           {description && <CardDescription className="text-xs leading-snug">{description}</CardDescription>}
           {action && <CardAction className="self-center">{action}</CardAction>}
         </CardHeader>
       )}
-      <CardContent className={cn("rounded-xl border border-border/70 bg-card shadow-xs", title || action ? "p-5" : "p-5", contentClassName)}>{children}</CardContent>
+      <CardContent className={cn("min-w-0 rounded-xl border border-border/70 bg-card p-3.5 shadow-xs sm:p-5", contentClassName)}>{children}</CardContent>
     </Card>
   );
 }

@@ -59,12 +59,12 @@ export function StatCard({
     // A white panel inside a light grey frame; the note sits in the frame below it.
     <div
       className={cn(
-        "group/stat relative flex h-full flex-col rounded-2xl border border-border/80 bg-muted/70 p-1 transition-[box-shadow,border-color,transform] duration-200",
+        "group/stat relative flex h-full min-w-0 flex-col rounded-2xl border border-border/80 bg-muted/70 p-1 transition-[box-shadow,border-color,transform] duration-200",
         href && "group-hover/statlink:-translate-y-0.5 group-hover/statlink:shadow-md group-hover/statlink:border-foreground/20",
         className,
       )}
     >
-      <div className={cn("@container relative rounded-xl border border-border/70 bg-card p-4 shadow-xs", featured && "border-foreground/15 shadow-sm")}>
+      <div className={cn("@container relative rounded-xl border border-border/70 bg-card p-3 shadow-xs sm:p-4", featured && "border-foreground/15 shadow-sm")}>
         <div className="flex items-start justify-between gap-3">
           <span className="label-mono flex items-center gap-1.5 pt-0.5 leading-tight">
             {emphasis && emphasis !== "primary" && <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", DOT_TONE[emphasis])} />}

@@ -19,6 +19,7 @@ import {
   YAxis,
 } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { formatCompactMoney, formatMoney } from "@/lib/domain/format";
 import { tr } from "@/lib/i18n";
 
@@ -136,13 +137,14 @@ export function TrendChart({
   /** Bars drawn as stacks of small squares over a faint grid */
   pixel?: boolean;
 }) {
+  const isMobile = useIsMobile();
   const last = data.length - 1;
   return (
-    <Frame height={height}>
-      <ComposedChart data={data} margin={{ top: 8, right: 8, left: 4, bottom: 0 }} barGap={4} barCategoryGap="22%">
+    <Frame height={isMobile ? Math.min(height, 240) : height}>
+      <ComposedChart data={data} margin={{ top: 8, right: isMobile ? 4 : 8, left: isMobile ? 0 : 4, bottom: 0 }} barGap={isMobile ? 2 : 4} barCategoryGap="22%">
         {!pixel && <CartesianGrid vertical={false} {...gridProps} />}
-        <XAxis dataKey={xKey} {...axisProps} />
-        <YAxis {...axisProps} width={60} tickFormatter={axisMoney} />
+        <XAxis dataKey={xKey} {...axisProps} minTickGap={isMobile ? 18 : 8} interval="preserveStartEnd" />
+        <YAxis {...axisProps} width={isMobile ? 46 : 60} tickFormatter={axisMoney} />
         <Tooltip content={<MoneyTooltip />} cursor={pixel ? { fill: "var(--foreground)", opacity: 0.04 } : ({ fill: "var(--muted)", opacity: 0.8, radius: 8 } as object)} />
         <Legend iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 10 }} formatter={legendText} />
         {series.map((s, i) =>
@@ -179,12 +181,14 @@ export function TrendChart({
 
 /** Horizontal bar ranking (top products, expense categories). */
 export function RankingChart({ data, height = 280, color = "var(--chart-1)" }: { data: Array<{ name: string; value: number }>; height?: number; color?: string }) {
+  const isMobile = useIsMobile();
+  const maxChars = isMobile ? 14 : 22;
   return (
     <Frame height={height}>
-      <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }} barCategoryGap="28%">
+      <BarChart data={data} layout="vertical" margin={{ top: 4, right: isMobile ? 8 : 16, left: 0, bottom: 0 }} barCategoryGap="28%">
         <CartesianGrid horizontal={false} {...gridProps} />
         <XAxis type="number" {...axisProps} tickFormatter={axisMoney} />
-        <YAxis type="category" dataKey="name" {...axisProps} width={150} tickFormatter={(v: string) => (v.length > 22 ? `${v.slice(0, 21)}…` : v)} />
+        <YAxis type="category" dataKey="name" {...axisProps} width={isMobile ? 96 : 150} tickFormatter={(v: string) => (v.length > maxChars ? `${v.slice(0, maxChars - 1)}…` : v)} />
         <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.7 }} />
         <Bar dataKey="value" name="Amount" fill={color} radius={[0, 6, 6, 0]} maxBarSize={14} background={{ fill: "var(--muted)", radius: 6 } as object} />
       </BarChart>

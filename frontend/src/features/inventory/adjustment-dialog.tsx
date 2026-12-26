@@ -131,7 +131,7 @@ export function AdjustmentDialog({ productId: fixedProductId, trigger }: { produ
             </div>
           </RadioGroup>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Warehouse" htmlFor="adj-wh">
               <Select value={warehouseId} onValueChange={setWarehouseId}>
                 <SelectTrigger id="adj-wh" className="w-full">

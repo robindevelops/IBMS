@@ -119,7 +119,7 @@ function BillNamePicker({ value, onChange, onClear }: { value: BillName | null; 
           <ChevronsUpDown className="size-4 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] min-w-80 p-0" align="start">
+      <PopoverContent className="w-[min(20rem,calc(100vw-2rem))] p-0 sm:w-[--radix-popover-trigger-width] sm:min-w-80" align="start">
         <Command shouldFilter={false}>
           <div className="relative">
             <CommandInput placeholder={tr("Name or phone on the bill…")} value={q} onValueChange={setQ} className="pe-8" />
@@ -204,8 +204,8 @@ export function BillsListView() {
                 </Button>
               )}
             </div>
-            <DateRangePicker value={filter} onChange={setFilter} today={todayPK()} />
-            {canBill && <Button asChild size="sm" className="h-8"><Link href="/bills/new"><Plus /> {tr("Record a bill")}</Link></Button>}
+            <DateRangePicker value={filter} onChange={setFilter} today={todayPK()} className="w-full sm:w-auto" />
+            {canBill && <Button asChild size="sm" className="h-9 sm:h-8"><Link href="/bills/new"><Plus /> {tr("Record a bill")}</Link></Button>}
           </>
         }
       />
@@ -445,33 +445,39 @@ function BillItemsCard({ lines, setLines }: { lines: LineDraft[]; setLines: Reac
           const a = linePaisa(l);
           const computed = !!(l.qty && l.rate);
           return (
-            <div role="row" key={i} className={`grid grid-cols-[1.5rem_repeat(3,minmax(0,1fr))_2.25rem] items-end gap-x-2 gap-y-2.5 border-b px-4 py-3 @2xl:items-center @2xl:gap-x-3 @2xl:py-2 ${LINE_GRID}`}>
-              <span role="cell" className="num self-center text-muted-foreground @max-2xl:row-start-1">{i + 1}</span>
-              <div role="cell" className="min-w-0 @max-2xl:col-span-3 @max-2xl:row-start-1">
-                <ItemInput index={i} line={l} products={products} onChange={(patch) => setLine(i, patch)} />
+            <div role="row" key={i} className={`grid grid-cols-3 items-end gap-x-2 gap-y-2.5 border-b px-3 py-3 sm:px-4 @2xl:items-center @2xl:gap-x-3 @2xl:py-2 ${LINE_GRID}`}>
+              <span role="cell" className="num hidden self-center text-muted-foreground @2xl:inline">{i + 1}</span>
+              <div role="cell" className="col-span-3 flex min-w-0 items-center gap-2 @2xl:col-span-1 @2xl:block">
+                <span className="num w-5 shrink-0 text-xs text-muted-foreground @2xl:hidden">{i + 1}.</span>
+                <div className="min-w-0 flex-1">
+                  <ItemInput index={i} line={l} products={products} onChange={(patch) => setLine(i, patch)} />
+                </div>
+                {lines.length > 1 && (
+                  <Button type="button" variant="ghost" size="icon-sm" className="size-9 shrink-0 @2xl:hidden" aria-label={tr(`Remove line ${i + 1}`)} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}><Trash2 /></Button>
+                )}
               </div>
-              <label role="cell" className="min-w-0 @max-2xl:col-start-2 @max-2xl:row-start-2">
+              <label role="cell" className="min-w-0">
                 <span className="mb-1 block text-[11px] font-medium text-muted-foreground @2xl:hidden">{tr("Qty")}</span>
                 <Input aria-label={tr(`Line ${i + 1} quantity`)} inputMode="decimal" className="num h-10 text-end @2xl:h-8" value={l.qty} onChange={(e) => QTY.test(e.target.value) && setLine(i, { qty: e.target.value })} />
               </label>
-              <label role="cell" className="min-w-0 @max-2xl:col-start-3 @max-2xl:row-start-2">
+              <label role="cell" className="min-w-0">
                 <span className="mb-1 block text-[11px] font-medium text-muted-foreground @2xl:hidden">{tr("Unit")}</span>
                 <UnitInput index={i} line={l} products={products} onChange={(unit) => setLine(i, { unit })} />
               </label>
-              <label role="cell" className="min-w-0 @max-2xl:col-start-4 @max-2xl:row-start-2">
+              <label role="cell" className="min-w-0">
                 <span className="mb-1 block text-[11px] font-medium text-muted-foreground @2xl:hidden">{tr("Rate")}</span>
                 <Input aria-label={tr(`Line ${i + 1} rate`)} inputMode="decimal" className="num h-10 text-end @2xl:h-8" value={l.rate} onChange={(e) => RATE.test(e.target.value) && setLine(i, { rate: e.target.value })} />
               </label>
-              <div role="cell" className="flex min-w-0 items-center justify-between gap-2 @max-2xl:col-span-3 @max-2xl:col-start-2 @max-2xl:row-start-3 @2xl:justify-end">
+              <div role="cell" className="col-span-3 flex min-w-0 items-center justify-between gap-2 @2xl:col-span-1 @2xl:justify-end">
                 <span className="text-[11px] font-medium text-muted-foreground @2xl:hidden">{tr("Amount")}</span>
                 {computed ? (
                   a === null ? <span className="text-xs text-destructive">{tr("Check qty/rate")}</span> : <Money value={fromPaisa(a)} className="font-semibold @2xl:font-normal" />
                 ) : (
-                  <NumberInput aria-label={tr(`Line ${i + 1} amount`)} className="h-10 max-w-40 text-end @2xl:h-8 @2xl:max-w-none" value={l.lump} onValueChange={(n) => setLine(i, { lump: n })} disabled={!!(l.qty || l.rate)} />
+                  <NumberInput aria-label={tr(`Line ${i + 1} amount`)} className="h-10 max-w-44 text-end @2xl:h-8 @2xl:max-w-none" value={l.lump} onValueChange={(n) => setLine(i, { lump: n })} disabled={!!(l.qty || l.rate)} />
                 )}
               </div>
-              <div role="cell" className="flex justify-end @max-2xl:col-start-5 @max-2xl:row-start-1 @max-2xl:self-center">
-                {lines.length > 1 && <Button type="button" variant="ghost" size="icon-sm" className="@max-2xl:size-9" aria-label={tr(`Remove line ${i + 1}`)} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}><Trash2 /></Button>}
+              <div role="cell" className="hidden justify-end @2xl:flex">
+                {lines.length > 1 && <Button type="button" variant="ghost" size="icon-sm" aria-label={tr(`Remove line ${i + 1}`)} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}><Trash2 /></Button>}
               </div>
             </div>
           );
@@ -772,7 +778,7 @@ function NewBillForm({ presetCustomer, onSaved }: { presetCustomer: string | nul
               )}
               {paying && (
                 <>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <Field label={tr("Paid by")} htmlFor="bill-pm">
                       <Select value={payMethod} onValueChange={(m) => { setPayMethod(m as PaymentMethod); setPayAccount(""); }}>
                         <SelectTrigger id="bill-pm" className="w-full"><SelectValue /></SelectTrigger>

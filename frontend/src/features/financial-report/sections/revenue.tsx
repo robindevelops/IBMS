@@ -24,7 +24,7 @@ export function RevenueSection({ range }: { range: Range }) {
     <Loaded state={state} rows={8}>
       {(r) => (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Tile label="Revenue" value={r.composition.revenue} extra={<Change value={r.composition.change} />} />
             <Tile label="Items sold" value={r.composition.sales} />
             <Tile label="Charges (delivery, cutting, loading)" value={r.composition.otherIncome} />

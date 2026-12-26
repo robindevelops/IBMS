@@ -84,7 +84,7 @@ export function FinancialReportView() {
         description={tr("How the business is really doing: what was billed, what was collected, what was spent, what is still owed, and what the records can't tell you yet.")}
         actions={
           <>
-            <PeriodPicker value={period} onChange={(p) => setUrl({ period: p })} today={today} />
+            <PeriodPicker value={period} onChange={(p) => setUrl({ period: p })} today={today} className="w-full sm:w-auto" />
             <ExportMenu period={period} canSeeStaff={canSeeStaff} />
           </>
         }
@@ -142,7 +142,7 @@ function ExportMenu({ period, canSeeStaff }: { period: Period; canSeeStaff: bool
           {busy ? <Loader2 className="animate-spin" /> : <Download />} {tr("Reports")}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72">
+      <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-2rem))]">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{tr(`For ${rangeLabel(period.range)}`)}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {reports.map((r) => (

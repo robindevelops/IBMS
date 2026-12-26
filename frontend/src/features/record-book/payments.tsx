@@ -405,15 +405,18 @@ function PaymentForm({ fixedCustomer, billId, onDone }: { fixedCustomer?: string
             ) : (
               <Table>
                 <TableHeader>
-                  <TableRow><TableHead>{tr("Bill")}</TableHead><TableHead>{tr("Date")}</TableHead><TableHead className="text-end">{tr("Pending")}</TableHead><TableHead className="w-36 text-end">{tr(mode === "auto" ? "Will pay" : "Pay")}</TableHead></TableRow>
+                  <TableRow><TableHead>{tr("Bill")}</TableHead><TableHead className="hidden sm:table-cell">{tr("Date")}</TableHead><TableHead className="text-end">{tr("Pending")}</TableHead><TableHead className="w-28 text-end sm:w-36">{tr(mode === "auto" ? "Will pay" : "Pay")}</TableHead></TableRow>
                 </TableHeader>
                 <TableBody>
                   {pending.map((b) => {
                     const auto = autoPreview.find((a) => a.bill.id === b.id)?.amount ?? 0;
                     return (
                       <TableRow key={b.id}>
-                        <TableCell className="num">{tr(b.number)}{b.bookRef ? <span className="text-xs text-muted-foreground"> {tr("· book")} {tr(b.bookRef)}</span> : null}</TableCell>
-                        <TableCell className="num">{tr(formatDate(b.date))}</TableCell>
+                        <TableCell className="num">
+                          <div>{tr(b.number)}{b.bookRef ? <span className="text-xs text-muted-foreground"> {tr("· book")} {tr(b.bookRef)}</span> : null}</div>
+                          <div className="text-[11px] text-muted-foreground sm:hidden">{tr(formatDate(b.date))}</div>
+                        </TableCell>
+                        <TableCell className="num hidden sm:table-cell">{tr(formatDate(b.date))}</TableCell>
                         <TableCell className="text-end"><Money value={rs(b.pending)} /></TableCell>
                         <TableCell className="text-end">
                           {mode === "auto" ? (
@@ -527,7 +530,7 @@ export function CustomerPicker({ id, value, label, onChange, allowWalkIn = false
           <ChevronsUpDown className="size-4 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] min-w-72 p-0" align="start">
+      <PopoverContent className="w-[min(20rem,calc(100vw-2rem))] p-0 sm:w-[--radix-popover-trigger-width] sm:min-w-72" align="start">
         <Command shouldFilter={false}>
           <CommandInput placeholder={tr("Name, phone or code…")} value={q} onValueChange={setQ} />
           <CommandList>

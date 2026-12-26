@@ -153,8 +153,8 @@ export function CustomerOutstandingView() {
                     customer={c}
                     balance={c.balance}
                     trigger={
-                      <Button size="sm" variant="outline" className="h-7 border-[#1ebe5b]/50 text-[#128C7E] hover:bg-[#25D366]/10 dark:text-[#25D366]" title={tr("Send WhatsApp reminder")}>
-                        <WhatsAppIcon className="size-3.5" /> {tr("Remind")}
+                      <Button size="sm" variant="outline" className="h-8 px-2 border-[#1ebe5b]/50 text-[#128C7E] hover:bg-[#25D366]/10 sm:h-7 sm:px-2.5 dark:text-[#25D366]" title={tr("Send WhatsApp reminder")}>
+                        <WhatsAppIcon className="size-3.5" /> <span className="hidden sm:inline">{tr("Remind")}</span>
                       </Button>
                     }
                   />
@@ -514,12 +514,14 @@ export function CustomerDetailView({ id }: { id: string }) {
               {rs(customer.creditLimit) > 0 && <span className="ms-2 text-xs text-muted-foreground">{tr("(credit limit")} <Money value={rs(customer.creditLimit)} decimals={0} />{balance > rs(customer.creditLimit) && <span className="font-medium text-destructive">{tr(", over the limit")}</span>})</span>}
             </div>
             <Tabs defaultValue="khata">
-              <TabsList className="max-w-full justify-start overflow-x-auto">
-                <TabsTrigger value="khata">{tr("Khata statement")}</TabsTrigger>
-                <TabsTrigger value="bills">{tr("Bills (")}{summary.billCount})</TabsTrigger>
-                <TabsTrigger value="payments">{tr("Payments")}</TabsTrigger>
-                <TabsTrigger value="details">{tr("Details")}</TabsTrigger>
-              </TabsList>
+              <div className="-mx-1 overflow-x-auto px-1 pb-1">
+                <TabsList className="w-max">
+                  <TabsTrigger value="khata">{tr("Khata statement")}</TabsTrigger>
+                  <TabsTrigger value="bills">{tr("Bills (")}{summary.billCount})</TabsTrigger>
+                  <TabsTrigger value="payments">{tr("Payments")}</TabsTrigger>
+                  <TabsTrigger value="details">{tr("Details")}</TabsTrigger>
+                </TabsList>
+              </div>
               <TabsContent value="khata" className="mt-3">
                 <DataTable data={entries} columns={entryColumns} getRowId={(e) => `${e.sourceId}-${e.type}-${e.date}-${e.balance}`} pageSize={50} exportFileName={`khata-${customer.code}`} emptyTitle={tr("No entries yet")} emptyDescription={tr("Bills, payments and the opening balance appear here in date order.")} />
               </TabsContent>

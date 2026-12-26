@@ -74,22 +74,22 @@ export function AppHeader() {
   }, [router, canBill]);
 
   return (
-    <header className="no-print sticky top-0 z-20 flex h-16 shrink-0 items-center gap-1.5 border-b border-border/80 bg-card/90 px-3 shadow-[0_1px_0_0_oklch(0.25_0.02_286/0.02)] backdrop-blur-md supports-[backdrop-filter]:bg-card/80 md:px-6 xl:px-8">
-      <SidebarTrigger className="-ms-1" />
-      <Separator orientation="vertical" className="me-1 h-5" />
+    <header className="no-print sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1.5 border-b border-border/80 bg-card/90 px-3 shadow-[0_1px_0_0_oklch(0.25_0.02_286/0.02)] backdrop-blur-md supports-[backdrop-filter]:bg-card/80 sm:px-4 md:h-16 md:px-6 xl:px-8">
+      <SidebarTrigger className="-ms-1 shrink-0" />
+      <Separator orientation="vertical" className="me-0.5 hidden h-5 sm:block" />
       <Button
         variant="outline"
-        className="h-10 w-10 min-w-0 max-w-md shrink-0 justify-center gap-2.5 rounded-xl border-border/80 bg-card px-0 font-normal sm:w-full sm:shrink sm:justify-start sm:px-3.5 lg:min-w-[180px] text-muted-foreground shadow-xs hover:bg-card hover:text-foreground/80"
+        className="h-9 w-9 min-w-0 max-w-md shrink-0 justify-center gap-2 rounded-xl border-border/80 bg-card px-0 font-normal text-muted-foreground shadow-xs hover:bg-card hover:text-foreground/80 sm:w-full sm:flex-1 sm:justify-start sm:px-3 md:h-10 lg:min-w-[180px]"
         onClick={() => setSearchOpen(true)}
         aria-label={tr("Search customers, bills and pages")}
       >
-        <Search className="size-4" />
+        <Search className="size-4 shrink-0" />
         <span className="hidden truncate sm:inline">{tr("Search customers, bills…")}</span>
         <kbd className="pointer-events-none ms-auto hidden h-5 items-center rounded-md border bg-card px-1.5 font-mono text-[10px] font-medium text-muted-foreground shadow-xs lg:inline-flex">Ctrl K</kbd>
       </Button>
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
 
-      <div className="ms-auto flex shrink-0 items-center gap-1.5">
+      <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
         <div className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-xs text-muted-foreground min-[1850px]:flex" title={tr("Today's date on this computer (Asia/Karachi)")}>
           <CalendarDays className="size-3.5" />
           <Suspense fallback={<span className="w-24" />}>
@@ -97,10 +97,10 @@ export function AppHeader() {
           </Suspense>
         </div>
         {canBill && (
-          <Button asChild className="h-10 gap-1.5 rounded-xl px-3 sm:px-4" title={tr("Record a new bill")}>
+          <Button asChild className="h-9 gap-1.5 whitespace-nowrap rounded-xl px-2.5 sm:px-3.5 md:h-10 md:px-4" title={tr("Record a new bill")}>
             <Link href="/bills/new">
-              <FileText className="size-4" />
-              <span>{tr("New bill")}</span>
+              <FileText className="size-4 shrink-0" />
+              <span className="text-xs sm:text-sm">{tr("New bill")}</span>
             </Link>
           </Button>
         )}
@@ -109,7 +109,7 @@ export function AppHeader() {
         <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="h-10 gap-1.5 rounded-xl border-border/80 bg-card px-3 shadow-xs" aria-label={tr("Quick actions")} title={tr("More shortcuts")}>
+            <Button variant="outline" className="h-9 w-9 gap-1.5 rounded-xl border-border/80 bg-card px-0 shadow-xs sm:w-auto sm:px-3 md:h-10" aria-label={tr("Quick actions")} title={tr("More shortcuts")}>
               <Plus className="size-4" />
               <span className="hidden min-[1700px]:inline">{tr("More")}</span>
             </Button>
@@ -146,7 +146,7 @@ function QuickButtons() {
   return (
     <>
       {canBills && (
-        <Button asChild variant="outline" className={`hidden md:inline-flex ${cls}`} title={tr("Check all bills")}>
+        <Button asChild variant="outline" className={`hidden lg:inline-flex ${cls}`} title={tr("Check all bills")}>
           <Link href="/bills" aria-label={tr("Bills")}>
             <ReceiptText className="size-4 text-primary" />
             <span className="hidden xl:inline">{tr("Bills")}</span>
@@ -156,7 +156,7 @@ function QuickButtons() {
       {canPay && (
         <RecordPaymentDialog
           trigger={
-            <Button variant="outline" className={`hidden sm:inline-flex ${cls}`} title={tr("Receive a payment from a customer")} aria-label={tr("Receive payment")}>
+            <Button variant="outline" className={`hidden md:inline-flex ${cls}`} title={tr("Receive a payment from a customer")} aria-label={tr("Receive payment")}>
               <HandCoins className="size-4 text-emerald-600" />
               <span className={label}>{tr("Receive payment")}</span>
             </Button>
@@ -167,7 +167,7 @@ function QuickButtons() {
         <MoneyOutDialog
           date={todayPK()}
           trigger={
-            <Button variant="outline" className={`hidden sm:inline-flex ${cls}`} title={tr("Record money taken out: expense, owner cash or transfer")} aria-label={tr("Money out")}>
+            <Button variant="outline" className={`hidden md:inline-flex ${cls}`} title={tr("Record money taken out: expense, owner cash or transfer")} aria-label={tr("Money out")}>
               <ArrowUpRight className="size-4 text-rose-600" />
               <span className={label}>{tr("Money out")}</span>
             </Button>
@@ -285,8 +285,8 @@ function UserMenu() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="h-11 gap-2.5 rounded-xl px-1.5 hover:bg-card" aria-label={tr("User menu")}>
-            <span className="flex size-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-xs ring-2 ring-card">{tr(initials)}</span>
+          <Button variant="ghost" className="h-9 gap-2 rounded-xl px-1 hover:bg-card sm:px-1.5 md:h-11 md:gap-2.5" aria-label={tr("User menu")}>
+            <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-xs ring-2 ring-card md:size-9">{tr(initials)}</span>
             <span className="hidden text-start leading-tight 2xl:block">
               <span className="block text-xs font-medium">{tr(user.fullName)}</span>
               <span className="block text-[11px] text-muted-foreground">{tr(role)}</span>

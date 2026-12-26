@@ -629,7 +629,7 @@ export function NewSaleView({ initialCustomerId }: { initialCustomerId?: string 
                 />
               </Field>
               {paid > 0 && (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Field label="Method" htmlFor="sale-method">
                     <Select value={method} onValueChange={(v) => changeMethod(v as PaymentMethod)}>
                       <SelectTrigger id="sale-method" className="w-full">

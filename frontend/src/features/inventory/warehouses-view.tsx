@@ -112,14 +112,14 @@ function WarehouseDialog() {
           <DialogTitle>Add warehouse</DialogTitle>
           <DialogDescription>Saved in this browser session only (demo).</DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Name" htmlFor="wh-name" required error={attempted ? errors.name : undefined}>
             <Input id="wh-name" value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
           <Field label="Short code" htmlFor="wh-code" required error={attempted ? errors.code : undefined}>
             <Input id="wh-code" className="uppercase" value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} />
           </Field>
-          <Field label="Type" htmlFor="wh-kind" className="col-span-2">
+          <Field label="Type" htmlFor="wh-kind" className="sm:col-span-2">
             <Select value={kind} onValueChange={(v) => setKind(v as Warehouse["kind"])}>
               <SelectTrigger id="wh-kind" className="w-full">
                 <SelectValue />

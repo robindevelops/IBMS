@@ -311,7 +311,7 @@ function EditUserDialog({ user, isOwner, isSelf }: { user: UserAccount; isOwner:
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) { setFullName(user.fullName); setRole(user.role ?? "SALES"); setIsActive(user.isActive); setError(null); } }}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-8"><Pencil className="size-3.5" /> {tr("Edit")}</Button>
+        <Button variant="ghost" size="sm" className="h-8 px-2 sm:px-2.5" title={tr("Edit")}><Pencil className="size-3.5" /> <span className="hidden sm:inline">{tr("Edit")}</span></Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -386,7 +386,7 @@ function ResetPasswordDialog({ user }: { user: UserAccount }) {
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) { setPassword(""); setError(null); } }}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-8"><KeyRound className="size-3.5" /> {tr("Reset password")}</Button>
+        <Button variant="ghost" size="sm" className="h-8 px-2 sm:px-2.5" title={tr("Reset password")}><KeyRound className="size-3.5" /> <span className="hidden sm:inline">{tr("Reset password")}</span></Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -611,11 +611,11 @@ export function ActivityLogView() {
       <Loaded state={state}>
         {({ entries, more, actions }) => (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
-              <div className="min-w-[190px]">
+            <div className="grid grid-cols-1 gap-2.5 rounded-xl border bg-card p-3 sm:flex sm:flex-wrap sm:items-end sm:gap-3">
+              <div className="sm:min-w-[190px]">
                 <label className="mb-1 block text-xs text-muted-foreground">{tr("Action")}</label>
                 <Select value={action} onValueChange={setAction}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-9 w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ALL">{tr("All actions")}</SelectItem>
                     {actions.map((a) => (
@@ -624,10 +624,10 @@ export function ActivityLogView() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="min-w-[160px]">
+              <div className="sm:min-w-[160px]">
                 <label className="mb-1 block text-xs text-muted-foreground">{tr("Record type")}</label>
                 <Select value={entityType} onValueChange={setEntityType}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-9 w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ALL">{tr("All records")}</SelectItem>
                     <SelectItem value="sales_invoice">{tr("Bills")}</SelectItem>
@@ -640,16 +640,18 @@ export function ActivityLogView() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <label className="mb-1 block text-xs text-muted-foreground">{tr("From")}</label>
-                <Input type="date" className="h-9 w-36" value={from} onChange={(e) => setFrom(e.target.value)} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs text-muted-foreground">{tr("To")}</label>
-                <Input type="date" className="h-9 w-36" value={to} onChange={(e) => setTo(e.target.value)} />
+              <div className="grid grid-cols-2 gap-2 sm:contents">
+                <div>
+                  <label className="mb-1 block text-xs text-muted-foreground">{tr("From")}</label>
+                  <Input type="date" className="h-9 w-full sm:w-36" value={from} onChange={(e) => setFrom(e.target.value)} />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-muted-foreground">{tr("To")}</label>
+                  <Input type="date" className="h-9 w-full sm:w-36" value={to} onChange={(e) => setTo(e.target.value)} />
+                </div>
               </div>
               {(action !== "ALL" || entityType !== "ALL" || from || to) && (
-                <Button variant="ghost" size="sm" className="h-9" onClick={() => { setAction("ALL"); setEntityType("ALL"); setFrom(""); setTo(""); }}>
+                <Button variant="ghost" size="sm" className="h-9 justify-self-start" onClick={() => { setAction("ALL"); setEntityType("ALL"); setFrom(""); setTo(""); }}>
                   {tr("Clear")}
                 </Button>
               )}

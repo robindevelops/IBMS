@@ -289,7 +289,7 @@ export function JobDetailView({ id }: { id: string }) {
       />
 
       {job.status !== "CANCELLED" ? (
-        <ol className="no-print mb-4 grid grid-cols-4 gap-2" aria-label="Job progress">
+        <ol className="no-print mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Job progress">
           {steps.map((s, i) => (
             <li key={s.key} className={cn("rounded-md border px-3 py-2 text-xs", i <= reached ? "border-primary/40 bg-primary/5" : "text-muted-foreground")}>
               <div className="flex items-center gap-1.5 font-medium">{i <= reached ? <CheckCircle2 className="size-3.5 text-primary" /> : <span className="size-3.5 rounded-full border" />}{s.label}</div>

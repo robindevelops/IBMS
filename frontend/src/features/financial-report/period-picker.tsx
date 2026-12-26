@@ -54,7 +54,7 @@ export function PeriodPicker({ value, onChange, today, className }: { value: Per
         </div>
         <div className="space-y-2 p-3">
           <div className="text-xs font-medium text-muted-foreground">{tr("Custom range")}</div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="fr-from" className="text-xs">{tr("From")}</Label>
               <Input id="fr-from" type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} />

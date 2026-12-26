@@ -6,6 +6,9 @@
 export const UR: Record<string, string> = {
   // —— Menu, header, common actions ——
   "Overview": "جائزہ",
+  "Home": "ہوم",
+  "Khata": "کھاتہ",
+  "Menu": "مینو",
   "Dashboard": "ڈیش بورڈ",
   "Sales & Customers": "فروخت اور گاہک",
   "Bills": "بل",

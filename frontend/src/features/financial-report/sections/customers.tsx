@@ -53,7 +53,7 @@ export function CustomersSection({ range }: { range: Range }) {
         const agingTotal = c.aging.reduce((s, a) => s + rs(a.amount), 0);
         return (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Tile label="Customers owe us" value={<Money value={rs(c.totals.receivableEnd)} decimals={0} className="text-destructive" />} note={`${c.totals.owingCustomers} customers · was Rs ${Math.round(rs(c.totals.receivableStart)).toLocaleString("en-US")} at the start`} />
               <Tile label="Collected in the period" value={<Money value={rs(c.totals.collected)} decimals={0} />} note={`Against Rs ${Math.round(rs(c.totals.billed)).toLocaleString("en-US")} billed`} />
               <Tile label="Customers who bought" value={<span className="num">{c.totals.activeCustomers}</span>} note="Billed or paid in the period (walk-in counted once)" />

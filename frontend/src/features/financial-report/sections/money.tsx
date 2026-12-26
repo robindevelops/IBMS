@@ -61,7 +61,7 @@ export function CashFlowSection({ range }: { range: Range }) {
           return (
             <>
               {c.granularity !== granularity && <InfoNote>{tr(`The range is long, so the table is grouped ${c.granularity === "week" ? "by week" : "by month"} instead.`)}</InfoNote>}
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <Box label="Opening balance" value={c.opening} note={`At the start of ${dayName(c.range.from)}`} />
                 <Box label="Money in" value={c.inflow} tone="in" />
                 <Box label="Money out" value={c.outflow} tone="out" />
@@ -193,7 +193,7 @@ export function ExpensesSection({ range }: { range: Range }) {
         });
         return (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Box label="Total expenses" value={e.totals.expenses} note={e.totals.change === null ? "No earlier figure" : `${e.totals.change >= 0 ? "Up" : "Down"} ${pct(Math.abs(e.totals.change))} on ${rangeLabel(e.previous)}`} strong />
               <Box label="Shop running costs" value={e.totals.operating} />
               <Box label="Staff Eidi, bonuses & gifts" value={e.totals.staffBenefits} />
@@ -322,7 +322,7 @@ export function StaffSection({ range }: { range: Range }) {
     <Loaded state={state} rows={6}>
       {(s) => (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Box label="Advances given" value={s.totals.advancesGiven} tone="out" />
             <Box label="Advances repaid" value={s.totals.advancesRepaid} tone="in" />
             <Box label="Eidi, bonuses & gifts" value={s.totals.benefits} note="Expenses, never owed back" />

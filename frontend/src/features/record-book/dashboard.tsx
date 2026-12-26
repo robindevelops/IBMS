@@ -110,14 +110,14 @@ export function DashboardView() {
                     <PeriodRow label={tr("All records")} sub={tr("Everything recorded")} f={d.periods.all} strong />
                   </TableBody>
                 </Table>
-                <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border/70 px-5 py-4 text-xs text-muted-foreground sm:grid-cols-3">
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border/70 px-3.5 py-3.5 text-xs text-muted-foreground sm:grid-cols-3 sm:px-5 sm:py-4">
                   <Definition term="Billed">{tr("Full value of the bills recorded, including charges and after discount. Cancelled bills are left out.")}</Definition>
                   <Definition term="Revenue">{tr("Sales income in the accounts: items plus charges, minus discounts.")}</Definition>
                   <Definition term="Received">{tr("Money that actually came in from customers, by payment date. Reversed payments are left out.")}</Definition>
                 </dl>
               </SectionCard>
 
-              <SectionCard title={tr("Money still to come in")} description={tr("From the customer khata, as of today")} className="xl:col-span-2" contentClassName="px-5 pt-0 pb-5">
+              <SectionCard title={tr("Money still to come in")} description={tr("From the customer khata, as of today")} className="xl:col-span-2" contentClassName="px-3.5 pt-0 pb-4 sm:px-5 sm:pb-5">
                 <ul className="divide-y divide-border/70 text-sm">
                   <Figure label={tr("Customers owe us")} detail={`${d.receivables.owingCustomers} customers with a balance due`} value={<Money value={owed} decimals={0} className="text-destructive" />} href="/customers/outstanding" />
                   <Figure label={tr("Pending on bills")} detail={`${d.receivables.pendingBills} bills partly paid or unpaid`} value={<Money value={pendingOnBills} decimals={0} />} href="/bills" />
@@ -144,7 +144,7 @@ export function DashboardView() {
                     <TableBody>
                       {d.topOwing.map((c) => (
                         <TableRow key={c.id}>
-                          <TableCell className="max-w-[260px]">
+                          <TableCell className="max-w-[170px] sm:max-w-[260px]">
                             <Link href={`/customers/${c.id}`} className="block truncate font-medium hover:text-primary hover:underline">{tr(c.name)}</Link>
                             <span className="num block text-xs text-muted-foreground">{tr(c.code)}</span>
                           </TableCell>

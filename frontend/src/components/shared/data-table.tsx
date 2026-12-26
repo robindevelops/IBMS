@@ -49,8 +49,8 @@ const HIDE: Record<NonNullable<Column<unknown>["hideBelow"]>, string> = {
   xl: "hidden xl:table-cell",
 };
 
-/** On phones the first column (name / date / number) stays in view while the table scrolls sideways. */
-const STICKY_FIRST = "max-md:sticky max-md:start-0 max-md:z-[1] max-md:bg-card max-md:shadow-[1px_0_0_0_var(--border)]";
+/** On phones the first column (name / date / number) stays in view while the table scrolls sideways, capped so it never crowds out the numbers. */
+const STICKY_FIRST = "max-md:sticky max-md:start-0 max-md:z-[1] max-md:max-w-[165px] max-md:whitespace-normal max-md:bg-card max-md:shadow-[1px_0_0_0_var(--border)]";
 
 export function DataTable<T>({
   data,
@@ -146,7 +146,7 @@ export function DataTable<T>({
 
   return (
     <div className={cn("overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm", className)}>
-      <div className="flex flex-col gap-2 border-b border-border/70 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-2.5 border-b border-border/70 px-3.5 py-3 sm:px-5 sm:py-3.5 lg:flex-row lg:items-center">
         <div className="flex flex-1 flex-wrap items-center gap-2">
           {searchText && (
             <SearchInput
@@ -182,7 +182,7 @@ export function DataTable<T>({
                 }
               }}
             >
-              <SelectTrigger size="sm" className="min-w-[150px]" aria-label={tr("Sort")}>
+              <SelectTrigger size="sm" className="h-9 min-w-0 flex-1 sm:h-8 sm:flex-none sm:min-w-[150px]" aria-label={tr("Sort")}>
                 <ArrowUpDown className="size-3.5 text-muted-foreground" />
                 <span className="text-muted-foreground">{tr("Sort")}:</span>
                 <SelectValue />
@@ -291,13 +291,13 @@ export function DataTable<T>({
       )}
 
       {filtered.length > 0 && (
-        <div className="flex flex-col items-center justify-between gap-2 border-t bg-muted/20 px-5 py-3 text-xs text-muted-foreground sm:flex-row">
-          <div>
+        <div className="flex flex-col items-center justify-between gap-2.5 border-t bg-muted/20 px-3.5 py-3 text-xs text-muted-foreground sm:flex-row sm:px-5">
+          <div className="text-center sm:text-start">
             {tr("Showing")} <span className="num font-medium text-foreground">{safePage * pageSize + 1}–{Math.min((safePage + 1) * pageSize, filtered.length)}</span> {tr("of")}{tr(" ")}
             <span className="num font-medium text-foreground">{filtered.length}</span>
             {filtered.length !== data.length && <> {tr("(filtered from")} {data.length})</>}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
             <span className="hidden sm:inline">{tr("Rows")}</span>
             <Select
               value={String(pageSize)}
@@ -306,7 +306,7 @@ export function DataTable<T>({
                 setPage(0);
               }}
             >
-              <SelectTrigger size="sm" className="w-[70px]" aria-label={tr("Rows per page")}>
+              <SelectTrigger size="sm" className="h-9 w-[68px] sm:h-8 sm:w-[70px]" aria-label={tr("Rows per page")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -320,16 +320,16 @@ export function DataTable<T>({
             <span className="num px-1">
               {tr("Page")} {safePage + 1} / {pageCount}
             </span>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(0)} disabled={safePage === 0} aria-label={tr("First page")}>
+            <Button variant="outline" size="icon-sm" className="hidden sm:inline-flex" onClick={() => setPage(0)} disabled={safePage === 0} aria-label={tr("First page")}>
               <ChevronsLeft className="rtl:rotate-180" />
             </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage - 1)} disabled={safePage === 0} aria-label={tr("Previous page")}>
+            <Button variant="outline" size="icon-sm" className="size-9 sm:size-7" onClick={() => setPage(safePage - 1)} disabled={safePage === 0} aria-label={tr("Previous page")}>
               <ChevronLeft className="rtl:rotate-180" />
             </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(safePage + 1)} disabled={safePage >= pageCount - 1} aria-label={tr("Next page")}>
+            <Button variant="outline" size="icon-sm" className="size-9 sm:size-7" onClick={() => setPage(safePage + 1)} disabled={safePage >= pageCount - 1} aria-label={tr("Next page")}>
               <ChevronRight className="rtl:rotate-180" />
             </Button>
-            <Button variant="outline" size="icon-sm" onClick={() => setPage(pageCount - 1)} disabled={safePage >= pageCount - 1} aria-label={tr("Last page")}>
+            <Button variant="outline" size="icon-sm" className="hidden sm:inline-flex" onClick={() => setPage(pageCount - 1)} disabled={safePage >= pageCount - 1} aria-label={tr("Last page")}>
               <ChevronsRight className="rtl:rotate-180" />
             </Button>
           </div>

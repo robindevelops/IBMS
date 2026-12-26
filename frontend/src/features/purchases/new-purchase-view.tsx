@@ -273,7 +273,7 @@ export function NewPurchaseView({ initialSupplierId, purchaseOrderId }: { initia
                 <NumberInput id="pu-paid" value={paid} onValueChange={setPaid} className="text-end" />
               </Field>
               {paid > 0 && (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Field label="Method" htmlFor="pu-method">
                     <Select value={method} onValueChange={(v) => { setMethod(v as PaymentMethod); setAccountId(v === "CASH" ? "acc-cash" : "acc-bank-1"); }}>
                       <SelectTrigger id="pu-method" className="w-full"><SelectValue /></SelectTrigger>

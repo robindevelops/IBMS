@@ -230,7 +230,7 @@ export function MachineDetailView({ id }: { id: string }) {
                 toast.success("Machine status updated (demo)", { description: "Saved in this browser session only." });
               }}
             >
-              <SelectTrigger className="w-[190px]" aria-label="Machine status"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-full sm:w-[190px]" aria-label="Machine status"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="ACTIVE">Active</SelectItem>
                 <SelectItem value="IDLE">Idle</SelectItem>

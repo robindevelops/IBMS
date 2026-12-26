@@ -53,7 +53,7 @@ export function DateRangePicker({ value, onChange, className, presets = PRESETS,
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="outline" className={cn("h-8 min-w-0 max-w-full shrink justify-start gap-2 bg-background font-normal", className)}>
+        <Button variant="outline" className={cn("h-9 min-w-0 max-w-full shrink justify-start gap-2 bg-background font-normal sm:h-8", className)}>
           <CalendarDays className="size-4 text-muted-foreground" />
           <span className="num truncate">{tr(label)}</span>
         </Button>
@@ -77,7 +77,7 @@ export function DateRangePicker({ value, onChange, className, presets = PRESETS,
         </div>
         <div className="space-y-2 p-3">
           <div className="text-xs font-medium text-muted-foreground">{tr("Custom range")}</div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="drp-from" className="text-xs">
                 {tr("From")}

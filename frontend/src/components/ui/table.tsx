@@ -11,7 +11,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm [&_td:first-child]:ps-5 [&_td:last-child]:pe-5 [&_th:first-child]:ps-5 [&_th:last-child]:pe-5", className)}
+        className={cn("w-full caption-bottom text-sm [&_td:first-child]:ps-3.5 [&_td:last-child]:pe-3.5 [&_th:first-child]:ps-3.5 [&_th:last-child]:pe-3.5 sm:[&_td:first-child]:ps-5 sm:[&_td:last-child]:pe-5 sm:[&_th:first-child]:ps-5 sm:[&_th:last-child]:pe-5", className)}
         {...props}
       />
     </div>
@@ -69,7 +69,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-3 text-start align-middle text-xs font-medium whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pe-0",
+        "h-10 px-2.5 text-start align-middle text-xs font-medium whitespace-nowrap text-muted-foreground sm:px-3 [&:has([role=checkbox])]:pe-0",
         className
       )}
       {...props}
@@ -82,7 +82,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "px-3 py-3 align-middle whitespace-nowrap [&:has([role=checkbox])]:pe-0",
+        "px-2.5 py-3 align-middle whitespace-nowrap sm:px-3 [&:has([role=checkbox])]:pe-0",
         className
       )}
       {...props}

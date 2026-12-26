@@ -22,7 +22,7 @@ export function FilterDropdown({
   const active = value && value !== "__all";
   return (
     <Select value={value || "__all"} onValueChange={onChange}>
-      <SelectTrigger size="sm" className={cn("min-w-[140px]", active && "border-primary/40 bg-primary/[0.04] text-primary", className)} aria-label={tr(label)}>
+      <SelectTrigger size="sm" className={cn("h-9 min-w-0 flex-1 sm:h-8 sm:flex-none sm:min-w-[140px]", active && "border-primary/40 bg-primary/[0.04] text-primary", className)} aria-label={tr(label)}>
         <span className="text-muted-foreground">{tr(label)}:</span>
         <SelectValue />
       </SelectTrigger>
